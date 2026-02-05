@@ -102,26 +102,31 @@ class AuthController extends Controller
              return response()->json(['message' => 'Public registration is currently disabled.'], 403);
         }
 
+        $isFirstUser = User::count() === 0;
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()->symbols()->uncompromised()],
             'account_type' => ['required', 'in:individual,company'],
             'company_name' => ['required_if:account_type,company', 'nullable', 'string', 'max:255'],
-            'registration_token' => ['required', 'string'],
+            'registration_token' => [$isFirstUser ? 'nullable' : 'required', 'string'],
         ]);
 
-        // Verify registration token
-        $pending = PendingRegistration::where('email', $request->email)
-            ->where('token', $request->registration_token)
-            ->where('verified_at', '>', now()->subHour())
-            ->first();
+        // Verify registration token (unless it's the first user and they don't have one)
+        if (!$isFirstUser || $request->registration_token) {
+            $pending = PendingRegistration::where('email', $request->email)
+                ->where('token', $request->registration_token)
+                ->where('verified_at', '>', now()->subHour())
+                ->first();
 
-        if (!$pending) {
-            return response()->json(['message' => 'Email not verified or registration session expired.'], 422);
+            if (!$pending) {
+                return response()->json(['message' => 'Email not verified or registration session expired.'], 422);
+            }
+            
+            // Delete pending registration if it exists
+            $pending->delete();
         }
-
-        $isFirstUser = User::count() === 0;
 
         $user = User::create([
             'name' => $request->name,
@@ -133,12 +138,7 @@ class AuthController extends Controller
             'is_active' => true,
         ]);
 
-        // Delete pending registration
-        $pending->delete();
-
         // Profile created by UserObserver
-
-
 
         // Create auth token
         $token = $user->createToken('auth_token')->plainTextToken;

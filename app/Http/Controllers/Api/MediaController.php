@@ -1,0 +1,264 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Media;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\File;
+
+class MediaController extends Controller
+{
+    /**
+     * List media files with filtering.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $isAdmin = $user->role === 'admin';
+        $isStaff = $user->role === 'staff';
+
+        $query = Media::with('user:id,name,avatar')
+            ->orderBy('created_at', 'desc');
+
+        // Non-admin/staff users can only see their own files
+        // Or if 'mine' param is present, force filter by user_id
+        // Non-admin/staff users can only see their own files
+        // Or if 'mine' param is present, force filter by user_id
+        if (!$isAdmin && !$isStaff || $request->boolean('mine')) {
+            $query->where('user_id', $user->id);
+            \Illuminate\Support\Facades\Log::info("MediaController: Filtering by user_id: {$user->id} (Mine: " . ($request->boolean('mine') ? 'Yes' : 'No') . ")");
+        } else {
+            \Illuminate\Support\Facades\Log::info("MediaController: Showing all media (Admin/Staff view)");
+        }
+
+        // Filter by type
+        if ($request->has('type')) {
+            match ($request->type) {
+                'images' => $query->images(),
+                'documents' => $query->documents(),
+                'external' => $query->external(),
+                default => null,
+            };
+        }
+
+        // Filter by collection
+        if ($request->has('collection')) {
+            $query->byCollection($request->collection);
+        }
+
+        // Search by filename
+        if ($request->has('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('filename', 'like', "%{$search}%")
+                  ->orWhere('original_name', 'like', "%{$search}%")
+                  ->orWhere('title', 'like', "%{$search}%");
+            });
+        }
+
+        $media = $query->paginate($request->per_page ?? 24);
+
+        return response()->json($media);
+    }
+
+    /**
+     * Upload a new file.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => [
+                'required',
+                File::default()
+                    ->max(10 * 1024) // 10MB
+                    ->types(['image/*', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']),
+            ],
+            'collection' => 'nullable|string|max:50',
+            'title' => 'nullable|string|max:255',
+            'alt_text' => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:1000',
+        ]);
+
+        $file = $request->file('file');
+        $user = $request->user();
+
+        // Generate unique filename
+        $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+        $year = now()->format('Y');
+        $month = now()->format('m');
+        $path = "media/{$year}/{$month}/{$filename}";
+
+        // Store the file
+        Storage::disk('public')->put($path, file_get_contents($file));
+
+        // Get image dimensions if applicable
+        $metadata = [];
+        if (str_starts_with($file->getMimeType(), 'image/')) {
+            $imageInfo = getimagesize($file->getPathname());
+            if ($imageInfo) {
+                $metadata['width'] = $imageInfo[0];
+                $metadata['height'] = $imageInfo[1];
+            }
+        }
+
+        // Create media record
+        $media = Media::create([
+            'user_id' => $user->id,
+            'filename' => $filename,
+            'original_name' => $file->getClientOriginalName(),
+            'path' => $path,
+            'disk' => 'public',
+            'mime_type' => $file->getMimeType(),
+            'size' => $file->getSize(),
+            'alt_text' => $request->alt_text,
+            'title' => $request->title ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+            'description' => $request->description,
+            'metadata' => $metadata,
+            'collection' => $request->collection ?? 'default',
+            'is_external' => false,
+        ]);
+
+        return response()->json([
+            'message' => 'File uploaded successfully',
+            'media' => $media,
+        ], 201);
+    }
+
+    /**
+     * Link an external URL as media.
+     */
+    public function storeExternal(Request $request): JsonResponse
+    {
+        $request->validate([
+            'url' => 'required|url|max:2048',
+            'collection' => 'nullable|string|max:50',
+            'title' => 'nullable|string|max:255',
+            'alt_text' => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:1000',
+        ]);
+
+        $user = $request->user();
+        $url = $request->url;
+
+        // Try to get file info from URL
+        $headers = @get_headers($url, 1);
+        $mimeType = $headers['Content-Type'] ?? 'image/jpeg';
+        if (is_array($mimeType)) {
+            $mimeType = $mimeType[0];
+        }
+        $size = $headers['Content-Length'] ?? 0;
+
+        // Extract filename from URL
+        $urlPath = parse_url($url, PHP_URL_PATH);
+        $originalName = basename($urlPath) ?: 'external-image';
+        $filename = Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) . '.' . (pathinfo($originalName, PATHINFO_EXTENSION) ?: 'jpg');
+
+        // Try to get image dimensions
+        $metadata = [];
+        if (str_starts_with($mimeType, 'image/')) {
+            $imageInfo = @getimagesize($url);
+            if ($imageInfo) {
+                $metadata['width'] = $imageInfo[0];
+                $metadata['height'] = $imageInfo[1];
+            }
+        }
+
+        $media = Media::create([
+            'user_id' => $user->id,
+            'filename' => $filename,
+            'original_name' => $originalName,
+            'path' => null,
+            'disk' => 'public',
+            'mime_type' => $mimeType,
+            'size' => (int) $size,
+            'alt_text' => $request->alt_text,
+            'title' => $request->title ?? pathinfo($originalName, PATHINFO_FILENAME),
+            'description' => $request->description,
+            'metadata' => $metadata,
+            'collection' => $request->collection ?? 'default',
+            'external_url' => $url,
+            'is_external' => true,
+        ]);
+
+        return response()->json([
+            'message' => 'External media linked successfully',
+            'media' => $media,
+        ], 201);
+    }
+
+    /**
+     * Get a single media item.
+     */
+    public function show(Request $request, Media $media): JsonResponse
+    {
+        $user = $request->user();
+        $isAdmin = $user->role === 'admin';
+        $isStaff = $user->role === 'staff';
+
+        // Check ownership for non-admin/staff
+        if (!$isAdmin && !$isStaff && $media->user_id !== $user->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $media->load('user:id,name,avatar');
+
+        return response()->json($media);
+    }
+
+    /**
+     * Update media metadata.
+     */
+    public function update(Request $request, Media $media): JsonResponse
+    {
+        $user = $request->user();
+        $isAdmin = $user->role === 'admin';
+
+        // Check ownership for non-admin
+        if (!$isAdmin && $media->user_id !== $user->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $request->validate([
+            'title' => 'nullable|string|max:255',
+            'alt_text' => 'nullable|string|max:255',
+            'description' => 'nullable|string|max:1000',
+            'collection' => 'nullable|string|max:50',
+        ]);
+
+        $media->update($request->only(['title', 'alt_text', 'description', 'collection']));
+
+        return response()->json([
+            'message' => 'Media updated successfully',
+            'media' => $media,
+        ]);
+    }
+
+    /**
+     * Delete a media item.
+     */
+    public function destroy(Request $request, Media $media): JsonResponse
+    {
+        $user = $request->user();
+        $isAdmin = $user->role === 'admin';
+
+        // Check ownership for non-admin
+        if (!$isAdmin && $media->user_id !== $user->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        // Delete the actual file if it's local
+        if (!$media->is_external && $media->path) {
+            Storage::disk($media->disk)->delete($media->path);
+        }
+
+        $media->delete();
+
+        return response()->json([
+            'message' => 'Media deleted successfully',
+        ]);
+    }
+}

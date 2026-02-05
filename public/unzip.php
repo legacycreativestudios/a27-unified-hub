@@ -1,0 +1,59 @@
+<?php
+/**
+ * Project Unzipper 🚀
+ * Extracts release.zip into the current directory.
+ */
+
+$zipFilename = 'release.zip';
+$zipPath = __DIR__ . '/' . $zipFilename;
+$extractPath = __DIR__;
+
+// Check if the zip file exists
+if (!file_exists($zipPath)) {
+    die("Error: Zip file ($zipFilename) not found in " . __DIR__);
+}
+
+if (isset($_POST['unzip'])) {
+    $zip = new ZipArchive;
+    if ($zip->open($zipPath) === TRUE) {
+        $zip->extractTo($extractPath);
+        $zip->close();
+        
+        // Optional: delete zip after extraction
+        // unlink($zipPath);
+        
+        echo "<div style='color: green; padding: 20px; border: 1px solid green; background: #e6fffa;'>
+                🎉 <b>Success:</b> Files extracted successfully!<br>
+                <a href='./'>Go to Home</a> | <a href='deploy_tool.php'>Run Migrations</a>
+              </div>";
+    } else {
+        echo "<div style='color: red; padding: 20px; border: 1px solid red; background: #fff5f5;'>
+                ❌ <b>Error:</b> Could not open zip file. check permissions.
+              </div>";
+    }
+} else {
+?>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Deployment Unzipper</title>
+        <style>
+            body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f7fafc; }
+            .card { background: white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; }
+            button { background: #4299e1; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; }
+            button:hover { background: #3182ce; }
+        </style>
+    </head>
+    <body>
+        <div class="card">
+            <h1>Ready to Update?</h1>
+            <p>File found: <b><?php echo $zipFilename; ?></b> (<?php echo round(filesize($zipPath) / 1024 / 1024, 2); ?> MB)</p>
+            <form method="post">
+                <button type="submit" name="unzip">Unzip Now</button>
+            </form>
+        </div>
+    </body>
+    </html>
+<?php
+}
+?>

@@ -1,0 +1,483 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Models\User;
+use App\Models\UserProfile;
+use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password as PasswordBroker;
+use Illuminate\Support\Str;
+use App\Notifications\WelcomeNotification;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\RegistrationOTPNotification;
+use App\Models\PendingRegistration;
+use App\Models\ActivityLog;
+use App\Http\Controllers\Controller;
+
+class AuthController extends Controller
+{
+    /**
+     * Send OTP for email verification before registration
+     */
+    public function sendOTP(Request $request): JsonResponse
+    {
+        $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+        ]);
+
+        $otp = rand(100000, 999999);
+        
+        PendingRegistration::updateOrCreate(
+            ['email' => $request->email],
+            [
+                'otp' => Hash::make($otp),
+                'verified_at' => null,
+                'token' => null,
+                'expires_at' => now()->addMinutes(15),
+            ]
+        );
+
+        // Send Notification
+        try {
+            // Using a dummy notifiable object for email only
+            \Illuminate\Support\Facades\Notification::route('mail', $request->email)
+                ->notify(new RegistrationOTPNotification($otp));
+            
+            return response()->json(['message' => 'Verification code sent to your email.']);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error("OTP notification failed: " . $e->getMessage());
+            return response()->json(['message' => 'Failed to send verification code. Please try again later.'], 500);
+        }
+    }
+
+    /**
+     * Verify OTP and return a registration token
+     */
+    public function verifyOTP(Request $request): JsonResponse
+    {
+        $request->validate([
+            'email' => ['required', 'email'],
+            'otp' => ['required', 'string', 'size:6'],
+        ]);
+
+        $pending = PendingRegistration::where('email', $request->email)
+            ->where('expires_at', '>', now())
+            ->first();
+
+        if (!$pending || !Hash::check($request->otp, $pending->otp)) {
+            return response()->json(['message' => 'Invalid or expired verification code.'], 422);
+        }
+
+        $token = Str::random(64);
+        
+        $pending->update([
+            'verified_at' => now(),
+            'token' => $token,
+        ]);
+
+        return response()->json([
+            'message' => 'Email verified successfully.',
+            'registration_token' => $token,
+        ]);
+    }
+
+    /**
+     * Register a new user
+     */
+    public function register(Request $request): JsonResponse
+    {
+        // Check if public registration is enabled
+        $isRegistrationEnabled = \App\Models\Setting::where('key', 'security.public_registration')->value('value');
+        
+        // Default to true (1) if setting missing, or strict check?
+        // Seeder sets it to '1' or '0'.
+        // If it's literally '0' (string) or 0 (int) or false, we block.
+        // Let's use strict logic: if it exists and is falsy, block.
+        if ($isRegistrationEnabled !== null && !$isRegistrationEnabled && $isRegistrationEnabled !== '1') {
+             return response()->json(['message' => 'Public registration is currently disabled.'], 403);
+        }
+
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()->symbols()->uncompromised()],
+            'account_type' => ['required', 'in:individual,company'],
+            'company_name' => ['required_if:account_type,company', 'nullable', 'string', 'max:255'],
+            'registration_token' => ['required', 'string'],
+        ]);
+
+        // Verify registration token
+        $pending = PendingRegistration::where('email', $request->email)
+            ->where('token', $request->registration_token)
+            ->where('verified_at', '>', now()->subHour())
+            ->first();
+
+        if (!$pending) {
+            return response()->json(['message' => 'Email not verified or registration session expired.'], 422);
+        }
+
+        $isFirstUser = User::count() === 0;
+
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'account_type' => $request->account_type,
+            'company_name' => $request->account_type === 'company' ? $request->company_name : null,
+            'role' => $isFirstUser ? 'admin' : 'user', // First user is always admin
+            'is_active' => true,
+        ]);
+
+        // Delete pending registration
+        $pending->delete();
+
+        // Profile created by UserObserver
+
+
+
+        // Create auth token
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        // Send Welcome Notification
+        try {
+            $user->notify(new WelcomeNotification());
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Welcome notification failed for user {$user->id}: " . $e->getMessage());
+        }
+
+        return response()->json([
+            'message' => 'Registration successful',
+            'user' => $this->formatUserResponse($user),
+            'token' => $token,
+        ], 201);
+    }
+
+    /**
+     * Login user
+     */
+    public function login(Request $request): JsonResponse
+    {
+        $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required'],
+        ]);
+
+        if (!Auth::attempt($request->only('email', 'password'))) {
+            ActivityLog::log('login_failed', "Failed login attempt for email: {$request->email}", null, ['email' => $request->email]);
+            
+            return response()->json([
+                'message' => 'Invalid login credentials',
+            ], 401);
+        }
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user->is_active) {
+            return response()->json([
+                'message' => 'Your account has been suspended. Please contact support.',
+            ], 403);
+        }
+
+        // Record login time
+        $user->recordLogin();
+
+        // Create auth token
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        return response()->json([
+            'message' => 'Login successful',
+            'user' => $this->formatUserResponse($user),
+            'token' => $token,
+        ]);
+    }
+
+    /**
+     * Logout user
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            'message' => 'Logged out successfully',
+        ]);
+    }
+
+    /**
+     * Get authenticated user with profile and onboarding status
+     */
+    public function user(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $user->load('profile');
+
+        return response()->json([
+            'user' => $this->formatUserResponse($user),
+        ]);
+    }
+
+    /**
+     * Send password reset link
+     */
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $request->validate(['email' => 'required|email']);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            // We return success even if user not found for security reasons
+            return response()->json(['message' => 'If your email is in our system, you will receive a reset link shortly.']);
+        }
+
+        $token = Str::random(60);
+
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $request->email],
+            [
+                'email' => $request->email,
+                'token' => $token,
+                'created_at' => now(),
+            ]
+        );
+
+        try {
+            $user->notify(new ResetPasswordNotification($token, $user->email));
+            return response()->json(['message' => 'Password reset link sent successfully.']);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error("Password reset notification failed for user {$user->id}: " . $e->getMessage());
+            return response()->json(['message' => 'Failed to send reset link. Please try again later.'], 500);
+        }
+    }
+
+    /**
+     * Reset password
+     */
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $request->validate([
+            'token' => 'required',
+            'email' => 'required|email',
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()->symbols()->uncompromised()],
+        ]);
+
+        $resetRecord = DB::table('password_reset_tokens')
+            ->where('email', $request->email)
+            ->where('token', $request->token)
+            ->first();
+
+        if (!$resetRecord) {
+            return response()->json(['message' => 'Invalid or expired token.'], 422);
+        }
+
+        // Check expiration (e.g., 60 minutes)
+        if (now()->parse($resetRecord->created_at)->addMinutes(60)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+            return response()->json(['message' => 'Token has expired.'], 422);
+        }
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            return response()->json(['message' => 'User not found.'], 404);
+        }
+
+        $user->update([
+            'password' => Hash::make($request->password),
+        ]);
+
+        // Delete the token
+        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+
+        return response()->json(['message' => 'Password reset successful. You can now log in with your new password.']);
+    }
+
+    /**
+     * Format user response with profile completion status
+     */
+    private function formatUserResponse(User $user): array
+    {
+        $user->load('profile');
+
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'avatar' => $user->avatar,
+            'account_type' => $user->account_type,
+            'company_name' => $user->company_name,
+            'role' => $user->role,
+            'staff_role' => $user->staff_role,
+            'is_active' => $user->is_active,
+            'email_verified_at' => $user->email_verified_at,
+            'created_at' => $user->created_at,
+            'profile' => $user->profile,
+
+            // Onboarding status
+            'onboarding' => $this->getOnboardingStatus($user),
+            
+            // Module Access (Staff/Admin)
+            'module_access' => $this->getModuleAccess($user),
+        ];
+    }
+
+    /**
+     * Get module access settings for the user
+     */
+    private function getModuleAccess(User $user): array
+    {
+        // Admins have full access
+        if ($user->role === 'admin') {
+            return [
+                'recruitment' => true,
+                'real_estate' => true,
+                'cleaning' => true,
+                'design' => true,
+                'finance' => true,
+            ];
+        }
+
+        // Staff: fetch from settings
+        if ($user->role === 'staff') {
+            $settings = \App\Models\Setting::where('key', 'like', 'access.modules.%')->get();
+            
+            // Default to true if setting missing? Or false? 
+            // Usually if not set, we assume enabled.
+            $access = [
+                'recruitment' => true,
+                'real_estate' => true,
+                'cleaning' => true,
+                'design' => true,
+                'finance' => false, // Finance usually strict default
+            ];
+
+            foreach ($settings as $setting) {
+                // key: access.modules.recruitment -> recruitment
+                $module = str_replace('access.modules.', '', $setting->key);
+                
+                // Value is stored as '1'/'0' string usually for boolean settings
+                $value = $setting->value === '1' || $setting->value === 'true' || $setting->value === true || $setting->value === 1;
+                
+                $access[$module] = $value;
+            }
+            
+            return $access;
+        }
+
+        // Standard users (employers/candidates) - access depends on their account type usually 
+        // but for this specific "module access control" feature, it targeted staff.
+        // Users have all enabled by default, restricted by middleware/subscription elsewhere.
+        return [
+            'recruitment' => true,
+            'real_estate' => true,
+            'cleaning' => true,
+            'design' => true,
+            'finance' => false, 
+        ];
+    }
+
+    /**
+     * Calculate onboarding/profile completion status
+     */
+    private function getOnboardingStatus(User $user): array
+    {
+        $profile = $user->profile;
+        $steps = [];
+        $completedSteps = 0;
+
+        if ($user->isCompany()) {
+            // Organization onboarding steps
+            $steps = [
+                'basic_info' => [
+                    'label' => 'Basic Information',
+                    'description' => 'Industry, Company Size, City, State',
+                    'completed' => !empty($profile?->industry) && 
+                                  !empty($profile?->company_size) && 
+                                  !empty($profile?->city) && 
+                                  !empty($profile?->state),
+                    'required' => true,
+                ],
+                'company_profile' => [
+                    'label' => 'Company Profile',
+                    'description' => 'Company Description',
+                    'completed' => !empty($profile?->company_description),
+                    'required' => true,
+                ],
+                'contact_details' => [
+                    'label' => 'Contact Details',
+                    'description' => 'Phone, Address, Contact Person',
+                    'completed' => !empty($profile?->phone) && !empty($profile?->address) && !empty($profile?->contact_person),
+                    'required' => true,
+                ],
+                'business_verification' => [
+                    'label' => 'Business Verification',
+                    'description' => 'CAC Registration Number',
+                    'completed' => !empty($profile?->company_registration),
+                    'required' => false, // Optional for now, enforced elsewhere if needed or just nice to have
+                ],
+                'billing_info' => [
+                    'label' => 'Billing Information',
+                    'description' => 'Billing Email',
+                    'completed' => !empty($profile?->billing_email),
+                    'required' => false,
+                ],
+            ];
+        } else {
+            // Individual onboarding steps
+            $steps = [
+                'basic_info' => [
+                    'label' => 'Basic Information',
+                    'description' => 'Phone and Location',
+                    'completed' => !empty($profile?->phone) && !empty($profile?->city),
+                    'required' => true,
+                ],
+                'profile_bio' => [
+                    'label' => 'About You',
+                    'description' => 'Bio',
+                    'completed' => !empty($profile?->bio),
+                    'required' => false,
+                ],
+                'cv_upload' => [
+                    'label' => 'Resume / CV',
+                    'description' => 'Upload CV or Create Resume',
+                    'completed' => !empty($profile?->cv_file) || $user->resumes()->exists(),
+                    'required' => true, // Enforced for applying
+                ],
+            ];
+        }
+
+        // Calculate completion
+        $totalRequired = 0;
+        $completedRequired = 0;
+
+        foreach ($steps as $step) {
+            if ($step['completed']) {
+                $completedSteps++;
+            }
+            if ($step['required']) {
+                $totalRequired++;
+                if ($step['completed']) {
+                    $completedRequired++;
+                }
+            }
+        }
+
+        $totalSteps = count($steps);
+        $percentComplete = $totalSteps > 0 ? round(($completedSteps / $totalSteps) * 100) : 0;
+        $isComplete = $completedRequired >= $totalRequired;
+
+        return [
+            'steps' => $steps,
+            'completed_steps' => $completedSteps,
+            'total_steps' => $totalSteps,
+            'percent_complete' => $percentComplete,
+            'is_complete' => $isComplete,
+            'show_prompt' => !$isComplete, // Show onboarding prompt if required steps incomplete
+        ];
+    }
+}

@@ -1,0 +1,57 @@
+﻿
+> a27-unified-hub-laravel@1.0.0 build
+> vite build
+
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32mΓ£ô[39m 2075 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mpublic/build/[22m[32massets/inter-vietnamese-400-normal-DMkecbls.woff2    [39m[1m[2m  4.97 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-vietnamese-500-normal-DOriooB6.woff2    [39m[1m[2m  5.11 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-greek-ext-400-normal-DGGRlc-M.woff2     [39m[1m[2m  5.26 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-greek-ext-500-normal-C4iEst2y.woff2     [39m[1m[2m  5.43 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-ext-500-normal-zeox_O30.woff2    [39m[1m[2m  6.24 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-ext-400-normal-5tcqmc2S.woff2    [39m[1m[2m  6.38 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-ext-700-normal-CI4iH74K.woff2    [39m[1m[2m  6.48 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-vietnamese-400-normal-Bbgyi5SW.woff     [39m[1m[2m  6.50 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-ext-600-normal-B85nYjL1.woff2    [39m[1m[2m  6.53 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-vietnamese-500-normal-mJboJaSs.woff     [39m[1m[2m  6.60 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-greek-ext-400-normal-KugGGMne.woff      [39m[1m[2m  7.06 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-greek-ext-500-normal-2j5mBUwD.woff      [39m[1m[2m  7.19 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-cyrillic-400-normal-obahsSVq.woff2      [39m[1m[2m  7.71 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-greek-400-normal-B4URO6DV.woff2         [39m[1m[2m  7.78 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-cyrillic-500-normal-BasfLYem.woff2      [39m[1m[2m  7.90 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-greek-500-normal-BIZE56-Y.woff2         [39m[1m[2m  7.92 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-ext-500-normal-DrCvqoFD.woff     [39m[1m[2m  8.49 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-ext-400-normal-DHm7mdGe.woff     [39m[1m[2m  8.64 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-ext-600-normal-CWJcPgd7.woff     [39m[1m[2m  8.75 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-ext-700-normal-fjS8-Gm7.woff     [39m[1m[2m  8.78 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-cyrillic-400-normal-HOLc17fK.woff       [39m[1m[2m  9.78 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-greek-400-normal-q2sYcFCs.woff          [39m[1m[2m  9.92 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-cyrillic-500-normal-CxZf_p3X.woff       [39m[1m[2m  9.94 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-greek-500-normal-Xzm54t5V.woff          [39m[1m[2m  9.98 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-cyrillic-ext-400-normal-BQZuk6qB.woff2  [39m[1m[2m 10.23 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2  [39m[1m[2m 10.43 kB[22m[1m[22m
+[2mpublic/build/[22m[32mmanifest.json                                        [39m[1m[2m 12.65 kB[22m[1m[22m[2m Γöé gzip:   1.25 kB[22m
+[2mpublic/build/[22m[32massets/inter-cyrillic-ext-400-normal-DQukG94-.woff   [39m[1m[2m 13.34 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff   [39m[1m[2m 13.45 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-500-normal-DKnIMDSk.woff2        [39m[1m[2m 13.53 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-400-normal-BGsTXAXT.woff2        [39m[1m[2m 14.03 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-700-normal-Cu9v6i1X.woff2        [39m[1m[2m 14.06 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-600-normal-B7SfZ07L.woff2        [39m[1m[2m 14.14 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-500-normal-ClnHRwRh.woff         [39m[1m[2m 17.69 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-400-normal-DMwTpYkH.woff         [39m[1m[2m 18.23 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-700-normal-D4itBLBr.woff         [39m[1m[2m 18.34 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/outfit-latin-600-normal-BEfTtDA7.woff         [39m[1m[2m 18.41 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-latin-400-normal-C38fXH4l.woff2         [39m[1m[2m 23.66 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-latin-500-normal-Cerq10X2.woff2         [39m[1m[2m 24.27 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-latin-400-normal-CyCys3Eg.woff          [39m[1m[2m 30.70 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-latin-500-normal-BL9OpVg8.woff          [39m[1m[2m 31.28 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-latin-ext-400-normal-C1nco2VV.woff2     [39m[1m[2m 35.00 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-latin-ext-500-normal-CV4jyFjo.woff2     [39m[1m[2m 36.02 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-latin-ext-400-normal-77YHD8bZ.woff      [39m[1m[2m 47.56 kB[22m[1m[22m
+[2mpublic/build/[22m[32massets/inter-latin-ext-500-normal-BxGbmqWO.woff      [39m[1m[2m 48.49 kB[22m[1m[22m
+[2mpublic/build/[22m[35massets/main-ALdRBA1I.css                             [39m[1m[2m 89.39 kB[22m[1m[22m[2m Γöé gzip:  14.96 kB[22m
+[2mpublic/build/[22m[36massets/main-F68J22VO.js                              [39m[1m[2m489.49 kB[22m[1m[22m[2m Γöé gzip: 152.05 kB[22m
+[32mΓ£ô built in 12.94s[39m

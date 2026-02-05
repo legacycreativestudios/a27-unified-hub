@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Str;
+use App\Models\Skill;
+use App\Models\JobIndustry;
+use App\Models\JobRole;
+use App\Models\EmploymentType;
+use App\Models\WorkMode;
+use App\Models\EducationLevel;
+use App\Models\ExperienceLevel;
+use App\Models\JobCategory;
+use App\Models\JobBenefit;
+
+class AdminAttributeController extends Controller
+{
+    private function checkAdmin(Request $request)
+    {
+        if (!$request->user() || !$request->user()->isAdmin()) {
+            abort(403, 'Unauthorized');
+        }
+    }
+
+    public function index(Request $request, string $type): JsonResponse
+    {
+        $this->checkAdmin($request);
+
+        $model = $this->getModelByType($type);
+        if (!$model) return response()->json(['message' => 'Invalid type'], 400);
+
+        $query = $model::query();
+        if ($request->filled('search')) {
+            $query->where('name', 'like', "%{$request->search}%");
+        }
+
+        return response()->json($query->orderBy('name')->get());
+    }
+
+    public function store(Request $request, string $type): JsonResponse
+    {
+        $this->checkAdmin($request);
+
+        $model = $this->getModelByType($type);
+        if (!$model) return response()->json(['message' => 'Invalid type'], 400);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'sometimes|nullable|string',
+            'icon' => 'sometimes|nullable|string',
+            'type' => 'sometimes|string', // For skills
+        ]);
+
+        $item = $model::create([
+            'name' => $validated['name'],
+            'slug' => Str::slug($validated['name']),
+            'description' => $validated['description'] ?? null,
+            'icon' => $validated['icon'] ?? null,
+            'type' => $validated['type'] ?? null,
+            'is_active' => true,
+        ]);
+
+        return response()->json($item, 201);
+    }
+
+    public function update(Request $request, string $type, int $id): JsonResponse
+    {
+        $this->checkAdmin($request);
+
+        $model = $this->getModelByType($type);
+        if (!$model) return response()->json(['message' => 'Invalid type'], 400);
+
+        $item = $model::findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'sometimes|nullable|string',
+            'icon' => 'sometimes|nullable|string',
+            'type' => 'sometimes|string',
+        ]);
+
+        $item->update([
+            'name' => $validated['name'],
+            'slug' => Str::slug($validated['name']),
+            'description' => $validated['description'] ?? null,
+            'icon' => $validated['icon'] ?? null,
+            'type' => $validated['type'] ?? null,
+        ]);
+
+        return response()->json($item);
+    }
+
+    public function destroy(Request $request, string $type, int $id): JsonResponse
+    {
+        $this->checkAdmin($request);
+
+        $model = $this->getModelByType($type);
+        if (!$model) return response()->json(['message' => 'Invalid type'], 400);
+
+        $item = $model::findOrFail($id);
+        $item->delete();
+
+        return response()->json(['message' => 'Deleted successfully']);
+    }
+
+    public function bulkDestroy(Request $request, string $type): JsonResponse
+    {
+        $this->checkAdmin($request);
+
+        $model = $this->getModelByType($type);
+        if (!$model) return response()->json(['message' => 'Invalid type'], 400);
+
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'required|integer',
+        ]);
+
+        $model::whereIn('id', $validated['ids'])->delete();
+
+        return response()->json(['message' => 'Selected items deleted successfully']);
+    }
+
+    private function getModelByType(string $type): ?string
+    {
+        return match ($type) {
+            'skills' => Skill::class,
+            'industries' => JobIndustry::class,
+            'roles' => JobRole::class,
+            'employment-types' => EmploymentType::class,
+            'work-modes' => WorkMode::class,
+            'education-levels' => EducationLevel::class,
+            'experience-levels' => ExperienceLevel::class,
+            'categories' => JobCategory::class,
+            'benefits' => JobBenefit::class,
+            default => null,
+        };
+    }
+}

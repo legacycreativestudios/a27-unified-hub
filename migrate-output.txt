@@ -1,0 +1,26 @@
+﻿
+   INFO  Running migrations.  
+
+  2024_01_18_100006_create_jobs_table  229.77ms FAIL
+
+   Illuminate\Database\QueryException 
+
+  SQLSTATE[42S01]: Base table or view already exists: 1050 Table 'jobs' already exists (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: a27_unified_hub, SQL: create table `jobs` (`id` bigint unsigned not null auto_increment primary key, `employer_id` bigint unsigned not null, `category_id` bigint unsigned null, `title` varchar(255) not null, `description` text not null, `requirements` text null, `responsibilities` text null, `salary_min` varchar(255) null, `salary_max` varchar(255) null, `salary_negotiable` tinyint(1) not null default '0', `location` varchar(255) not null, `city` varchar(255) null, `state` varchar(255) null, `job_type` enum('full-time', 'part-time', 'contract', 'remote', 'internship') not null default 'full-time', `experience_level` enum('entry', 'mid', 'senior', 'executive') not null default 'mid', `status` enum('draft', 'pending_payment', 'pending_approval', 'active', 'closed', 'filled', 'expired') not null default 'draft', `package` enum('basic', 'featured', 'premium') not null default 'basic', `amount_paid` decimal(15, 2) not null default '0', `is_featured` tinyint(1) not null default '0', `views_count` int not null default '0', `applications_count` int not null default '0', `published_at` timestamp null, `expires_at` timestamp null, `created_at` timestamp null, `updated_at` timestamp null) default character set utf8mb4 collate 'utf8mb4_unicode_ci')
+
+  at vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+    834Γûò             $exceptionType = $this->isUniqueConstraintError($e)
+    835Γûò                 ? UniqueConstraintViolationException::class
+    836Γûò                 : QueryException::class;
+    837Γûò 
+  Γ₧£ 838Γûò             throw new $exceptionType(
+    839Γûò                 $this->getNameWithReadWriteType(),
+    840Γûò                 $query,
+    841Γûò                 $this->prepareBindings($bindings),
+    842Γûò                 $e,
+
+  1   vendor\laravel\framework\src\Illuminate\Database\Connection.php:584
+      PDOException::("SQLSTATE[42S01]: Base table or view already exists: 1050 Table 'jobs' already exists")
+
+  2   vendor\laravel\framework\src\Illuminate\Database\Connection.php:584
+      PDOStatement::execute()
+

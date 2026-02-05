@@ -1,0 +1,58 @@
+name: Build and Deploy (Zip + Unzip)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_mysql, dom, filter, gd, json, zip
+
+      - name: Install Backend Deps
+        run: composer install --no-dev --optimize-autoloader --prefer-dist
+
+      - name: Setup Node & Build Frontend
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Build
+        run: |
+          npm install --legacy-peer-deps
+          npm run build
+
+      - name: Package
+        run: |
+          # Create storage folders if they don't exist
+          mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs
+          
+          # Zip everything except unnecessary files
+          zip -r release.zip . -x "*.git*" ".github*" "node_modules/*" "tests/*" ".env*" "README.md" "phpunit.xml" "*.zip"
+          
+          # Prepare deploy folder
+          mkdir -p deploy
+          mv release.zip deploy/release.zip
+          cp public/unzip.php deploy/unzip.php 2>/dev/null || true
+          cp public/deploy_tool.php deploy/deploy_tool.php 2>/dev/null || true
+
+      - name: Upload via LFTP
+        run: |
+          sudo apt-get update && sudo apt-get install -y lftp
+          # Note: Host provided was sftp://102.212.247.90:1624
+          # Using machine configuration for auto-auth
+          echo "machine ${{ secrets.FTP_SERVER }} login ${{ secrets.FTP_USERNAME }} password ${{ secrets.FTP_PASSWORD }}" > ~/.netrc
+          chmod 600 ~/.netrc
+          # LFTP command to upload the contents of deploy folder to server root
+          # Set port and sftp protocol if host contains sftp
+          lftp -e "set sftp:auto-confirm yes; set ftp:ssl-allow no; mput -O / deploy/*; bye" sftp://${{ secrets.FTP_SERVER }}:1624

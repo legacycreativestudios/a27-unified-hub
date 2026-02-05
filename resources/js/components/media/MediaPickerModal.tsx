@@ -1,0 +1,193 @@
+import { useState, useEffect } from 'react';
+import { Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from '@/components/ui/dialog';
+import MediaUploader from './MediaUploader';
+import MediaCard from './MediaCard';
+import axios from 'axios';
+
+import { MediaItem } from '@/types/media';
+
+interface MediaPickerModalProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onSelect: (media: MediaItem | MediaItem[]) => void;
+    multiple?: boolean;
+    collection?: string;
+    accept?: 'all' | 'images' | 'documents';
+    showOnlyMine?: boolean;
+}
+
+export default function MediaPickerModal({
+    open,
+    onOpenChange,
+    onSelect,
+    multiple = false,
+    collection = 'default',
+    accept = 'all',
+    showOnlyMine = false,
+}: MediaPickerModalProps) {
+    const [media, setMedia] = useState<MediaItem[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+    const [activeTab, setActiveTab] = useState<'library' | 'upload'>('library');
+
+    const fetchMedia = async () => {
+        setIsLoading(true);
+        try {
+            const params: Record<string, any> = { per_page: 48 };
+            if (searchQuery) params.search = searchQuery;
+            if (accept !== 'all') params.type = accept;
+            if (showOnlyMine) params.mine = true;
+
+            const response = await axios.get('/media', { params });
+            setMedia(response.data.data);
+        } catch (error) {
+            console.error('Failed to fetch media:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (open) {
+            fetchMedia();
+            setSelectedIds(new Set());
+            setActiveTab('library');
+        }
+    }, [open]);
+
+    useEffect(() => {
+        if (open) {
+            const debounce = setTimeout(() => {
+                fetchMedia();
+            }, 300);
+            return () => clearTimeout(debounce);
+        }
+    }, [searchQuery]);
+
+    const handleSelect = (item: MediaItem) => {
+        if (multiple) {
+            setSelectedIds((prev) => {
+                const next = new Set(prev);
+                if (next.has(item.id)) {
+                    next.delete(item.id);
+                } else {
+                    next.add(item.id);
+                }
+                return next;
+            });
+        } else {
+            onSelect(item);
+            onOpenChange(false);
+        }
+    };
+
+    const handleConfirm = () => {
+        const selectedMedia = media.filter((m) => selectedIds.has(m.id));
+        onSelect(selectedMedia);
+        onOpenChange(false);
+    };
+
+    const handleUploadComplete = (newMedia: MediaItem) => {
+        setMedia((prev) => [newMedia, ...prev]);
+        if (!multiple) {
+            onSelect(newMedia);
+            onOpenChange(false);
+        } else {
+            setSelectedIds((prev) => new Set(prev).add(newMedia.id));
+        }
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-3xl max-h-[85vh] flex flex-col">
+                <DialogHeader>
+                    <DialogTitle>Select Media</DialogTitle>
+                </DialogHeader>
+
+                <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="flex-1 flex flex-col min-h-0">
+                    <TabsList className="shrink-0">
+                        <TabsTrigger value="library">Media Library</TabsTrigger>
+                        <TabsTrigger value="upload">Upload New</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="library" className="flex-1 flex flex-col min-h-0 mt-4">
+                        {/* Search */}
+                        <div className="relative mb-4 shrink-0">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search files..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-10"
+                            />
+                        </div>
+
+                        {/* Media Grid */}
+                        <div className="flex-1 overflow-y-auto min-h-0">
+                            {isLoading ? (
+                                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                                    {Array.from({ length: 12 }).map((_, i) => (
+                                        <div key={i} className="aspect-square bg-muted animate-pulse rounded-lg" />
+                                    ))}
+                                </div>
+                            ) : media.length === 0 ? (
+                                <div className="text-center py-12 text-muted-foreground">
+                                    No files found. Upload some files first.
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                                    {media.map((item) => (
+                                        <MediaCard
+                                            key={item.id}
+                                            media={item}
+                                            selectable
+                                            selected={selectedIds.has(item.id)}
+                                            onSelect={handleSelect}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </TabsContent>
+
+                    <TabsContent value="upload" className="flex-1 mt-4">
+                        <MediaUploader
+                            collection={collection}
+                            onUploadComplete={handleUploadComplete}
+                        />
+                    </TabsContent>
+                </Tabs>
+
+                {/* Footer with selection info */}
+                {multiple && (
+                    <DialogFooter className="mt-4 shrink-0">
+                        <div className="flex items-center justify-between w-full">
+                            <span className="text-sm text-muted-foreground">
+                                {selectedIds.size} selected
+                            </span>
+                            <div className="flex gap-2">
+                                <Button variant="outline" onClick={() => onOpenChange(false)}>
+                                    Cancel
+                                </Button>
+                                <Button onClick={handleConfirm} disabled={selectedIds.size === 0}>
+                                    Select {selectedIds.size > 0 && `(${selectedIds.size})`}
+                                </Button>
+                            </div>
+                        </div>
+                    </DialogFooter>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}

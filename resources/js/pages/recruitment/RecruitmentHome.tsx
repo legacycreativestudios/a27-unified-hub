@@ -1,0 +1,294 @@
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+    Calendar, CheckCircle, Clock,
+    FileText, ChevronRight, Search, AlertCircle, Banknote
+} from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import axios from "axios";
+import { format } from "date-fns";
+import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import RecommendedJobsWidget from "@/components/dashboard/RecommendedJobsWidget";
+
+const isValidDate = (date: any) => {
+    return date && !isNaN(new Date(date).getTime());
+};
+
+const RecruitmentHome = () => {
+    const { user, isLoading: authLoading, isCompany } = useAuth();
+    const navigate = useNavigate();
+
+    const [stats, setStats] = useState<any>(null);
+    const [recommendedJobs, setRecommendedJobs] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [isCommissionNoticeOpen, setIsCommissionNoticeOpen] = useState(true);
+
+    useEffect(() => {
+        if (authLoading) return;
+
+        // Redirect employers
+        if (isCompany) {
+            navigate('/dashboard/recruitment/employer', { replace: true });
+            return;
+        }
+
+        const fetchData = async () => {
+            try {
+                const [statsRes, jobsRes] = await Promise.all([
+                    axios.get('/dashboard/candidate'),
+                    axios.get('/jobs/recommended')
+                ]);
+                setStats(statsRes.data);
+                setRecommendedJobs(jobsRes.data);
+            } catch (error) {
+                console.error("Failed to load dashboard data", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchData();
+    }, [user, authLoading, navigate]);
+
+    if (authLoading || loading) {
+        return (
+            <div className="space-y-6 pt-6">
+                <div className="flex justify-between">
+                    <Skeleton className="h-10 w-48" />
+                    <Skeleton className="h-10 w-10" />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-32" />)}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <Skeleton className="h-64 col-span-2" />
+                    <Skeleton className="h-64" />
+                </div>
+            </div>
+        );
+    }
+
+    // Safety check if redirected
+    if (!stats) return null;
+
+    const showIncompleteAlert = !user?.onboarding?.is_complete;
+
+    return (
+        <DashboardLayout>
+            <div className="space-y-8 pb-8">
+                <Alert className="bg-blue-50/50 border-blue-200 text-blue-900 dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-200 transition-all">
+                    <div className="flex items-center justify-between cursor-pointer select-none" onClick={() => setIsCommissionNoticeOpen(!isCommissionNoticeOpen)}>
+                        <div className="flex items-center gap-2">
+                            <Banknote className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                            <AlertTitle className="text-blue-800 font-semibold dark:text-blue-200 mb-0">Important Commission Notice</AlertTitle>
+                        </div>
+                        <ChevronRight className={`h-4 w-4 transition-transform duration-200 text-blue-600 dark:text-blue-400 ${isCommissionNoticeOpen ? 'rotate-90' : ''}`} />
+                    </div>
+                    {isCommissionNoticeOpen && (
+                        <AlertDescription className="text-blue-700/90 mt-2 pl-6 dark:text-blue-300/90 text-sm">
+                            Please be aware that A27 Recruitment Consultants charges a commission of <span className="font-bold">50% of your first month's salary</span> upon successful job placement.
+                        </AlertDescription>
+                    )}
+                </Alert>
+
+                {showIncompleteAlert && (
+                    <Alert variant="destructive">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertTitle>Action Required</AlertTitle>
+                        <AlertDescription>
+                            Your profile is incomplete. Please <Link to="/dashboard/recruitment/cv" className="font-medium underline underline-offset-4">upload your CV or complete your profile</Link> to apply for jobs effectively.
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {/* Header */}
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">Recruitment Dashboard</h1>
+                        <p className="text-muted-foreground mt-1">
+                            Welcome back, {user?.name}. Here's what's happening with your job search.
+                        </p>
+                    </div>
+                    <div className="flex gap-2">
+                        <Button variant="outline" asChild>
+                            <Link to="/dashboard/recruitment/saved">
+                                Saved Jobs
+                            </Link>
+                        </Button>
+                        <Button asChild>
+                            <Link to="/jobs">
+                                <Search className="mr-2 h-4 w-4" /> Browse Jobs
+                            </Link>
+                        </Button>
+                    </div>
+                </div>
+
+                {/* KPIs */}
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full">
+                        <CardContent className="p-6 flex flex-col gap-4">
+                            <div className="p-2.5 rounded-full bg-blue-100 w-fit">
+                                <FileText className="h-4 w-4 text-blue-600" />
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-muted-foreground">Applications Sent</p>
+                                <div className="text-2xl font-bold">{stats.kpis?.applications_sent || 0}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full">
+                        <CardContent className="p-6 flex flex-col gap-4">
+                            <div className="p-2.5 rounded-full bg-purple-100 w-fit">
+                                <Calendar className="h-4 w-4 text-purple-600" />
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-muted-foreground">Interviews</p>
+                                <div className="text-2xl font-bold">{stats.kpis?.interviews_scheduled || 0}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full">
+                        <CardContent className="p-6 flex flex-col gap-4">
+                            <div className="p-2.5 rounded-full bg-green-100 w-fit">
+                                <CheckCircle className="h-4 w-4 text-green-600" />
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-muted-foreground">Shortlisted</p>
+                                <div className="text-2xl font-bold">{stats.kpis?.shortlisted || 0}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                {/* Profile Status - Compact full width */}
+                <div className="bg-card border rounded-lg px-4 py-3 flex flex-col md:flex-row items-center gap-3">
+                    <div className="flex-1 w-full">
+                        <div className="flex justify-between text-sm mb-1">
+                            <span className="font-semibold text-base">Profile Completeness: <span className="text-primary">{stats.profile_completeness}%</span></span>
+                            {stats.profile_completeness === 100 ? (
+                                <span className="text-green-500 flex items-center gap-1 text-sm font-medium">
+                                    <CheckCircle className="h-4 w-4" /> All set
+                                </span>
+                            ) : (
+                                <Link to="/dashboard/recruitment/cv" className="text-sm text-primary hover:underline font-medium">
+                                    Improve to get noticed &rarr;
+                                </Link>
+                            )}
+                        </div>
+                        <Progress value={stats.profile_completeness} className="h-2" />
+                    </div>
+                </div>
+
+                {/* Recommended Jobs Slider */}
+                <RecommendedJobsWidget jobs={recommendedJobs} />
+
+                {/* Lists Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+
+                    {/* Recent Applications List */}
+                    <div className="space-y-4">
+                        <div className="flex items-center justify-between border-b pb-2">
+                            <h2 className="text-xl font-bold">Recent Applications</h2>
+                            <Button variant="link" asChild className="p-0 h-auto">
+                                <Link to="/dashboard/recruitment/applications">View All <ChevronRight className="h-4 w-4 ml-1" /></Link>
+                            </Button>
+                        </div>
+
+                        {stats.recent_applications?.length > 0 ? (
+                            <div className="space-y-1">
+                                {stats.recent_applications.slice(0, 5).map((app: any) => (
+                                    <div key={app.id} className="group flex items-center gap-4 p-3 rounded-lg hover:bg-muted/50 transition-colors">
+                                        <Avatar className="h-10 w-10 rounded-lg border">
+                                            <AvatarImage src={`/storage/${app.job?.employer?.avatar}`} />
+                                            <AvatarFallback className="rounded-lg">{app.job?.employer?.company_name?.[0]}</AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex justify-between items-start">
+                                                <h4 className="font-medium truncate pr-2">{app.job?.title}</h4>
+                                                <Badge variant={
+                                                    ['shortlisted', 'interviewed', 'offered', 'hired'].includes(app.status) ? 'default' :
+                                                        app.status === 'rejected' ? 'destructive' : 'secondary'
+                                                } className="capitalize text-[10px] h-5 px-1.5">
+                                                    {app.status}
+                                                </Badge>
+                                            </div>
+                                            <p className="text-sm text-muted-foreground truncate">{app.job?.employer?.company_name}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-8 text-muted-foreground">
+                                <p>No active applications yet.</p>
+                                <Button variant="link" asChild>
+                                    <Link to="/jobs">Start applying</Link>
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Upcoming Interviews List */}
+                    <div className="space-y-4">
+                        <div className="flex items-center justify-between border-b pb-2">
+                            <h2 className="text-xl font-bold">Upcoming Interviews</h2>
+                            <Button variant="link" asChild className="p-0 h-auto">
+                                <Link to="/dashboard/recruitment/interviews">View All <ChevronRight className="h-4 w-4 ml-1" /></Link>
+                            </Button>
+                        </div>
+
+                        {stats.upcoming_interviews?.length > 0 ? (
+                            <div className="space-y-1">
+                                {stats.upcoming_interviews.slice(0, 5).map((interview: any) => (
+                                    <div key={interview.id} className="flex items-center gap-4 p-3 rounded-lg hover:bg-muted/50 transition-colors">
+                                        <div className="bg-primary/10 text-primary rounded-lg h-10 w-10 flex flex-col items-center justify-center min-w-[2.5rem]">
+                                            {interview.scheduled_at && isValidDate(interview.scheduled_at) ? (
+                                                <>
+                                                    <span className="text-[10px] font-bold uppercase leading-none">{format(new Date(interview.scheduled_at), 'MMM')}</span>
+                                                    <span className="text-lg font-bold leading-none">{format(new Date(interview.scheduled_at), 'd')}</span>
+                                                </>
+                                            ) : (
+                                                <span className="text-xs font-bold leading-none">TBD</span>
+                                            )}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="font-medium truncate">{interview.application?.job?.title || interview.job?.title}</h4>
+                                            <div className="flex items-center text-xs text-muted-foreground gap-3">
+                                                {interview.scheduled_at && isValidDate(interview.scheduled_at) ? (
+                                                    <span className="flex items-center gap-1">
+                                                        <Clock className="h-3 w-3" />
+                                                        {format(new Date(interview.scheduled_at), 'h:mm a')}
+                                                    </span>
+                                                ) : (
+                                                    <span className="flex items-center gap-1 text-orange-600 font-medium">
+                                                        <Clock className="h-3 w-3" />
+                                                        Pending Scheduling
+                                                    </span>
+                                                )}
+                                                <span className="capitalize">{interview.type}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-8 text-muted-foreground">
+                                <p>No interviews scheduled yet.</p>
+                            </div>
+                        )}
+                    </div>
+
+
+                </div>
+            </div>
+        </DashboardLayout>
+    );
+};
+
+export default RecruitmentHome;

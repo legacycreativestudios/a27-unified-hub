@@ -1,0 +1,407 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CleaningController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\InvoiceController;
+use App\Http\Controllers\Api\JobController;
+use App\Http\Controllers\Api\JobApplicationController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\PropertyController;
+use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\DesignController;
+use App\Http\Controllers\Api\UserSettingsController;
+use App\Http\Controllers\Api\ResumeController;
+use App\Http\Controllers\Api\RecruitmentDashboardController;
+use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\InterviewController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register API routes for your application.
+|
+*/
+
+// Public routes
+// Public routes
+Route::get('/public/settings', [App\Http\Controllers\Api\PublicSettingController::class, 'index']);
+Route::get('/public/config', [App\Http\Controllers\Api\PublicSettingController::class, 'getPublicConfig']);
+Route::get('/public/maintenance-status', [App\Http\Controllers\Api\PublicSettingController::class, 'maintenanceStatus']);
+
+Route::middleware(['throttle:6,1', 'honeypot'])->group(function () {
+    Route::post('/register/send-otp', [AuthController::class, 'sendOTP']);
+    Route::post('/register/verify-otp', [AuthController::class, 'verifyOTP']);
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/password/forgot', [AuthController::class, 'forgotPassword']);
+    Route::post('/password/reset', [AuthController::class, 'resetPassword']);
+});
+
+// Public options for forms
+Route::get('/options/profile', [ProfileController::class, 'options']);
+Route::get('/attributes/{type}', [App\Http\Controllers\Api\AttributeController::class, 'index']);
+
+
+
+// Public job routes
+    Route::prefix('jobs')->group(function () {
+        Route::get('/', [JobController::class, 'index']);
+        Route::get('/categories', [JobController::class, 'categories']);
+        Route::get('/packages', [JobController::class, 'packages']);
+        Route::get('/my-jobs', [JobController::class, 'myJobs'])->middleware('auth:sanctum'); // Moved here to avoid collision with {job}
+        Route::get('/recommended', [JobController::class, 'recommended'])->middleware('auth:sanctum');
+        Route::get('/featured', [JobController::class, 'featured']);
+        Route::get('/saved', [App\Http\Controllers\Api\SavedJobController::class, 'index'])->middleware('auth:sanctum');
+        Route::get('/{job}', [JobController::class, 'show']);
+    });
+
+    // General Recommendations
+    Route::get('/recommendations', [App\Http\Controllers\Api\RecommendationController::class, 'index'])->middleware('auth:sanctum');
+
+// Public cleaning routes
+Route::prefix('cleaning')->group(function () {
+    Route::get('/pricing', [CleaningController::class, 'pricing']);
+    Route::post('/calculate', [CleaningController::class, 'calculatePrice']);
+    Route::get('/slots', [CleaningController::class, 'availableSlots']);
+});
+
+// Public property routes
+Route::prefix('properties')->group(function () {
+    Route::get('/', [PropertyController::class, 'index']);
+    Route::get('/types', [PropertyController::class, 'types']);
+    Route::get('/featured', [PropertyController::class, 'featured']);
+    // Wildcard route moved down to avoid collision
+});
+
+// Public design routes
+Route::prefix('design')->group(function () {
+    Route::get('/packages', [DesignController::class, 'packages']);
+    Route::get('/portfolio', [DesignController::class, 'portfolio']);
+});
+
+// Fallback login route for API unauthenticated redirects
+Route::get('/login', function () {
+    return response()->json(['message' => 'Unauthenticated.'], 401);
+})->name('login');
+
+// Protected routes
+Route::middleware('auth:sanctum')->group(function () {
+    // Auth
+    Route::get('/user', [AuthController::class, 'user']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Profile Management
+    Route::prefix('profile')->group(function () {
+        Route::get('/', [ProfileController::class, 'show']);
+        Route::put('/', [ProfileController::class, 'update']);
+        Route::post('/avatar', [ProfileController::class, 'uploadAvatar']);
+        Route::post('/avatar/media', [ProfileController::class, 'setAvatarFromMedia']);
+        Route::delete('/avatar', [ProfileController::class, 'removeAvatar']);
+        Route::post('/cv', [ProfileController::class, 'uploadCV']);
+        Route::delete('/cv', [ProfileController::class, 'removeCV']);
+        Route::post('/logo', [ProfileController::class, 'uploadLogo']);
+        Route::post('/logo/media', [ProfileController::class, 'setLogoFromMedia']);
+        Route::post('/upgrade', [ProfileController::class, 'upgradeToCompany']);
+        Route::get('/requirements', [ProfileController::class, 'requirements']);
+    });
+
+    // User Settings & Security
+    Route::prefix('user/settings')->group(function () {
+        Route::get('/', [UserSettingsController::class, 'index']);
+        Route::post('/', [UserSettingsController::class, 'update']);
+        Route::put('/profile', [UserSettingsController::class, 'updateProfile']);
+        Route::put('/password', [UserSettingsController::class, 'updatePassword']);
+    });
+
+    // Media Library
+    Route::prefix('media')->group(function () {
+        Route::get('/', [MediaController::class, 'index']);
+        Route::post('/', [MediaController::class, 'store']);
+        Route::post('/external', [MediaController::class, 'storeExternal']);
+        Route::get('/{media}', [MediaController::class, 'show']);
+        Route::put('/{media}', [MediaController::class, 'update']);
+        Route::delete('/{media}', [MediaController::class, 'destroy']);
+    });
+
+    // Resumes (CV Builder)
+    Route::apiResource('resumes', ResumeController::class);
+
+    // Interviews
+    Route::apiResource('interviews', InterviewController::class);
+    Route::post('interviews/{interview}/feedback', [InterviewController::class, 'storeFeedback']);
+
+
+
+    // Invoices
+    Route::prefix('invoices')->group(function () {
+        Route::get('/', [InvoiceController::class, 'index']);
+        Route::get('/summary', [InvoiceController::class, 'summary']);
+        Route::get('/{invoice}', [InvoiceController::class, 'show']);
+        Route::post('/{invoice}/pay', [InvoiceController::class, 'pay']);
+    });
+
+    // Jobs - Protected routes
+    Route::prefix('jobs')->group(function () {
+        // my-jobs moved to public block due to routing order
+        Route::get('/{job}/insights', [JobController::class, 'insights']); // Stats & Recent Apps
+        Route::get('/{job}/matches', [JobController::class, 'matches']); // Suggested candidates
+        Route::post('/', [JobController::class, 'store']); // Create job
+        // Route::get('/my-jobs', [JobController::class, 'myJobs']); // Employer's jobs (deprecated here, moved to public but kept for safety if needed, check earlier move)
+        /* Note: my-jobs actually moved to public block line 44, removing duplicate if present or ignoring if already removed */
+
+        Route::post('/bulk', [JobController::class, 'bulkAction']); // Employer bulk actions
+        Route::put('/{job}', [JobController::class, 'update']); // Update job
+        Route::delete('/{job}', [JobController::class, 'destroy']); // Delete job
+        Route::post('/{job}/close', [JobController::class, 'close']); // Close job
+        Route::post('/{job}/apply', [JobApplicationController::class, 'apply'])->middleware('throttle:3,1'); // Apply (Strict 3 per min)
+        Route::get('/{job}/applications', [JobApplicationController::class, 'jobApplications']); // Employer view
+        // Route::post('/subscribe', [App\Http\Controllers\Api\SubscriptionController::class, 'subscribe']); // Buy plan
+        // Route::get('/subscription', [App\Http\Controllers\Api\SubscriptionController::class, 'current']); // Get Status
+        Route::get('/candidates/{user}', [JobApplicationController::class, 'candidateProfile']); // View candidate profile
+
+        // Saved Jobs
+        // Saved Jobs (Index moved to public block to avoid collision)
+        Route::post('/{job}/save', [App\Http\Controllers\Api\SavedJobController::class, 'toggle']);
+        Route::get('/{job}/check-saved', [App\Http\Controllers\Api\SavedJobController::class, 'check']);
+        
+        // Moderation
+         Route::post('/{job}/report', [JobController::class, 'report']);
+         Route::post('/{job}/suspend', [JobController::class, 'suspend']); // Admin check inside controller or middleware
+         Route::put('/{job}/internal-notes', [JobController::class, 'updateInternalNotes']);
+    });
+
+    // Applications
+    Route::prefix('applications')->group(function () {
+        Route::get('/my-applications', [JobApplicationController::class, 'myApplications']); // My applications
+        Route::get('/stats', [JobApplicationController::class, 'stats']); // Employer stats
+        Route::get('/recent', [JobApplicationController::class, 'recentApplications']); // Recent applications
+        Route::get('/all', [JobApplicationController::class, 'allApplications']); 
+        Route::get('/{application}', [JobApplicationController::class, 'show']); // View application
+        Route::get('/{application}/cv', [JobApplicationController::class, 'downloadCv'])->name('api.applications.download-cv');
+        Route::put('/{application}/status', [JobApplicationController::class, 'updateStatus']); // Update status
+        Route::post('/{application}/accept-offer', [JobApplicationController::class, 'acceptOffer']); // Accept offer
+        Route::post('/{application}/withdraw', [JobApplicationController::class, 'withdraw']); // Withdraw
+    });
+
+    // Cleaning Bookings
+    Route::prefix('cleaning')->group(function () {
+        Route::post('/book', [CleaningController::class, 'book']);
+        Route::get('/my-bookings', [CleaningController::class, 'myBookings']);
+        Route::get('/{booking}', [CleaningController::class, 'show']);
+        Route::post('/{booking}/cancel', [CleaningController::class, 'cancel']);
+        Route::put('/{booking}/reschedule', [CleaningController::class, 'reschedule']);
+    });
+
+    // Property Inquiries
+    Route::prefix('properties')->group(function () {
+        Route::get('/my-inquiries', [PropertyController::class, 'myInquiries']);
+        Route::get('/my-viewings', [PropertyController::class, 'myViewings']);
+        Route::get('/viewings/{id}', [PropertyController::class, 'showViewing']);
+        Route::get('/my-saved-properties', [PropertyController::class, 'saved']);
+        Route::get('/agent-inquiries', [PropertyController::class, 'agentInquiries']);
+        Route::post('/inquiries/{inquiry}/respond', [PropertyController::class, 'respondToInquiry']);
+
+        Route::post('/{property:id}/inquire', [PropertyController::class, 'inquire']);
+        Route::post('/{property:id}/schedule-viewing', [PropertyController::class, 'scheduleViewing']);
+        Route::post('/{property:id}/toggle-save', [PropertyController::class, 'toggleSave']);
+        
+        // Public wildcard moved here or just below
+        Route::get('/{property}', [PropertyController::class, 'show'])->withoutMiddleware('auth:sanctum');
+    });
+
+    // Design Projects
+    Route::prefix('design')->group(function () {
+        Route::post('/book', [DesignController::class, 'book']);
+        Route::get('/my-projects', [DesignController::class, 'myProjects']);
+        Route::get('/{project}', [DesignController::class, 'show']);
+        Route::post('/{project}/feedback', [DesignController::class, 'addFeedback']);
+        Route::post('/{project}/cancel', [DesignController::class, 'cancel']);
+        Route::put('/{project}/status', [DesignController::class, 'updateStatus']);
+    });
+
+    // Dashboard
+    Route::prefix('dashboard')->group(function () {
+        Route::get('/init', [DashboardController::class, 'init']); // Optimized single-request endpoint
+        Route::get('/stats', [DashboardController::class, 'stats']);
+        Route::get('/activities', [DashboardController::class, 'activities']);
+        Route::get('/quick-actions', [DashboardController::class, 'quickActions']);
+        Route::get('/service-summary', [DashboardController::class, 'serviceSummary']);
+        Route::get('/candidate', [RecruitmentDashboardController::class, 'candidateStats']);
+        Route::get('/employer', [RecruitmentDashboardController::class, 'employerStats']);
+        Route::get('/highlights', [App\Http\Controllers\Api\DashboardHighlightController::class, 'index']);
+        Route::get('/pending-actions', [DashboardController::class, 'userPendingActions']);
+        
+        // Admin-only Dashboard Endpoints
+        Route::get('/admin/pending-actions', [DashboardController::class, 'adminPendingActions']);
+        Route::get('/admin/activities', [DashboardController::class, 'adminActivities']);
+        Route::get('/admin/recruitment/stats', [App\Http\Controllers\Api\AdminRecruitmentController::class, 'stats']);
+        
+        // Real Estate Dashboard
+        Route::get('/real-estate/stats', [App\Http\Controllers\Api\RealEstateDashboardController::class, 'userStats']);
+    });
+
+    // Staff Routes
+    Route::prefix('staff')->group(function () {
+        Route::get('/stats', [StaffController::class, 'stats']);
+        Route::get('/queue', [StaffController::class, 'queue']);
+        Route::get('/item/{type}/{id}', [StaffController::class, 'getItem']);
+        Route::post('/approve/{type}/{id}', [StaffController::class, 'approve']);
+        Route::post('/reject/{type}/{id}', [StaffController::class, 'reject']);
+        Route::get('/activity', [StaffController::class, 'activity']);
+    });
+
+    // Admin Routes
+    Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function () {
+        Route::get('/stats', [AdminController::class, 'stats']);
+        Route::get('/revenue', [AdminController::class, 'revenue']);
+        Route::get('/activity', [AdminController::class, 'activity']);
+        Route::get('/settings', [AdminController::class, 'settings']);
+        Route::get('/health', [\App\Http\Controllers\Api\SystemHealthController::class, 'index']);
+        
+        // Access Control
+        Route::get('/access/stats', [\App\Http\Controllers\Api\AdminAccessController::class, 'stats']);
+        Route::get('/access/settings', [\App\Http\Controllers\Api\AdminAccessController::class, 'getSettings']);
+        Route::post('/access/settings', [\App\Http\Controllers\Api\AdminAccessController::class, 'updateSetting']);
+        
+        // Visual Design Hub (CMS)
+        Route::get('/design/config', [\App\Http\Controllers\Api\AdminDesignController::class, 'index']);
+        Route::post('/design/config', [\App\Http\Controllers\Api\AdminDesignController::class, 'update']);
+        
+        // Job management
+        Route::put('/jobs/bulk-status', [AdminController::class, 'bulkUpdateJobStatus']);
+        Route::post('/jobs/bulk-delete', [AdminController::class, 'bulkDeleteJobs']);
+        Route::get('/jobs', [AdminController::class, 'jobs']);
+        Route::get('/applications', [AdminController::class, 'jobApplications']);
+        Route::put('/jobs/{job}/status', [AdminController::class, 'updateJobStatus']);
+        Route::post('/jobs/{job}/toggle-featured', [AdminController::class, 'toggleFeatured']);
+        Route::get('/jobs/categories', [AdminController::class, 'categories']);
+        Route::post('/jobs/categories', [AdminController::class, 'storeCategory']);
+
+        // User management
+        Route::put('/users/bulk-status', [AdminController::class, 'bulkToggleUserStatus']); // PUT is better for status update
+        Route::post('/users/bulk-delete', [AdminController::class, 'bulkDeleteUsers']);
+        Route::post('/users/invite', [AdminController::class, 'inviteUser']);
+        Route::post('/users/send-email', [AdminController::class, 'sendUserEmail']);
+
+        Route::get('/users', [AdminController::class, 'users']);
+        Route::post('/users', [AdminController::class, 'createUser']);
+        Route::get('/users/{user}', [AdminController::class, 'showUser']);
+        Route::put('/users/{user}', [AdminController::class, 'updateUser']);
+        Route::post('/users/{user}/toggle-status', [AdminController::class, 'toggleUserStatus']);
+        Route::post('/users/{user}/upgrade/approve', [AdminController::class, 'approveUpgrade']);
+        Route::post('/users/{user}/upgrade/reject', [AdminController::class, 'rejectUpgrade']);
+        Route::get('/users/{user}/cv', [AdminController::class, 'downloadUserCv']);
+        Route::post('/users/{user}/resend-invite', [AdminController::class, 'resendInvite']);
+        Route::delete('/users/{user}', [AdminController::class, 'destroy']);
+
+        // Master Data Management
+        Route::get('/attributes/{type}', [App\Http\Controllers\Api\AdminAttributeController::class, 'index']);
+        Route::post('/attributes/{type}', [App\Http\Controllers\Api\AdminAttributeController::class, 'store']);
+        Route::put('/attributes/{type}/{id}', [App\Http\Controllers\Api\AdminAttributeController::class, 'update']);
+        Route::delete('/attributes/{type}/{id}', [App\Http\Controllers\Api\AdminAttributeController::class, 'destroy']);
+        Route::post('/attributes/{type}/bulk-delete', [App\Http\Controllers\Api\AdminAttributeController::class, 'bulkDestroy']);
+
+        // Data Management Hub
+        Route::prefix('data')->group(function () {
+            Route::get('/modules', [App\Http\Controllers\Api\DataManagementController::class, 'index']);
+            Route::get('/export/{module}', [App\Http\Controllers\Api\DataManagementController::class, 'export']);
+            Route::post('/import/{module}', [App\Http\Controllers\Api\DataManagementController::class, 'import']);
+        });
+
+        // Plan Management
+        // Route::get('/plans', [App\Http\Controllers\Api\AdminPlanController::class, 'index']);
+        // Route::post('/plans', [App\Http\Controllers\Api\AdminPlanController::class, 'store']);
+        // Route::put('/plans/{plan}', [App\Http\Controllers\Api\AdminPlanController::class, 'update']);
+        // Route::delete('/plans/{plan}', [App\Http\Controllers\Api\AdminPlanController::class, 'destroy']);
+        // Route::post('/plans/{plan}/toggle', [App\Http\Controllers\Api\AdminPlanController::class, 'toggleStatus']);
+
+        // Platform Settings (Unified)
+        Route::get('/settings/all', [App\Http\Controllers\Api\SettingController::class, 'index']);
+        Route::put('/settings/all', [App\Http\Controllers\Api\SettingController::class, 'update']);
+        Route::post('/settings/upload', [App\Http\Controllers\Api\SettingController::class, 'uploadAsset']);
+        
+        // Cache Management
+        Route::post('/cache/clear', [AdminController::class, 'clearCache']);
+        Route::get('/cache/settings', [AdminController::class, 'getCacheSettings']);
+        Route::put('/cache/settings', [AdminController::class, 'updateCacheSettings']);
+
+        // Deploy Management (for shared hosting without terminal access)
+        Route::prefix('deploy')->group(function () {
+            Route::get('/status', [\App\Http\Controllers\Api\DeployController::class, 'status']);
+            Route::post('/migrate', [\App\Http\Controllers\Api\DeployController::class, 'migrate']);
+            Route::post('/cache', [\App\Http\Controllers\Api\DeployController::class, 'clearCache']);
+            Route::post('/optimize', [\App\Http\Controllers\Api\DeployController::class, 'optimize']);
+            Route::get('/logs', [\App\Http\Controllers\Api\DeployController::class, 'logs']);
+        });
+
+        // Recruitment Settings (Legacy support or redirected)
+        Route::get('/recruitment/settings', [App\Http\Controllers\Api\SettingController::class, 'index']); // Can filter by ?group=vetting etc
+        Route::put('/recruitment/settings', [App\Http\Controllers\Api\SettingController::class, 'update']);
+
+        // Announcements (Admin)
+        Route::get('/announcements', [App\Http\Controllers\Api\AdminAnnouncementController::class, 'index']);
+        Route::post('/announcements', [App\Http\Controllers\Api\AdminAnnouncementController::class, 'store']);
+        Route::get('/announcements/{announcement}', [App\Http\Controllers\Api\AdminAnnouncementController::class, 'show']);
+        Route::put('/announcements/{announcement}', [App\Http\Controllers\Api\AdminAnnouncementController::class, 'update']);
+        Route::delete('/announcements/{announcement}', [App\Http\Controllers\Api\AdminAnnouncementController::class, 'destroy']);
+        Route::post('/announcements/{announcement}/broadcast', [App\Http\Controllers\Api\AdminAnnouncementController::class, 'broadcast']);
+        
+        // Email System
+        Route::get('/emails/logs', [App\Http\Controllers\Api\AdminEmailController::class, 'index']);
+        Route::get('/emails/logs/{id}', [App\Http\Controllers\Api\AdminEmailController::class, 'show']);
+        Route::post('/emails/send-test', [App\Http\Controllers\Api\AdminEmailController::class, 'sendTest']);
+        
+        // Email Templates
+        Route::get('/email-templates', [App\Http\Controllers\Api\EmailTemplateController::class, 'index']);
+        Route::get('/email-templates/{id}', [App\Http\Controllers\Api\EmailTemplateController::class, 'show']);
+        Route::get('/email-templates/{id}', [App\Http\Controllers\Api\EmailTemplateController::class, 'show']);
+        Route::put('/email-templates/{id}', [App\Http\Controllers\Api\EmailTemplateController::class, 'update']);
+
+        // Real Estate Management
+        Route::prefix('real-estate')->group(function () {
+            Route::get('/stats', [App\Http\Controllers\Api\AdminRealEstateController::class, 'stats']);
+            Route::get('/properties', [App\Http\Controllers\Api\AdminRealEstateController::class, 'index']);
+            Route::post('/properties', [App\Http\Controllers\Api\AdminRealEstateController::class, 'store']);
+            Route::get('/properties/{property:id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'show']);
+            Route::put('/properties/{property:id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'update']);
+            Route::delete('/properties/{property:id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'destroy']);
+            
+            Route::get('/inquiries', [App\Http\Controllers\Api\AdminRealEstateController::class, 'inquiries']);
+            Route::delete('/inquiries/{id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'destroyInquiry']);
+            
+            Route::get('/viewings', [App\Http\Controllers\Api\AdminRealEstateController::class, 'viewings']);
+            Route::get('/viewings/{id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'showViewing']);
+            Route::put('/viewings/{id}/confirm', [App\Http\Controllers\Api\AdminRealEstateController::class, 'confirmViewing']);
+            Route::put('/viewings/{id}/reschedule', [App\Http\Controllers\Api\AdminRealEstateController::class, 'rescheduleViewing']);
+            Route::put('/viewings/{id}/assign-agent', [App\Http\Controllers\Api\AdminRealEstateController::class, 'assignAgent']);
+            Route::delete('/viewings/{id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'destroyInquiry']); // Reuse destroy for now
+        });
+    });
+
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::put('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
+    Route::put('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+
+    // Announcements (User)
+    Route::get('/announcements', [App\Http\Controllers\Api\AnnouncementController::class, 'index']);
+    Route::get('/announcements/unread-count', [App\Http\Controllers\Api\AnnouncementController::class, 'unreadCount']);
+    Route::get('/announcements/{announcement}', [App\Http\Controllers\Api\AnnouncementController::class, 'show']);
+    Route::put('/announcements/{announcement}/read', [App\Http\Controllers\Api\AnnouncementController::class, 'markAsRead']);
+    // Inquiries
+    Route::prefix('inquiries')->group(function () {
+        Route::post('/', [App\Http\Controllers\Api\InquiryController::class, 'store'])->withoutMiddleware('auth:sanctum')->middleware('honeypot');
+        Route::middleware('can:manage-system')->group(function () {
+            Route::get('/', [App\Http\Controllers\Api\InquiryController::class, 'index']);
+            Route::get('/{inquiry}', [App\Http\Controllers\Api\InquiryController::class, 'show']);
+            Route::put('/{inquiry}', [App\Http\Controllers\Api\InquiryController::class, 'update']);
+            Route::delete('/{inquiry}', [App\Http\Controllers\Api\InquiryController::class, 'destroy']);
+        });
+    });
+});

@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\EmailLog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+
+class AdminEmailController extends Controller
+{
+    /**
+     * Display a listing of email logs.
+     */
+    public function index(Request $request)
+    {
+        $query = EmailLog::query();
+
+        if ($request->has('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->has('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('recipient', 'like', "%{$search}%")
+                  ->orWhere('subject', 'like', "%{$search}%")
+                  ->orWhere('template_name', 'like', "%{$search}%");
+            });
+        }
+
+        $logs = $query->orderBy('created_at', 'desc')
+            ->paginate($request->get('per_page', 20));
+
+        return response()->json($logs);
+    }
+
+    /**
+     * Display the specified email log.
+     */
+    public function show($id)
+    {
+        return EmailLog::findOrFail($id);
+    }
+
+    /**
+     * Send a test email.
+     */
+    public function sendTest(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email'
+        ]);
+
+        $recipient = $request->email;
+        $title = "Test Email System";
+        $content = "This is a test email sent from the Admin Email System to verify infrastructure.";
+
+        // Deep Debug Log
+        \Illuminate\Support\Facades\Log::info('AdminEmailController: Attempting to send test email', [
+            'recipient' => $recipient,
+            'config_driver' => config('mail.default'),
+            'config_host' => config('mail.mailers.smtp.host'),
+            'config_port' => config('mail.mailers.smtp.port'),
+            'config_username' => config('mail.mailers.smtp.username'),
+            'config_encryption' => config('mail.mailers.smtp.encryption'),
+        ]);
+
+        try {
+            Mail::to($recipient)->send(new \App\Mail\GenericMailable(
+                $title,
+                [$content],
+                'Visit Dashboard',
+                config('app.url') . '/admin/email-logs'
+            ));
+            
+            return response()->json([
+                'message' => 'Test email sent successfully.'
+            ]);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('AdminEmailController: Failed to send.', ['error' => $e->getMessage()]);
+            return response()->json([
+                'message' => 'Failed to send test email.',
+                'error' => $e->getMessage()
+            ], 500);
+        } 
+    }
+}

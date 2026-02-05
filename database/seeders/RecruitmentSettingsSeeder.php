@@ -1,0 +1,134 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Seeder;
+use App\Models\RecruitmentSetting;
+
+class RecruitmentSettingsSeeder extends Seeder
+{
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
+    {
+        $settings = [
+            // Vetting Weights (Total 100)
+            [
+                'key' => 'vetting_weight_education',
+                'value' => '40',
+                'type' => 'integer',
+                'group' => 'vetting',
+                'label' => 'Education Weight (%)',
+                'description' => 'Percentage of total score assigned to Education Level match.',
+            ],
+            [
+                'key' => 'vetting_weight_skills',
+                'value' => '30',
+                'type' => 'integer',
+                'group' => 'vetting',
+                'label' => 'Skills Weight (%)',
+                'description' => 'Percentage of total score assigned to Skill matching.',
+            ],
+            [
+                'key' => 'vetting_weight_experience',
+                'value' => '20',
+                'type' => 'integer',
+                'group' => 'vetting',
+                'label' => 'Experience Weight (%)',
+                'description' => 'Percentage of total score assigned to Experience Level match.',
+            ],
+            [
+                'key' => 'vetting_weight_job_type',
+                'value' => '5',
+                'type' => 'integer',
+                'group' => 'vetting',
+                'label' => 'Job Type Weight (%)',
+                'description' => 'Percentage of total score assigned to Job Type preference match.',
+            ],
+            [
+                'key' => 'vetting_weight_location',
+                'value' => '5',
+                'type' => 'integer',
+                'group' => 'vetting',
+                'label' => 'Location Weight (%)',
+                'description' => 'Percentage assigned to Location match (ignored for Remote jobs).',
+            ],
+            
+            // Thresholds & Options
+            [
+                'key' => 'vetting_score_threshold',
+                'value' => '70',
+                'type' => 'integer',
+                'group' => 'vetting',
+                'label' => 'Passing Score Threshold',
+                'description' => 'Minimum score required to be considered a "Good Match".',
+            ],
+            [
+                'key' => 'vetting_skills_strict_mode',
+                'value' => '0',
+                'type' => 'boolean',
+                'group' => 'vetting',
+                'label' => 'Strict Skills Mode',
+                'description' => 'If enabled, checks for "Must Have" skills rigidly.',
+            ],
+            // Discovery Settings
+            [
+                'key' => 'discovery_min_word_length',
+                'value' => '4',
+                'type' => 'integer',
+                'group' => 'discovery',
+                'label' => 'Minimum Keyword Length',
+                'description' => 'Length of words to extract from titles/bios for matching.',
+            ],
+            [
+                'key' => 'discovery_max_keywords',
+                'value' => '15',
+                'type' => 'integer',
+                'group' => 'discovery',
+                'label' => 'Max Keywords per Search',
+                'description' => 'Maximum number of keywords to use in the discovery query.',
+            ],
+            [
+                'key' => 'discovery_pool_size_employer',
+                'value' => '30',
+                'type' => 'integer',
+                'group' => 'discovery',
+                'label' => 'Employer Match Pool Size',
+                'description' => 'Number of potential candidates to vet for a job.',
+            ],
+            [
+                'key' => 'discovery_pool_size_candidate',
+                'value' => '12',
+                'type' => 'integer',
+                'group' => 'discovery',
+                'label' => 'Candidate Recommendation Pool Size',
+                'description' => 'Number of jobs to recommend to a candidate.',
+            ],
+            [
+                'key' => 'discovery_enable_cv_search',
+                'value' => '1',
+                'type' => 'boolean',
+                'group' => 'discovery',
+                'label' => 'Enable CV Builder Search',
+                'description' => 'Include Work Experience and Education in matching search.',
+            ],
+            [
+                'key' => 'discovery_enable_title_keywords',
+                'value' => '1',
+                'type' => 'boolean',
+                'group' => 'discovery',
+                'label' => 'Enable Title Keyword Search',
+                'description' => 'Extract discovery keywords from Job/Resume titles.',
+            ],
+        ];
+
+        foreach ($settings as $setting) {
+            RecruitmentSetting::updateOrCreate(
+                ['key' => $setting['key']],
+                $setting
+            );
+        }
+    }
+}

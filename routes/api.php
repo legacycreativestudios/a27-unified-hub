@@ -335,6 +335,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::prefix('deploy')->group(function () {
             Route::get('/status', [\App\Http\Controllers\Api\DeployController::class, 'status']);
             Route::post('/migrate', [\App\Http\Controllers\Api\DeployController::class, 'migrate']);
+            Route::post('/seed', [\App\Http\Controllers\Api\DeployController::class, 'seed']);
             Route::post('/cache', [\App\Http\Controllers\Api\DeployController::class, 'clearCache']);
             Route::post('/optimize', [\App\Http\Controllers\Api\DeployController::class, 'optimize']);
             Route::get('/logs', [\App\Http\Controllers\Api\DeployController::class, 'logs']);

@@ -152,6 +152,45 @@ class DeployController extends Controller
     }
 
     /**
+     * Run database seeders
+     */
+    public function seed(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!$user || !$user->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        try {
+            $class = $request->input('class', 'DatabaseSeeder');
+            Log::info("Deploy: Seeding initiated by {$user->email} for class: {$class}");
+
+            $params = ['--force' => true];
+            if ($class !== 'DatabaseSeeder') {
+                $params['--class'] = $class;
+            }
+
+            Artisan::call('db:seed', $params);
+            $output = Artisan::output();
+
+            Log::info("Deploy: Seeding completed successfully");
+
+            return response()->json([
+                'status' => 'success',
+                'message' => "Seeding ($class) completed successfully.",
+                'output' => $output,
+                'timestamp' => now()->toIso8601String(),
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Deploy seeding failed: ' . $e->getMessage());
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Seeding failed: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Run Laravel optimize command
      */
     public function optimize(Request $request): JsonResponse

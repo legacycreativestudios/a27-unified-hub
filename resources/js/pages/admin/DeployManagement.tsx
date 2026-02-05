@@ -152,6 +152,25 @@ const DeployManagement = () => {
         }
     };
 
+    const [isRunningSeed, setIsRunningSeed] = useState(false);
+    const runSeed = async (className?: string) => {
+        setIsRunningSeed(true);
+        setCommandOutput("");
+        try {
+            const response = await axios.post<CommandOutput>("/admin/deploy/seed", { class: className });
+            setCommandOutput(typeof response.data.output === 'string' ? response.data.output : JSON.stringify(response.data.output, null, 2));
+            toast.success(response.data.message);
+            fetchStatus();
+            fetchLogs();
+        } catch (error: any) {
+            const message = error.response?.data?.message || "Seeding failed";
+            toast.error(message);
+            setCommandOutput(message);
+        } finally {
+            setIsRunningSeed(false);
+        }
+    };
+
     if (isLoading) {
         return (
             <DashboardLayout>
@@ -364,6 +383,56 @@ const DeployManagement = () => {
                                     )}
                                     Optimize Application
                                 </Button>
+
+                                <div className="w-full h-px bg-border/50 my-2" />
+
+                                <div className="w-full space-y-3">
+                                    <div className="text-sm font-semibold flex items-center gap-2">
+                                        <Database size={16} className="text-amber-500" />
+                                        Database Seeding
+                                    </div>
+                                    <div className="flex flex-wrap gap-3">
+                                        <Button
+                                            onClick={() => runSeed()}
+                                            disabled={isRunningSeed}
+                                            variant="secondary"
+                                            className="bg-amber-600 hover:bg-amber-700 text-white border-0"
+                                        >
+                                            {isRunningSeed ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play size={14} className="mr-2" />}
+                                            Run All Seeders (Main)
+                                        </Button>
+
+                                        <Button
+                                            onClick={() => runSeed('SettingsSeeder')}
+                                            disabled={isRunningSeed}
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            Seed Settings
+                                        </Button>
+
+                                        <Button
+                                            onClick={() => runSeed('AccessControlIsSeeder')}
+                                            disabled={isRunningSeed}
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            Seed Access
+                                        </Button>
+
+                                        <Button
+                                            onClick={() => runSeed('RecruitmentSettingsSeeder')}
+                                            disabled={isRunningSeed}
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            Seed Recruitment
+                                        </Button>
+                                    </div>
+                                    <p className="text-[10px] text-muted-foreground">
+                                        Note: Seeding might take a few moments. Run individual seeders if the main one times out on your server.
+                                    </p>
+                                </div>
                             </div>
                         </CardContent>
                     </Card>

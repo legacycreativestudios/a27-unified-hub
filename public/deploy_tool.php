@@ -32,6 +32,8 @@ echo "<h1>Backend Deployment Tool</h1>";
 if (isset($_POST['action'])) {
     if ($_POST['action'] === 'migrate') {
         runArtisan('migrate', ['--force' => true]);
+    } elseif ($_POST['action'] === 'migrate_fresh') {
+        runArtisan('migrate:fresh', ['--force' => true]);
     } elseif ($_POST['action'] === 'seed') {
         runArtisan('db:seed', ['--force' => true]);
     } elseif ($_POST['action'] === 'optimize') {
@@ -67,6 +69,7 @@ if (isset($_POST['action'])) {
     echo "<div style='flex: 1; border-left: 1px solid #ddd; padding-left: 40px;'>";
     echo "<h3>2. Deployment Tasks</h3>";
     echo "<form method='post'><button type='submit' name='action' value='migrate' style='padding: 10px 20px; background: #48bb78; color: white; border: none; cursor: pointer; margin-bottom: 10px; width: 100%;'>Run Migrations</button></form>";
+    echo "<form method='post' onsubmit='return confirm(\"⚠️ WARNING: This will WIPE your database. Continue?\")'><button type='submit' name='action' value='migrate_fresh' style='padding: 10px 20px; background: #e53e3e; color: white; border: none; cursor: pointer; margin-bottom: 10px; width: 100%; font-weight: bold;'>Fresh Migration (Wipe & Re-run)</button></form>";
     echo "<form method='post'><button type='submit' name='action' value='seed' style='padding: 10px 20px; background: #ed8936; color: white; border: none; cursor: pointer; margin-bottom: 10px; width: 100%;'>Run Seeders (Settings)</button></form>";
     echo "<form method='post'><button type='submit' name='action' value='optimize' style='padding: 10px 20px; background: #4299e1; color: white; border: none; cursor: pointer; width: 100%;'>Clear & Rebuild Cache</button></form>";
     echo "</div>";

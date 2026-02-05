@@ -47,12 +47,9 @@ jobs:
           cp public/deploy_tool.php deploy/deploy_tool.php 2>/dev/null || true
 
       - name: Upload via LFTP
+        env:
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           sudo apt-get update && sudo apt-get install -y lftp
-          # Note: Host provided was sftp://102.212.247.90:1624
-          # Using machine configuration for auto-auth
-          echo "machine ${{ secrets.FTP_SERVER }} login ${{ secrets.FTP_USERNAME }} password ${{ secrets.FTP_PASSWORD }}" > ~/.netrc
-          chmod 600 ~/.netrc
-          # LFTP command to upload the contents of deploy folder to server root
-          # Set port and sftp protocol if host contains sftp
-          lftp -e "set sftp:auto-confirm yes; set ftp:ssl-allow no; mput -O / deploy/*; bye" sftp://${{ secrets.FTP_SERVER }}:1624
+          # Using environment variables to safely pass credentials to lftp
+          lftp -u "${{ secrets.FTP_USERNAME }},$FTP_PASSWORD" -e "set sftp:auto-confirm yes; mput -O / deploy/*; bye" sftp://${{ secrets.FTP_SERVER }}:1624

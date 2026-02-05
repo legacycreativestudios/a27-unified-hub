@@ -8,9 +8,16 @@ $zipFilename = 'release.zip';
 $zipPath = __DIR__ . '/' . $zipFilename;
 $extractPath = __DIR__;
 
-// Check if the zip file exists
+// Check if the zip file exists in the current directory
 if (!file_exists($zipPath)) {
-    die("Error: Zip file ($zipFilename) not found in " . __DIR__);
+    // Try checking the parent directory (common on cPanel when domain points to /public)
+    $parentPath = dirname(__DIR__) . '/' . $zipFilename;
+    if (file_exists($parentPath)) {
+        $zipPath = $parentPath;
+        $extractPath = dirname(__DIR__); // Extract into the parent folder
+    } else {
+        die("Error: Zip file ($zipFilename) not found in " . __DIR__ . " or " . dirname(__DIR__));
+    }
 }
 
 if (isset($_POST['unzip'])) {

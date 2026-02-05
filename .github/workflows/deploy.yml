@@ -51,5 +51,12 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           sudo apt-get update && sudo apt-get install -y lftp
-          # Using environment variables to safely pass credentials to lftp
-          lftp -u "${{ secrets.FTP_USERNAME }},$FTP_PASSWORD" -e "set sftp:auto-confirm yes; mput -O / deploy/*; bye" sftp://${{ secrets.FTP_SERVER }}:1624
+          # Using lftp with debug mode and explicit open command for better control
+          # Quoting credentials to handle special characters like ( ) in password
+          lftp -d -e "
+            set sftp:auto-confirm yes; 
+            set sftp:connect-program 'ssh -a -x -o StrictHostKeyChecking=no'; 
+            open -u '${{ secrets.FTP_USERNAME }}','${FTP_PASSWORD}' -p 1624 sftp://${{ secrets.FTP_SERVER }}; 
+            mput -O / deploy/*; 
+            bye
+          "

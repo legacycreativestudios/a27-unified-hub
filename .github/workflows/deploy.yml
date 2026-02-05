@@ -51,12 +51,13 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           sudo apt-get update && sudo apt-get install -y lftp
-          # Using lftp with debug mode and explicit open command for better control
-          # Quoting credentials to handle special characters like ( ) in password
+          # Using FTP (explicit FTPS) on port 21 as per cPanel manual settings
+          # Targeting 'public_html' which is the standard web root for cPanel
           lftp -d -e "
-            set sftp:auto-confirm yes; 
-            set sftp:connect-program 'ssh -a -x -o StrictHostKeyChecking=no'; 
-            open -u '${{ secrets.FTP_USERNAME }}','${FTP_PASSWORD}' -p 1624 sftp://${{ secrets.FTP_SERVER }}; 
-            mput -O / deploy/*; 
+            set ftp:ssl-allow yes;
+            set ftp:ssl-protect-data yes;
+            set ssl:verify-certificate no;
+            open -u '${{ secrets.FTP_USERNAME }}','${FTP_PASSWORD}' -p 21 ftp://${{ secrets.FTP_SERVER }}; 
+            mput -O public_html deploy/*; 
             bye
           "

@@ -47,17 +47,14 @@ jobs:
           cp public/deploy_tool.php deploy/deploy_tool.php 2>/dev/null || true
 
       - name: Upload via LFTP
-        env:
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           sudo apt-get update && sudo apt-get install -y lftp
-          # Using FTP (explicit FTPS) on port 21 as per cPanel manual settings
-          # Targeting 'public_html' which is the standard web root for cPanel
-          lftp -d -e "
-            set ftp:ssl-allow yes;
-            set ftp:ssl-protect-data yes;
-            set ssl:verify-certificate no;
-            open -u '${{ secrets.FTP_USERNAME }}','${FTP_PASSWORD}' -p 21 ftp://${{ secrets.FTP_SERVER }}; 
-            mput -O public_html deploy/*; 
-            bye
-          "
+          # Using Heredoc to pass credentials directly to lftp (avoids shell character issues)
+          lftp -d <<EOF
+          set ftp:ssl-allow yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate no
+          open -u "${{ secrets.FTP_USERNAME }}","${{ secrets.FTP_PASSWORD }}" -p 21 "${{ secrets.FTP_SERVER }}"
+          mput -O public_html deploy/*
+          bye
+          EOF

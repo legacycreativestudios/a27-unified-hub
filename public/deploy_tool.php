@@ -37,14 +37,42 @@ if (isset($_POST['action'])) {
     } elseif ($_POST['action'] === 'optimize') {
         runArtisan('optimize:clear');
         runArtisan('optimize');
+    } elseif ($_POST['action'] === 'config_db') {
+        $envFile = __DIR__.'/../.env';
+        $content = "APP_NAME=\"A27 Global\"\nAPP_ENV=production\nAPP_KEY=base64:".base64_encode(random_bytes(32))."\nAPP_DEBUG=false\nAPP_URL=\"https://".$_SERVER['HTTP_HOST']."\"\n\n";
+        $content .= "DB_CONNECTION=mysql\nDB_HOST=".$_POST['db_host']."\nDB_PORT=3306\nDB_DATABASE=".$_POST['db_name']."\nDB_USERNAME=".$_POST['db_user']."\nDB_PASSWORD=\"".$_POST['db_pass']."\"\n\n";
+        $content .= "FILESYSTEM_DISK=public\nQUEUE_CONNECTION=database\nSESSION_DRIVER=database\n";
+        
+        if (file_put_contents($envFile, $content)) {
+            echo "<span style='color: green;'>✅ .env file updated successfully!</span><br>";
+        } else {
+            echo "<span style='color: red;'>❌ Failed to write .env file. Check permissions.</span><br>";
+        }
     }
-    echo "<a href='deploy_tool.php'>← Back</a>";
+    echo "<br><a href='deploy_tool.php'>← Back</a>";
 } else {
-    echo "<h3>Select Task:</h3>";
-    echo "<form method='post'><button type='submit' name='action' value='migrate' style='padding: 10px 20px; background: #48bb78; color: white; border: none; cursor: pointer; margin-right: 10px;'>Run Migrations</button>";
-    echo "<button type='submit' name='action' value='seed' style='padding: 10px 20px; background: #ed8936; color: white; border: none; cursor: pointer;'>Run Seeders (Settings)</button></form><br>";
-    echo "<form method='post'><button type='submit' name='action' value='optimize' style='padding: 10px 20px; background: #4299e1; color: white; border: none; cursor: pointer;'>Clear & Rebuild Cache</button></form><br>";
-    echo "<p style='color: orange;'>⚠️ Reminder: Delete this file after use!</p>";
+    echo "<div style='display: flex; gap: 40px;'>";
+    
+    echo "<div style='flex: 1;'>";
+    echo "<h3>1. Database Setup (MySQL)</h3>";
+    echo "<p>Shared hosting works best with MySQL. Create a database in cPanel first.</p>";
+    echo "<form method='post'><input type='hidden' name='action' value='config_db'>";
+    echo "Host: <input type='text' name='db_host' value='localhost' style='width:100%'><br><br>";
+    echo "DB Name: <input type='text' name='db_name' placeholder='yyeuibsl_db' style='width:100%'><br><br>";
+    echo "DB User: <input type='text' name='db_user' placeholder='yyeuibsl_user' style='width:100%'><br><br>";
+    echo "DB Pass: <input type='password' name='db_pass' style='width:100%'><br><br>";
+    echo "<button type='submit' style='padding: 10px 20px; background: #667eea; color: white; border: none; cursor: pointer;'>Save Config & Switch to MySQL</button></form>";
+    echo "</div>";
+
+    echo "<div style='flex: 1; border-left: 1px solid #ddd; padding-left: 40px;'>";
+    echo "<h3>2. Deployment Tasks</h3>";
+    echo "<form method='post'><button type='submit' name='action' value='migrate' style='padding: 10px 20px; background: #48bb78; color: white; border: none; cursor: pointer; margin-bottom: 10px; width: 100%;'>Run Migrations</button></form>";
+    echo "<form method='post'><button type='submit' name='action' value='seed' style='padding: 10px 20px; background: #ed8936; color: white; border: none; cursor: pointer; margin-bottom: 10px; width: 100%;'>Run Seeders (Settings)</button></form>";
+    echo "<form method='post'><button type='submit' name='action' value='optimize' style='padding: 10px 20px; background: #4299e1; color: white; border: none; cursor: pointer; width: 100%;'>Clear & Rebuild Cache</button></form>";
+    echo "</div>";
+    
+    echo "</div>";
+    echo "<p style='color: orange; margin-top: 40px;'>⚠️ Reminder: Delete this file and unzip.php after use!</p>";
 }
 
 echo "</body></html>";

@@ -4,12 +4,37 @@ import Pusher from 'pusher-js';
 // Define the global Pusher for Echo
 (window as any).Pusher = Pusher;
 
-export const echo = new Echo({
-    broadcaster: 'reverb',
-    key: import.meta.env.VITE_REVERB_APP_KEY,
-    wsHost: import.meta.env.VITE_REVERB_HOST,
-    wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
-    wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-    forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
-    enabledTransports: ['ws', 'wss'],
-});
+const key = import.meta.env.VITE_REVERB_APP_KEY;
+
+let echoInstance: any = null;
+
+if (key) {
+    echoInstance = new Echo({
+        broadcaster: 'reverb',
+        key: key,
+        wsHost: import.meta.env.VITE_REVERB_HOST,
+        wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
+        wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+        forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+        enabledTransports: ['ws', 'wss'],
+    });
+} else {
+    // Return a dummy object to prevent frontend crashes when VITE keys are missing
+    echoInstance = {
+        private: () => ({
+            notification: () => ({
+                stopListening: () => { }
+            }),
+            listen: () => ({
+                stopListening: () => { }
+            })
+        }),
+        channel: () => ({
+            listen: () => ({
+                stopListening: () => { }
+            })
+        })
+    };
+}
+
+export const echo = echoInstance;

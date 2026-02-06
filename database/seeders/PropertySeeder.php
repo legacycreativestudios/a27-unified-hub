@@ -98,10 +98,13 @@ class PropertySeeder extends Seeder
         ];
 
         foreach ($properties as $prop) {
-            Property::create(array_merge($prop, [
-                'agent_id' => $agent->id,
-                'owner_id' => $agent->id,
-            ]));
+            Property::firstOrCreate(
+                ['title' => $prop['title']],
+                array_merge($prop, [
+                    'agent_id' => $agent->id,
+                    'owner_id' => $agent->id,
+                ])
+            );
         }
 
         $this->command->info('Seeded ' . count($properties) . ' properties.');

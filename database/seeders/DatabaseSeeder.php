@@ -32,23 +32,29 @@ class DatabaseSeeder extends Seeder
         $this->call(JobMasterDataSeeder::class);
         // $this->call(RecruitmentPlanSeeder::class); // Table recruitment_plans was removed by migration
 
-        // 3. Create/Reset Admin User (Crucial for Local & First Deploy)
-        $adminEmail = 'qudusyusuf94@gmail.com';
-        $user = User::firstOrCreate(
-            ['email' => $adminEmail],
-            [
-                'name' => 'Admin User',
-                'password' => Hash::make('password123'),
-                'role' => 'admin',
-                'email_verified_at' => now(),
-            ]
-        );
-        
-        // Ensure user profile and wallet exist (if needed by system)
-        UserProfile::firstOrCreate(['user_id' => $user->id]);
-        
-        if (Schema::hasTable('wallets')) {
-            Wallet::firstOrCreate(['user_id' => $user->id], ['balance' => 0]);
+        // 3. Create/Reset Admin User (ONLY if no admin exists)
+        if (!User::where('role', 'admin')->exists()) {
+            $adminEmail = 'qudusyusuf94@gmail.com';
+            $user = User::firstOrCreate(
+                ['email' => $adminEmail],
+                [
+                    'name' => 'Admin User',
+                    'password' => Hash::make('password123'),
+                    'role' => 'admin',
+                    'email_verified_at' => now(),
+                ]
+            );
+            
+            // Ensure user profile and wallet exist (if needed by system)
+            UserProfile::firstOrCreate(['user_id' => $user->id]);
+            
+            if (Schema::hasTable('wallets')) {
+                Wallet::firstOrCreate(['user_id' => $user->id], ['balance' => 0]);
+            }
+
+            Log::info("Seeding: Default Admin user created: {$adminEmail}");
+        } else {
+            Log::info("Seeding: Admin already exists. Skipping default admin creation.");
         }
 
         Log::info("Seeding completed. Admin user ensured: {$adminEmail}");

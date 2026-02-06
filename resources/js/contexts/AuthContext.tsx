@@ -77,6 +77,8 @@ interface AuthContextType {
     refreshUser: () => Promise<void>;
     forgotPassword: (email: string) => Promise<{ success: boolean; message?: string }>;
     resetPassword: (data: any) => Promise<{ success: boolean; message?: string }>;
+    sendRegistrationOTP: (email: string) => Promise<{ success: boolean; message?: string; error?: string }>;
+    verifyRegistrationOTP: (email: string, otp: string) => Promise<{ success: boolean; registrationToken?: string; error?: string }>;
     // Role helpers
     isAdmin: boolean;
     isStaff: boolean;
@@ -95,6 +97,7 @@ interface RegisterData {
     password_confirmation: string;
     account_type: 'individual' | 'company';
     company_name?: string;
+    registration_token?: string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -195,6 +198,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
+    const sendRegistrationOTP = async (email: string): Promise<{ success: boolean; message?: string; error?: string }> => {
+        try {
+            const { data } = await axios.post("/register/send-otp", { email });
+            return { success: true, message: data.message };
+        } catch (error: any) {
+            const message = error.response?.data?.message || "Failed to send verification code.";
+            return { success: false, error: message };
+        }
+    };
+
+    const verifyRegistrationOTP = async (email: string, otp: string): Promise<{ success: boolean; registrationToken?: string; error?: string }> => {
+        try {
+            const { data } = await axios.post("/register/verify-otp", { email, otp });
+            return { success: true, registrationToken: data.registration_token };
+        } catch (error: any) {
+            const message = error.response?.data?.message || "Invalid or expired verification code.";
+            return { success: false, error: message };
+        }
+    };
+
     const logout = async () => {
         try {
             await axios.post("/logout");
@@ -279,6 +302,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 refreshUser,
                 forgotPassword,
                 resetPassword,
+                sendRegistrationOTP,
+                verifyRegistrationOTP,
                 // Role helpers
                 isAdmin,
                 isStaff,

@@ -32,12 +32,38 @@ if (isset($_POST['unzip'])) {
         $zip->extractTo($extractPath);
         $zip->close();
         
-        // Optional: delete zip after extraction
-        // unlink($zipPath);
+        // --- 🧹 CLEAN CACHES ---
+        // On shared hosting, we need to manually clear the bootstrap/cache files
+        $cachePath = $extractPath . '/bootstrap/cache';
+        $filesToClear = [
+            'config.php',
+            'routes-v7.php',
+            'services.php',
+            'packages.php',
+            'events.php'
+        ];
+        
+        $cleared = [];
+        if (is_dir($cachePath)) {
+            foreach ($filesToClear as $file) {
+                $filePath = $cachePath . '/' . $file;
+                if (file_exists($filePath)) {
+                    if (unlink($filePath)) {
+                        $cleared[] = $file;
+                    }
+                }
+            }
+        }
         
         echo "<div style='color: green; padding: 20px; border: 1px solid green; background: #e6fffa;'>
-                🎉 <b>Success:</b> Files extracted successfully!<br>
-                <a href='./'>Go to Home</a> | <a href='deploy_tool.php'>Run Migrations</a>
+                🎉 <b>Success:</b> Files extracted successfully!<br>";
+        
+        if (!empty($cleared)) {
+            echo "🧹 <b>Caches Cleared:</b> " . implode(', ', $cleared) . "<br>";
+        }
+        
+        echo "<br>
+                <a href='./'>Go to Home</a> | <a href='/dashboard/admin/deploy' style='font-weight:bold;'>Go to Deploy Dashboard</a>
               </div>";
     } else {
         echo "<div style='color: red; padding: 20px; border: 1px solid red; background: #fff5f5;'>

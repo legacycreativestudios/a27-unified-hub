@@ -9,14 +9,17 @@ import {
     Clock,
     Server,
     Play,
-    Loader2
+    Loader2,
+    Archive,
+    CheckCircle2,
+    Circle
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import axios from "axios";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import {
     AlertDialog,
@@ -46,6 +49,11 @@ interface SystemInfo {
 interface DeployStatus {
     status: string;
     data: {
+        has_update_package: boolean;
+        package_date: string | null;
+        needs_migration: boolean;
+        needs_seeding: boolean;
+        is_fresh_install: boolean;
         migrations: MigrationStatus;
         system: SystemInfo;
         last_migration: string | null;
@@ -65,11 +73,13 @@ const DeployManagement = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [commandOutput, setCommandOutput] = useState<string>("");
+    const [isRunningUnzip, setIsRunningUnzip] = useState(false);
     const [isRunningMigrate, setIsRunningMigrate] = useState(false);
     const [isRunningCache, setIsRunningCache] = useState(false);
     const [isRunningOptimize, setIsRunningOptimize] = useState(false);
     const [logs, setLogs] = useState<string[]>([]);
     const [showMigrateDialog, setShowMigrateDialog] = useState(false);
+    const [showUnzipDialog, setShowUnzipDialog] = useState(false);
 
     const fetchStatus = async () => {
         setIsRefreshing(true);
@@ -98,6 +108,25 @@ const DeployManagement = () => {
         fetchStatus();
         fetchLogs();
     }, []);
+
+    const runUnzip = async () => {
+        setIsRunningUnzip(true);
+        setCommandOutput("");
+        setShowUnzipDialog(false);
+        try {
+            const response = await axios.post<CommandOutput>("/admin/deploy/unzip");
+            setCommandOutput(response.data.message);
+            toast.success(response.data.message);
+            fetchStatus();
+            fetchLogs();
+        } catch (error: any) {
+            const message = error.response?.data?.message || "Extraction failed";
+            toast.error(message);
+            setCommandOutput(message);
+        } finally {
+            setIsRunningUnzip(false);
+        }
+    };
 
     const runMigrations = async () => {
         setIsRunningMigrate(true);
@@ -185,10 +214,24 @@ const DeployManagement = () => {
         );
     }
 
-    const { migrations, system, last_migration } = status?.data || {
+    const {
+        migrations,
+        system,
+        last_migration,
+        has_update_package,
+        package_date,
+        needs_migration,
+        needs_seeding,
+        is_fresh_install
+    } = status?.data || {
         migrations: { ran_count: 0, pending_count: 0, pending: [] },
         system: { php_version: 'N/A', laravel_version: 'N/A', app_env: 'unknown', debug_mode: false, timezone: 'UTC' },
-        last_migration: null
+        last_migration: null,
+        has_update_package: false,
+        package_date: null,
+        needs_migration: false,
+        needs_seeding: false,
+        is_fresh_install: false
     };
 
     return (
@@ -214,6 +257,122 @@ const DeployManagement = () => {
                         {isRefreshing ? "Refreshing..." : "Refresh Status"}
                     </Button>
                 </div>
+
+                {/* Smart Deployment Wizard */}
+                <AnimatePresence>
+                    <motion.div
+                        initial={{ opacity: 0, y: -20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        className="relative overflow-hidden rounded-3xl border-2 border-primary/20 bg-primary/5 p-1"
+                    >
+                        <div className="rounded-[22px] bg-background p-6 shadow-2xl">
+                            <div className="flex items-center gap-3 mb-6">
+                                <div className="p-2 bg-primary/10 rounded-lg text-primary">
+                                    <Zap size={20} />
+                                </div>
+                                <div>
+                                    <h2 className="text-xl font-bold">Smart Deployment Wizard</h2>
+                                    <p className="text-sm text-muted-foreground">The system has detected pending actions. Follow these steps to sync your system.</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
+                                {/* Step 1: Extract */}
+                                <div className={`relative p-4 rounded-2xl border-2 transition-all ${has_update_package ? 'border-amber-500 bg-amber-500/5 shadow-lg shadow-amber-500/10' : 'border-border/50 bg-muted/30 opacity-60'}`}>
+                                    <div className="flex justify-between items-start mb-2">
+                                        <div className={`p-2 rounded-lg ${has_update_package ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground'}`}>
+                                            <Archive size={18} />
+                                        </div>
+                                        {has_update_package ? <Badge className="bg-amber-500">Update Found</Badge> : <CheckCircle2 className="text-emerald-500" size={18} />}
+                                    </div>
+                                    <h3 className="font-bold text-sm">1. Extract Files</h3>
+                                    <p className="text-[10px] text-muted-foreground mt-1 mb-3">
+                                        {is_fresh_install ? "Unpack initial system core." : "Unpack release.zip to update your system."}
+                                        {package_date && <span className="block mt-1 opacity-70 italic">Package date: {new Date(package_date).toLocaleDateString()}</span>}
+                                    </p>
+                                    <Button
+                                        size="sm"
+                                        className="w-full h-8 text-xs bg-amber-500 hover:bg-amber-600 border-none"
+                                        disabled={!has_update_package || isRunningUnzip}
+                                        onClick={() => setShowUnzipDialog(true)}
+                                    >
+                                        {isRunningUnzip ? <Loader2 size={12} className="animate-spin mr-1" /> : null}
+                                        Extract Update
+                                    </Button>
+                                </div>
+
+                                {/* Step 2: Initialize / Sync */}
+                                <div className={`relative p-4 rounded-2xl border-2 transition-all ${!has_update_package && (needs_migration || is_fresh_install) ? 'border-primary bg-primary/5 shadow-lg shadow-primary/10' : 'border-border/50 bg-muted/30 opacity-60'}`}>
+                                    <div className="flex justify-between items-start mb-2">
+                                        <div className={`p-2 rounded-lg ${(needs_migration || is_fresh_install) ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'}`}>
+                                            <Database size={18} />
+                                        </div>
+                                        {(needs_migration || is_fresh_install) ? <Badge variant={is_fresh_install ? "default" : "destructive"}>{is_fresh_install ? "New Install" : "Required"}</Badge> : <CheckCircle2 className="text-emerald-500" size={18} />}
+                                    </div>
+                                    <h3 className="font-bold text-sm">{is_fresh_install ? "2. Initialize System" : "2. Database Sync"}</h3>
+                                    <p className="text-[10px] text-muted-foreground mt-1 mb-3">
+                                        {is_fresh_install ? "Initialize tables and load master data in one click." : "Update your database structure to match the new code."}
+                                    </p>
+                                    <Button
+                                        size="sm"
+                                        variant={(needs_migration || is_fresh_install) ? "default" : "outline"}
+                                        className={`w-full h-8 text-xs ${is_fresh_install ? 'bg-blue-600 hover:bg-blue-700' : ''}`}
+                                        disabled={isRunningMigrate}
+                                        onClick={() => setShowMigrateDialog(true)}
+                                    >
+                                        {isRunningMigrate ? <Loader2 size={12} className="animate-spin mr-1" /> : <Rocket size={12} className="mr-1" />}
+                                        {is_fresh_install ? "One-Click Init" : (needs_migration ? "Run Migrations" : "Sync Database")}
+                                    </Button>
+                                </div>
+
+                                {/* Step 3: Optimize */}
+                                <div className={`relative p-4 rounded-2xl border-2 transition-all border-border/50 bg-muted/30 opacity-60`}>
+                                    <div className="flex justify-between items-start mb-2">
+                                        <div className="p-2 rounded-lg bg-muted text-muted-foreground">
+                                            <Rocket size={18} />
+                                        </div>
+                                        <Circle className="text-muted-foreground/30" size={18} />
+                                    </div>
+                                    <h3 className="font-bold text-sm">3. Optimize</h3>
+                                    <p className="text-[10px] text-muted-foreground mt-1 mb-3">Rebuild system caches for maximum performance.</p>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="w-full h-8 text-xs"
+                                        disabled={isRunningOptimize}
+                                        onClick={runOptimize}
+                                    >
+                                        {isRunningOptimize ? <Loader2 size={12} className="animate-spin mr-1" /> : null}
+                                        Optimize Now
+                                    </Button>
+                                </div>
+
+                                {/* Step 4: Seed */}
+                                <div className={`relative p-4 rounded-2xl border-2 transition-all ${needs_seeding ? 'border-emerald-500 bg-emerald-500/5 shadow-lg shadow-emerald-500/10' : 'border-border/50 bg-muted/30 opacity-60'}`}>
+                                    <div className="flex justify-between items-start mb-2">
+                                        <div className={`p-2 rounded-lg ${needs_seeding ? 'bg-emerald-500 text-white' : 'bg-muted text-muted-foreground'}`}>
+                                            <Play size={18} />
+                                        </div>
+                                        {needs_seeding ? <Badge className="bg-emerald-500">Urgent</Badge> : <CheckCircle2 className="text-emerald-500" size={18} />}
+                                    </div>
+                                    <h3 className="font-bold text-sm">4. Load Data</h3>
+                                    <p className="text-[10px] text-muted-foreground mt-1 mb-3">Fill the database with industries, roles, and settings.</p>
+                                    <Button
+                                        size="sm"
+                                        variant={needs_seeding ? "default" : "outline"}
+                                        className={`w-full h-8 text-xs ${needs_seeding ? 'bg-emerald-600 hover:bg-emerald-700 border-none text-white' : ''}`}
+                                        disabled={isRunningSeed}
+                                        onClick={() => runSeed()}
+                                    >
+                                        {isRunningSeed ? <Loader2 size={12} className="animate-spin mr-1" /> : null}
+                                        Run Seeders
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </motion.div>
+                </AnimatePresence>
 
                 {/* System Info & Migration Status */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -503,20 +662,51 @@ const DeployManagement = () => {
                 </div>
             </div>
 
+            {/* Confirmation Dialog for Unzip */}
+            <AlertDialog open={showUnzipDialog} onOpenChange={setShowUnzipDialog}>
+                <AlertDialogContent className="max-w-md">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="flex items-center gap-2">
+                            <Archive className="text-amber-500" size={20} />
+                            Extract System Update?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="space-y-4 pt-2">
+                            <p>
+                                This will extract the <code className="bg-muted px-1 rounded text-primary">release.zip</code> file and **overwrite** existing system files.
+                            </p>
+                            <div className="rounded-xl bg-amber-500/10 p-4 border border-amber-500/20 text-xs text-amber-700 space-y-2">
+                                <p className="font-bold flex items-center gap-1 uppercase tracking-wider">
+                                    <AlertTriangle size={12} /> Warning
+                                </p>
+                                <p>Ensure you have a full backup of your files and database before proceeding. This action cannot be undone.</p>
+                            </div>
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="mt-4">
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={runUnzip} className="bg-amber-500 hover:bg-amber-600">
+                            Confirm Extraction
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
             {/* Confirmation Dialog for Migrations */}
             <AlertDialog open={showMigrateDialog} onOpenChange={setShowMigrateDialog}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Run Database Migrations?</AlertDialogTitle>
+                        <AlertDialogTitle>{status?.data?.is_fresh_install ? 'Initialize System Core?' : 'Run Database Migrations?'}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This will execute {migrations.pending_count} pending migration(s) on the production database.
-                            This action cannot be easily undone. Make sure you have a database backup.
+                            {status?.data?.is_fresh_install
+                                ? 'This will create all initial tables and automatically load system settings, master data, and design presets. This is the recommended "One-Click" setup for new servers.'
+                                : `This will execute ${migrations.pending_count} pending migration(s) on your database. This action cannot be easily undone.`
+                            }
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction onClick={runMigrations} className="bg-blue-600 hover:bg-blue-700">
-                            Run Migrations
+                            {status?.data?.is_fresh_install ? 'Begin Initialization' : 'Run Migrations'}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use App\Models\User;
 
 class DeployController extends Controller
 {
@@ -18,14 +19,24 @@ class DeployController extends Controller
     public function status(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !$user->isAdmin()) {
+        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         try {
-            // Get pending migrations
-            $migrations = $this->getMigrationStatus();
+            // Check for Update Package
+            $packagePath = base_path('release.zip');
+            $hasUpdatePackage = file_exists($packagePath);
+            $packageDate = $hasUpdatePackage ? date('Y-m-d H:i:s', filemtime($packagePath)) : null;
+
+            // Get migration status
+            $migrationStatus = $this->getMigrationStatus();
+            $needsMigration = $migrationStatus['pending_count'] > 0;
             
+            // Check for seeding requirements
+            $isFresh = $this->isFreshInstall();
+            $needsSeeding = $isFresh || !User::where('role', 'admin')->exists();
+
             // Get system info
             $systemInfo = [
                 'php_version' => PHP_VERSION,
@@ -45,7 +56,12 @@ class DeployController extends Controller
             return response()->json([
                 'status' => 'success',
                 'data' => [
-                    'migrations' => $migrations,
+                    'has_update_package' => $hasUpdatePackage,
+                    'package_date' => $packageDate,
+                    'needs_migration' => $needsMigration,
+                    'needs_seeding' => $needsSeeding,
+                    'is_fresh_install' => $isFresh,
+                    'migrations' => $migrationStatus,
                     'system' => $systemInfo,
                     'last_migration' => $lastMigration,
                     'timestamp' => now()->toIso8601String(),
@@ -61,28 +77,98 @@ class DeployController extends Controller
     }
 
     /**
+     * Programmatically unzip the release.zip file
+     */
+    public function unzip(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $zipFile = base_path('release.zip');
+        $extractPath = base_path('./');
+
+        if (!file_exists($zipFile)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Update package (release.zip) not found.',
+            ], 404);
+        }
+
+        try {
+            Log::info("Deploy: Unzip initiated by {$user->email}");
+
+            if (!class_exists('ZipArchive')) {
+                throw new \Exception('PHP ZipArchive extension is not enabled on this server.');
+            }
+
+            $zip = new \ZipArchive;
+            $res = $zip->open($zipFile);
+
+            if ($res === TRUE) {
+                // Extract all files
+                $zip->extractTo($extractPath);
+                $zip->close();
+                
+                Log::info("Deploy: Unzip completed successfully");
+
+                return response()->json([
+                    'status' => 'success',
+                    'message' => 'Update package extracted successfully.',
+                    'timestamp' => now()->toIso8601String(),
+                ]);
+            } else {
+                throw new \Exception('Failed to open zip file. Error code: ' . $res);
+            }
+        } catch (\Exception $e) {
+            Log::error('Deploy unzip failed: ' . $e->getMessage());
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Extraction failed: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Run pending database migrations
      */
     public function migrate(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !$user->isAdmin()) {
+        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         try {
             Log::info("Deploy: Migration initiated by {$user->email}");
 
-            // Run migrations with --force for production
-            Artisan::call('migrate', ['--force' => true]);
-            $output = Artisan::output();
+            $isFresh = $this->isFreshInstall();
+            $output = "";
+
+            if ($isFresh) {
+                Log::info("Deploy: Fresh install detected. Running full migration and seeding.");
+                Artisan::call('migrate', ['--force' => true]);
+                $output .= Artisan::output();
+                
+                Artisan::call('db:seed', ['--force' => true]);
+                $output .= "\n" . Artisan::output();
+                
+                $this->updateInstalledVersion('initial');
+            } else {
+                // Run standard migrations
+                Artisan::call('migrate', ['--force' => true]);
+                $output = Artisan::output();
+                $this->updateInstalledVersion('update');
+            }
 
             Log::info("Deploy: Migration completed successfully");
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'Migrations completed successfully.',
+                'message' => $isFresh ? 'System initialized successfully.' : 'Migrations completed successfully.',
                 'output' => $output,
+                'is_fresh' => $isFresh,
                 'timestamp' => now()->toIso8601String(),
             ]);
         } catch (\Exception $e) {
@@ -293,7 +379,7 @@ class DeployController extends Controller
 
         // Get all migration files
         $migrationPath = database_path('migrations');
-        $files = glob($migrationPath . '/*.php');
+        $files = glob($migrationPath . '/*.php') ?: [];
 
         foreach ($files as $file) {
             $migrationName = pathinfo($file, PATHINFO_FILENAME);
@@ -307,5 +393,45 @@ class DeployController extends Controller
             'pending_count' => count($pending),
             'pending' => $pending,
         ];
+    }
+
+    /**
+     * Check if this is a fresh installation (empty database)
+     */
+    public function isFreshInstall(): bool
+    {
+        try {
+            // Check if migrations table exists
+            if (!Schema::hasTable('migrations')) {
+                return true;
+            }
+
+            // Check if users table is empty
+            if (Schema::hasTable('users')) {
+                return User::count() === 0;
+            }
+
+            return true;
+        } catch (\Exception $e) {
+            return true;
+        }
+    }
+
+    /**
+     * Update the installation manifest
+     */
+    private function updateInstalledVersion(string $trigger): void
+    {
+        try {
+            $path = storage_path('installed.json');
+            $data = [
+                'version' => config('app.version', '1.0.0'),
+                'last_updated' => now()->toDateTimeString(),
+                'last_deploy_trigger' => $trigger
+            ];
+            file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT));
+        } catch (\Exception $e) {
+            Log::warning("Failed to update installed.json: " . $e->getMessage());
+        }
     }
 }

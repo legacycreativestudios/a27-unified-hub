@@ -7,6 +7,12 @@
 $zipFilename = 'release.zip';
 $zipPath = __DIR__ . '/' . $zipFilename;
 $extractPath = __DIR__;
+$secretKey = 'a27_secure_deploy_' . date('Y'); // Default key: a27_secure_deploy_2026
+
+// Simple security check
+if (!isset($_GET['key']) || $_GET['key'] !== $secretKey) {
+    die("Access Denied. Please provide the correct security key.");
+}
 
 // Check if the zip file exists in the current directory
 if (!file_exists($zipPath)) {

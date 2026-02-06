@@ -102,7 +102,7 @@ class AuthController extends Controller
              return response()->json(['message' => 'Public registration is currently disabled.'], 403);
         }
 
-        $isFirstUser = User::count() === 0;
+        $isFirstUser = !User::where('role', 'admin')->exists();
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],

@@ -38,7 +38,7 @@ jobs:
           mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs
           
           # Zip everything except unnecessary files
-          zip -r release.zip . -x "*.git*" ".github*" "node_modules/*" "tests/*" ".env*" "README.md" "phpunit.xml" "bootstrap/cache/*.php" "storage/logs/*.log" "*.zip"
+          zip -r release.zip . -x "*.git*" ".github*" "node_modules/*" "tests/*" ".env*" "README.md" "phpunit.xml" "bootstrap/cache/*.php" "storage/logs/*.log" "database/*.sqlite" "storage/app/public/*" "*.zip"
           
           # Prepare deploy folder
           mkdir -p deploy

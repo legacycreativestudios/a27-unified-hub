@@ -32,9 +32,10 @@ class DatabaseSeeder extends Seeder
         $this->call(JobMasterDataSeeder::class);
         // $this->call(RecruitmentPlanSeeder::class); // Table recruitment_plans was removed by migration
 
+        $adminEmail = 'qudusyusuf94@gmail.com';
+
         // 3. Create/Reset Admin User (ONLY if no admin exists)
         if (!User::where('role', 'admin')->exists()) {
-            $adminEmail = 'qudusyusuf94@gmail.com';
             $user = User::firstOrCreate(
                 ['email' => $adminEmail],
                 [
@@ -56,7 +57,5 @@ class DatabaseSeeder extends Seeder
         } else {
             Log::info("Seeding: Admin already exists. Skipping default admin creation.");
         }
-
-        Log::info("Seeding completed. Admin user ensured: {$adminEmail}");
     }
 }

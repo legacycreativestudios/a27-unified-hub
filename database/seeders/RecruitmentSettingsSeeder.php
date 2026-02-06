@@ -125,7 +125,7 @@ class RecruitmentSettingsSeeder extends Seeder
         ];
 
         foreach ($settings as $setting) {
-            RecruitmentSetting::updateOrCreate(
+            RecruitmentSetting::firstOrCreate(
                 ['key' => $setting['key']],
                 $setting
             );

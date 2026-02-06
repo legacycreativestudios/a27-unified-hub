@@ -78,7 +78,7 @@ class RecruitmentPlanSeeder extends Seeder
         ];
 
         foreach ($plans as $plan) {
-            RecruitmentPlan::updateOrCreate(
+            RecruitmentPlan::firstOrCreate(
                 ['slug' => $plan['slug']],
                 $plan
             );

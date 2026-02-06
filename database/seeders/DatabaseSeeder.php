@@ -34,7 +34,7 @@ class DatabaseSeeder extends Seeder
 
         // 3. Create/Reset Admin User (Crucial for Local & First Deploy)
         $adminEmail = 'qudusyusuf94@gmail.com';
-        $user = User::updateOrCreate(
+        $user = User::firstOrCreate(
             ['email' => $adminEmail],
             [
                 'name' => 'Admin User',

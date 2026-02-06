@@ -153,7 +153,7 @@ class DesignSettingsSeeder extends Seeder
         ];
 
         foreach ($designSettings as $setting) {
-            Setting::updateOrCreate(
+            Setting::firstOrCreate(
                 ['key' => $setting['key']],
                 $setting
             );

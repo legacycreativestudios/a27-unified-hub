@@ -79,6 +79,18 @@ class AdminEmailController extends Controller
             ]);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('AdminEmailController: Failed to send.', ['error' => $e->getMessage()]);
+            
+            // Update the most recent log entry to failed status
+            \App\Models\EmailLog::where('recipient', $recipient)
+                ->where('status', 'sending')
+                ->where('created_at', '>=', now()->subMinutes(1))
+                ->orderBy('created_at', 'desc')
+                ->first()
+                ?->update([
+                    'status' => 'failed',
+                    'error_message' => $e->getMessage()
+                ]);
+
             return response()->json([
                 'message' => 'Failed to send test email.',
                 'error' => $e->getMessage()

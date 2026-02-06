@@ -59,25 +59,32 @@ class AppServiceProvider extends ServiceProvider
                         $dbConfig[$setting->key] = $setting->value;
                     }
 
-                    // 1. Populate the 'smtp_db' mailer config
-                    if (!empty($dbConfig['mail_host'])) {
-                        config(['mail.mailers.smtp_db.host' => $dbConfig['mail_host']]);
+                    // 1. Determine which mailer/driver to use
+                    $driver = $dbConfig['mail_driver'] ?? 'smtp';
+                    
+                    // 2. Populate the 'smtp_db' mailer config
+                    if ($driver === 'smtp') {
+                        if (!empty($dbConfig['mail_host'])) {
+                            config(['mail.mailers.smtp_db.host' => $dbConfig['mail_host']]);
+                        }
+                        if (!empty($dbConfig['mail_port'])) {
+                            config(['mail.mailers.smtp_db.port' => $dbConfig['mail_port']]);
+                        }
+                        if (!empty($dbConfig['mail_username'])) {
+                            config(['mail.mailers.smtp_db.username' => $dbConfig['mail_username']]);
+                        }
+                        if (!empty($dbConfig['mail_password'])) {
+                            config(['mail.mailers.smtp_db.password' => $dbConfig['mail_password']]);
+                        }
+                        if (!empty($dbConfig['mail_encryption'])) {
+                            config(['mail.mailers.smtp_db.encryption' => $dbConfig['mail_encryption']]);
+                        }
+                        
+                        // Set default to smtp_db instead of failover to avoid ambiguity
+                        config(['mail.default' => 'smtp_db']);
+                    } else {
+                        config(['mail.default' => $driver]);
                     }
-                    if (!empty($dbConfig['mail_port'])) {
-                        config(['mail.mailers.smtp_db.port' => $dbConfig['mail_port']]);
-                    }
-                    if (!empty($dbConfig['mail_username'])) {
-                        config(['mail.mailers.smtp_db.username' => $dbConfig['mail_username']]);
-                    }
-                    if (!empty($dbConfig['mail_password'])) {
-                        config(['mail.mailers.smtp_db.password' => $dbConfig['mail_password']]);
-                    }
-                    if (!empty($dbConfig['mail_encryption'])) {
-                        config(['mail.mailers.smtp_db.encryption' => $dbConfig['mail_encryption']]);
-                    }
-
-                    // 2. Set default to 'failover' so it uses [smtp_db, smtp]
-                    config(['mail.default' => 'failover']);
 
                     // 3. Set Global From Address if provided in DB
                     if (!empty($dbConfig['mail_from_address'])) {

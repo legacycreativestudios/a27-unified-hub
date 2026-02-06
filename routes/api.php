@@ -333,8 +333,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Deploy Management (for shared hosting without terminal access)
         Route::prefix('deploy')->group(function () {
+            Route::post('/extract-files', [\App\Http\Controllers\Api\DeployController::class, 'unzip']);
             Route::get('/status', [\App\Http\Controllers\Api\DeployController::class, 'status']);
-            Route::post('/unzip', [\App\Http\Controllers\Api\DeployController::class, 'unzip']);
             Route::post('/migrate', [\App\Http\Controllers\Api\DeployController::class, 'migrate']);
             Route::post('/seed', [\App\Http\Controllers\Api\DeployController::class, 'seed']);
             Route::post('/cache', [\App\Http\Controllers\Api\DeployController::class, 'clearCache']);

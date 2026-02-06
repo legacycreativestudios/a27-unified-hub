@@ -114,7 +114,7 @@ const DeployManagement = () => {
         setCommandOutput("");
         setShowUnzipDialog(false);
         try {
-            const response = await axios.post<CommandOutput>("/admin/deploy/unzip");
+            const response = await axios.post<CommandOutput>("/admin/deploy/extract-files");
             setCommandOutput(response.data.message);
             toast.success(response.data.message);
             fetchStatus();

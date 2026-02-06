@@ -38,13 +38,12 @@ jobs:
           mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs
           
           # Zip everything except unnecessary files
-          zip -r release.zip . -x "*.git*" ".github*" "node_modules/*" "tests/*" ".env*" "README.md" "phpunit.xml" "*.zip"
+          zip -r release.zip . -x "*.git*" ".github*" "node_modules/*" "tests/*" ".env*" "README.md" "phpunit.xml" "bootstrap/cache/*.php" "storage/logs/*.log" "*.zip"
           
           # Prepare deploy folder
           mkdir -p deploy
           mv release.zip deploy/release.zip
           cp public/unzip.php deploy/unzip.php 2>/dev/null || true
-          cp public/deploy_tool.php deploy/deploy_tool.php 2>/dev/null || true
 
       - name: Upload via LFTP
         run: |

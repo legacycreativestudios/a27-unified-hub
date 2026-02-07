@@ -138,6 +138,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
 
+
+    // Commissions
+    Route::get('/commissions', [App\Http\Controllers\Api\EmployerCommissionController::class, 'index']);
+
     // Invoices
     Route::prefix('invoices')->group(function () {
         Route::get('/', [InvoiceController::class, 'index']);
@@ -163,6 +167,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{job}/applications', [JobApplicationController::class, 'jobApplications']); // Employer view
         // Route::post('/subscribe', [App\Http\Controllers\Api\SubscriptionController::class, 'subscribe']); // Buy plan
         // Route::get('/subscription', [App\Http\Controllers\Api\SubscriptionController::class, 'current']); // Get Status
+        Route::get('/candidates/{user}', [JobApplicationController::class, 'candidateProfile']); // View candidate profile
         Route::get('/candidates/{user}', [JobApplicationController::class, 'candidateProfile']); // View candidate profile
 
         // Saved Jobs
@@ -345,6 +350,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Recruitment Settings (Legacy support or redirected)
         Route::get('/recruitment/settings', [App\Http\Controllers\Api\SettingController::class, 'index']); // Can filter by ?group=vetting etc
         Route::put('/recruitment/settings', [App\Http\Controllers\Api\SettingController::class, 'update']);
+        Route::get('/recruitment/commissions', [App\Http\Controllers\Api\AdminCommissionController::class, 'index']);
 
         // Announcements (Admin)
         Route::get('/announcements', [App\Http\Controllers\Api\AdminAnnouncementController::class, 'index']);

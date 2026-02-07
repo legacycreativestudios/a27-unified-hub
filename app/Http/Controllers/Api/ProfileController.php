@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Request as RequestFacade;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Http\Request;
+use App\Models\User;
 use App\Notifications\UpgradeRequested;
 
 class ProfileController extends Controller

@@ -88,6 +88,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             { name: "Post New Job", href: "/dashboard/admin/jobs/new" },
             { name: "Job Applications", href: "/dashboard/admin/jobs/applications" },
             { name: "Interviews", href: "/dashboard/admin/recruitment/interviews" },
+            { name: "Commissions", href: "/dashboard/admin/recruitment/commissions" },
             { name: "Attributes", href: "/dashboard/admin/jobs/attributes" },
             { name: "Vetting Settings", href: "/dashboard/admin/recruitment/settings" },
           ]
@@ -140,6 +141,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             { name: "Post New Job", href: "/dashboard/recruitment/jobs/new" },
             { name: "Job Applications", href: "/dashboard/recruitment/employer/applications" }, // Renamed from Applications
             { name: "Interviews", href: "/dashboard/recruitment/employer/interviews" },
+            { name: "Commissions", href: "/dashboard/recruitment/employer/commissions" },
             { name: "Company Profile", href: "/dashboard/profile" },
           ]
         },

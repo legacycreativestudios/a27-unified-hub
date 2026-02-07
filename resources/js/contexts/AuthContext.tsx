@@ -71,7 +71,7 @@ interface AuthContextType {
     isLoading: boolean;
     isAuthenticated: boolean;
     login: (email: string, password: string) => Promise<{ success: boolean; error?: string; user?: User }>;
-    register: (data: RegisterData) => Promise<{ success: boolean; error?: string }>;
+    register: (data: RegisterData) => Promise<{ success: boolean; error?: string; errors?: any }>;
     logout: () => Promise<void>;
     checkAuth: () => Promise<void>;
     refreshUser: () => Promise<void>;
@@ -182,7 +182,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const register = async (registerData: RegisterData): Promise<{ success: boolean; error?: string }> => {
+    const register = async (registerData: RegisterData): Promise<{ success: boolean; error?: string; errors?: any }> => {
         try {
             const { data } = await axios.post("/register", registerData);
 
@@ -194,7 +194,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             return { success: true };
         } catch (error: any) {
             const message = error.response?.data?.message || "Registration failed. Please try again.";
-            return { success: false, error: message };
+            const errors = error.response?.data?.errors;
+            return { success: false, error: message, errors };
         }
     };
 

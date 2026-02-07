@@ -64,7 +64,7 @@ const formSchema = z.object({
     education_level_ids: z.array(z.string()).optional(),
     salary_min: z.string().optional(),
     salary_max: z.string().optional(),
-    description: z.string().min(10, "Description must be at least 10 characters"),
+    description: z.string().min(100, "Description must be at least 100 characters for better visibility"),
     must_have_skills: z.string().optional(),
     nice_to_have_skills: z.string().optional(),
     featured_image_id: z.number().optional(),

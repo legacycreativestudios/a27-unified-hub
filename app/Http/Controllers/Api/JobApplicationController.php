@@ -46,16 +46,14 @@ class JobApplicationController extends Controller
                 if ($application->applicant) {
                     $application->applicant->email = '[Hidden until Shortlist]';
                     $application->applicant->phone = '[Hidden until Shortlist]';
-                    // If phone is in profile
-                    if ($application->applicant->profile) {
-                         $application->applicant->profile->phone = '[Hidden until Shortlist]';
-                    }
                 }
-                
-                // Redact CV/Resume
-                $application->cv_file = null; // Hide file path
-                $application->resume = null;  // Hide structured resume object if it contains contact info (it usually does)
-                $application->cover_letter = $this->redactContent($application->cover_letter); // Simple regex mask for emails/phones
+                $application->cv_file = null;
+                $application->resume = null; 
+                if ($application->resume) {
+                     $application->resume->filepath = null;
+                }
+                $application->cover_letter = $this->redactContent($application->cover_letter);
+                $application->setAttribute('is_redacted', true); // Force attribute set
             }
 
             return response()->json(['application' => $application, 'is_redacted' => $privacyRestricted]);
@@ -214,6 +212,8 @@ class JobApplicationController extends Controller
         ], 201);
     }
 
+// show method removed to verify existence
+
     public function updateStatus(Request $request, JobApplication $application): JsonResponse
     {
         $user = $request->user();
@@ -232,11 +232,13 @@ class JobApplicationController extends Controller
         return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $application, $validated, $user) {
             $oldStatus = $application->status;
             
+            $commissionRate = (int) \App\Models\RecruitmentSetting::where('key', 'recruitment.commission_rate')->value('value') ?: 50;
+            
             $application->update([
                 'status' => $validated['status'],
                 'employer_notes' => $validated['notes'] ?? $application->employer_notes,
                 'offered_salary' => $validated['offered_salary'] ?? $application->offered_salary,
-                'commission_amount' => isset($validated['offered_salary']) ? ($validated['offered_salary'] * 0.5) : $application->commission_amount,
+                'commission_amount' => isset($validated['offered_salary']) ? ($validated['offered_salary'] * ($commissionRate / 100)) : $application->commission_amount,
             ]);
 
             // Handle Interview Creation
@@ -489,6 +491,6 @@ class JobApplicationController extends Controller
 
         $applications = $query->paginate(20);
 
-        return response()->json($applications);
+
     }
 }

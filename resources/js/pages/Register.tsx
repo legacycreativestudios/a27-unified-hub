@@ -67,6 +67,27 @@ const Register = () => {
     }
   };
 
+  const [passwordRequirements, setPasswordRequirements] = useState({
+    minLength: false,
+    hasLetter: false,
+    hasMixedCase: false,
+    hasNumber: false,
+    hasSymbol: false,
+  });
+
+  useEffect(() => {
+    const { password } = formData;
+    setPasswordRequirements({
+      minLength: password.length >= 8,
+      hasLetter: /[a-zA-Z]/.test(password),
+      hasMixedCase: /[a-z]/.test(password) && /[A-Z]/.test(password),
+      hasNumber: /\d/.test(password),
+      hasSymbol: /[^a-zA-Z\d]/.test(password),
+    });
+  }, [formData.password]);
+
+  const isPasswordSecure = Object.values(passwordRequirements).every(req => req);
+
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -76,9 +97,9 @@ const Register = () => {
       return;
     }
 
-    // Validate password length
-    if (formData.password.length < 8) {
-      toast.error("Password must be at least 8 characters");
+    // Validate security
+    if (!isPasswordSecure) {
+      toast.error("Please meet all password security requirements");
       return;
     }
 
@@ -146,7 +167,13 @@ const Register = () => {
       }
       navigate("/dashboard");
     } else {
-      toast.error(result.error || "Registration failed. Please try again.");
+      // Improved error display using validation errors if present
+      if (result.errors) {
+        const firstError = Object.values(result.errors)[0] as string[];
+        toast.error(firstError[0] || result.error || "Registration failed.");
+      } else {
+        toast.error(result.error || "Registration failed. Please try again.");
+      }
     }
   };
 
@@ -309,7 +336,6 @@ const Register = () => {
                           value={formData.password}
                           onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                           required
-                          minLength={8}
                           className="h-12 bg-secondary border-border focus:border-primary pr-12"
                         />
                         <button
@@ -320,9 +346,26 @@ const Register = () => {
                           {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                         </button>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        Must be at least 8 characters
-                      </p>
+
+                      {/* Password Requirements Checklist */}
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
+                        <RequirementItem
+                          label="8+ characters"
+                          met={passwordRequirements.minLength}
+                        />
+                        <RequirementItem
+                          label="Mixed case"
+                          met={passwordRequirements.hasMixedCase}
+                        />
+                        <RequirementItem
+                          label="One number"
+                          met={passwordRequirements.hasNumber}
+                        />
+                        <RequirementItem
+                          label="One symbol"
+                          met={passwordRequirements.hasSymbol}
+                        />
+                      </div>
                     </div>
 
                     <div className="space-y-2">
@@ -507,5 +550,14 @@ const Register = () => {
     </BoxedLayout>
   );
 };
+
+const RequirementItem = ({ label, met }: { label: string; met: boolean }) => (
+  <div className="flex items-center gap-2">
+    <div className={`w-1.5 h-1.5 rounded-full transition-colors ${met ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]" : "bg-muted-foreground/30"}`} />
+    <span className={`text-[11px] transition-colors ${met ? "text-foreground font-medium" : "text-muted-foreground"}`}>
+      {label}
+    </span>
+  </div>
+);
 
 export default Register;

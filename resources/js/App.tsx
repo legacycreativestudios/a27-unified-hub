@@ -62,6 +62,7 @@ const SavedJobs = lazy(() => import("./pages/recruitment/SavedJobs"));
 const PlanSelection = lazy(() => import("./pages/recruitment/PlanSelection"));
 const EmployerJobDetails = lazy(() => import("./pages/recruitment/EmployerJobDetails"));
 const EmployerCandidateProfile = lazy(() => import("./pages/recruitment/EmployerCandidateProfile"));
+const EmployerCommissions = lazy(() => import("./pages/recruitment/EmployerCommissions"));
 
 // Real Estate Module
 const RealEstateHome = lazy(() => import("./pages/services/real-estate/RealEstateHome"));
@@ -116,6 +117,7 @@ const AdminViewings = lazy(() => import("./pages/services/real-estate/AdminViewi
 const AdminViewingDetails = lazy(() => import("./pages/services/real-estate/AdminViewingDetails"));
 
 const AdminRecruitmentDashboard = lazy(() => import("./pages/recruitment/AdminRecruitmentDashboard"));
+const AdminRecruitmentCommissions = lazy(() => import("./pages/recruitment/AdminCommissions"));
 const AdminAnnouncements = lazy(() => import("./pages/admin/AdminAnnouncements"));
 const AdminDataManagement = lazy(() => import("./pages/admin/AdminDataManagement"));
 const AnnouncementMailbox = lazy(() => import("./pages/AnnouncementMailbox"));
@@ -202,6 +204,7 @@ const App = () => (
                     <Route path="/dashboard/recruitment/employer/candidates/:id" element={<EmployerCandidateProfile />} />
 
                     <Route path="/dashboard/recruitment/employer/interviews" element={<MyInterviews />} />
+                    <Route path="/dashboard/recruitment/employer/commissions" element={<EmployerCommissions />} />
                     <Route path="/dashboard/recruitment/employer/plans" element={<PlanSelection />} />
                     <Route path="/dashboard/recruitment/employer/jobs/:id" element={<EmployerJobDetails />} />
                     <Route path="/dashboard/recruitment/jobs/new" element={<PostJob />} />
@@ -250,7 +253,10 @@ const App = () => (
                     <Route path="/dashboard/admin/packages" element={<AdminPackages />} />
                     <Route path="/dashboard/admin/jobs/plans" element={<AdminPlans />} />
                     <Route path="/dashboard/admin/recruitment/settings" element={<AdminVettingSettings />} />
+                    <Route path="/dashboard/admin/jobs/plans" element={<AdminPlans />} />
+                    <Route path="/dashboard/admin/recruitment/settings" element={<AdminVettingSettings />} />
                     <Route path="/dashboard/admin/recruitment/interviews" element={<MyInterviews />} />
+                    <Route path="/dashboard/admin/recruitment/commissions" element={<AdminRecruitmentCommissions />} />
 
                     <Route path="/dashboard/admin/real-estate" element={<AdminRealEstateDashboard />} />
                     <Route path="/dashboard/admin/real-estate/properties" element={<AdminProperties />} />

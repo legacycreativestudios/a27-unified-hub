@@ -37,6 +37,7 @@ class JobApplicationPolicy
         }
 
         // Employer of the job can view (if job exists)
+        \Illuminate\Support\Facades\Log::info("POLICY VIEW: User={$user->id}, JobExists=" . ($jobApplication->job ? 'YES' : 'NO') . ", Employer=" . ($jobApplication->job->employer_id ?? 'NULL'));
         return $jobApplication->job && $user->id === $jobApplication->job->employer_id;
     }
 

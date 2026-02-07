@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         // For MySQL, we use DB::statement for ENUM updates
         DB::statement("ALTER TABLE job_listings MODIFY COLUMN status ENUM('draft', 'active', 'closed', 'pending', 'rejected') NOT NULL DEFAULT 'draft'");
         DB::statement("ALTER TABLE properties MODIFY COLUMN status ENUM('draft', 'available', 'under_offer', 'sold', 'rented', 'unavailable', 'pending', 'rejected') NOT NULL DEFAULT 'draft'");

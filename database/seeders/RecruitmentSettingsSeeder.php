@@ -122,6 +122,14 @@ class RecruitmentSettingsSeeder extends Seeder
                 'label' => 'Enable Title Keyword Search',
                 'description' => 'Extract discovery keywords from Job/Resume titles.',
             ],
+            [
+                'key' => 'recruitment.commission_rate',
+                'value' => '50',
+                'type' => 'integer',
+                'group' => 'finance',
+                'label' => 'Recruitment Commission Rate (%)',
+                'description' => 'Percentage of offered salary charged as commission upon hiring.',
+            ],
         ];
 
         foreach ($settings as $setting) {

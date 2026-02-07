@@ -111,11 +111,17 @@ class DeployController extends Controller
                 $zip->extractTo($extractPath);
                 $zip->close();
                 
+                // Delete the zip file after successful extraction
+                if (file_exists($zipFile)) {
+                    unlink($zipFile);
+                    Log::info("Deploy: Removed release.zip after extraction");
+                }
+
                 Log::info("Deploy: Unzip completed successfully");
 
                 return response()->json([
                     'status' => 'success',
-                    'message' => 'Update package extracted successfully.',
+                    'message' => 'Update package extracted and removed successfully.',
                     'timestamp' => now()->toIso8601String(),
                 ]);
             } else {

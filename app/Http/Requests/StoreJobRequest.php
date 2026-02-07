@@ -43,7 +43,7 @@ class StoreJobRequest extends FormRequest
             'education_level_ids' => ['nullable', 'array'],
             'education_level_ids.*' => ['exists:education_levels,id'],
             'expires_at' => ['nullable', 'date', 'after:today'],
-            'package' => ['nullable', 'string'], 
+ 
             'screening_criteria' => ['nullable', 'array'],
             'screening_questions' => ['nullable', 'array'],
             'featured_image' => ['nullable', 'image', 'max:2048'],

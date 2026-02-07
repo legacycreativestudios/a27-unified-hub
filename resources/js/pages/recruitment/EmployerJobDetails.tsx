@@ -244,7 +244,7 @@ const EmployerJobDetails = () => {
                                             <Briefcase size={18} />
                                         </div>
                                     </div>
-                                    <h3 className="text-xl font-bold capitalize">{job.job_type.replace('-', ' ')}</h3>
+                                    <h3 className="text-xl font-bold capitalize">{job.job_type?.replace('-', ' ') || 'Unspecified Type'}</h3>
                                 </div>
                             </div>
                         </div>
@@ -288,7 +288,7 @@ const EmployerJobDetails = () => {
                                 Position Overview
                             </h3>
                             <div className="space-y-10">
-                                <div className="prose prose-sm max-w-none text-muted-foreground/90 leading-relaxed text-base" dangerouslySetInnerHTML={{ __html: job.description }} />
+                                <div className="prose prose-sm max-w-none text-muted-foreground/90 leading-relaxed text-base" dangerouslySetInnerHTML={{ __html: job.description || '<p>No description provided.</p>' }} />
                                 {job.requirements && (
                                     <div>
                                         <h4 className="text-[10px] font-extrabold uppercase text-muted-foreground tracking-[0.2em] mb-6">Core Requirements</h4>

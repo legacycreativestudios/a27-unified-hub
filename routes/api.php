@@ -53,7 +53,7 @@ Route::get('/attributes/{type}', [App\Http\Controllers\Api\AttributeController::
     Route::prefix('jobs')->group(function () {
         Route::get('/', [JobController::class, 'index']);
         Route::get('/categories', [JobController::class, 'categories']);
-        Route::get('/packages', [JobController::class, 'packages']);
+
         Route::get('/my-jobs', [JobController::class, 'myJobs'])->middleware('auth:sanctum'); // Moved here to avoid collision with {job}
         Route::get('/recommended', [JobController::class, 'recommended'])->middleware('auth:sanctum');
         Route::get('/featured', [JobController::class, 'featured']);

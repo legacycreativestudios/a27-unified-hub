@@ -152,7 +152,7 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
                             job.job_type === 'part-time' ? 'bg-blue-500/90' :
                                 'bg-primary/90'
                             } text-white`}>
-                            {job.job_type.replace('-', ' ')}
+                            {job.job_type?.replace('-', ' ') || 'Unspecified'}
                         </Badge>
                     </div>
 

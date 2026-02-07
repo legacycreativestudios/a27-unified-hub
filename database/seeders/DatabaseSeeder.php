@@ -31,7 +31,6 @@ class DatabaseSeeder extends Seeder
         // 2. Master Data
         $this->call(JobMasterDataSeeder::class);
         $this->call(DesignSettingsSeeder::class);
-        // $this->call(RecruitmentPlanSeeder::class); // Table recruitment_plans was removed by migration
 
         $adminEmail = 'qudusyusuf94@gmail.com';
 

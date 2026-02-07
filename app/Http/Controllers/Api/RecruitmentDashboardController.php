@@ -16,6 +16,9 @@ class RecruitmentDashboardController extends Controller
     public function employerStats(Request $request)
     {
         $user = Auth::user();
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
 
         if (!$user->isCompany() && !$user->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
@@ -113,6 +116,9 @@ class RecruitmentDashboardController extends Controller
     public function candidateStats(Request $request)
     {
         $user = Auth::user();
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
 
         // 1. Profile Completeness (Based on Primary Resume)
         $resume = $user->resumes()->where('is_primary', true)->first();

@@ -45,6 +45,7 @@ class JobListing extends Model
         'screening_criteria',
         'screening_questions',
         'internal_notes',
+        'rejection_reason',
     ];
 
     protected function casts(): array

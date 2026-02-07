@@ -587,6 +587,42 @@ const DeployManagement = () => {
                                         >
                                             Seed Recruitment
                                         </Button>
+
+                                        <Button
+                                            onClick={() => runSeed('DesignSettingsSeeder')}
+                                            disabled={isRunningSeed}
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            Seed Design
+                                        </Button>
+
+                                        <Button
+                                            onClick={() => runSeed('EmailTemplatesSeeder')}
+                                            disabled={isRunningSeed}
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            Seed Emails
+                                        </Button>
+
+                                        <Button
+                                            onClick={() => runSeed('JobMasterDataSeeder')}
+                                            disabled={isRunningSeed}
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            Seed Jobs Master
+                                        </Button>
+
+                                        <Button
+                                            onClick={() => runSeed('MediaSeeder')}
+                                            disabled={isRunningSeed}
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            Seed Media
+                                        </Button>
                                     </div>
                                     <p className="text-[10px] text-muted-foreground">
                                         Note: Seeding might take a few moments. Run individual seeders if the main one times out on your server.

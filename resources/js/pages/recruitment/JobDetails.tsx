@@ -425,7 +425,7 @@ const JobDetails = () => {
                             <div className="flex flex-wrap items-center gap-2">
                                 <h1 className="text-3xl md:text-4xl font-bold tracking-tight">{job.title}</h1>
                                 {job.is_featured && <Badge variant="secondary" className="bg-gold/20 text-gold hover:bg-gold/30">Featured</Badge>}
-                                <Badge variant="outline">{job.job_type.replace('-', ' ')}</Badge>
+                                <Badge variant="outline">{job.job_type?.replace('-', ' ') || 'Unspecified'}</Badge>
                             </div>
 
                             <div className="flex items-center text-muted-foreground font-medium text-lg">
@@ -677,7 +677,7 @@ const JobDetails = () => {
                             <Briefcase size={18} />
                             <span className="text-muted-foreground text-[10px] uppercase tracking-[0.2em] font-extrabold">Experience</span>
                         </div>
-                        <p className="font-extrabold text-xl tracking-tight uppercase">{job.experience_level?.replace('-', ' ')}</p>
+                        <p className="font-extrabold text-xl tracking-tight uppercase">{job.experience_level?.replace('-', ' ') || 'N/A'}</p>
                     </div>
                     <div className="space-y-2">
                         <div className="flex items-center gap-2 text-primary">
@@ -696,7 +696,7 @@ const JobDetails = () => {
                 <div className="space-y-12 max-w-3xl">
                     <section>
                         <h2 className="text-2xl font-bold mb-6 text-foreground">Job Description</h2>
-                        <div className="prose dark:prose-invert max-w-none text-muted-foreground text-lg leading-relaxed" dangerouslySetInnerHTML={{ __html: job.description }} />
+                        <div className="prose dark:prose-invert max-w-none text-muted-foreground text-lg leading-relaxed" dangerouslySetInnerHTML={{ __html: job.description || '<p>No description provided.</p>' }} />
                     </section>
 
                     {/* Technical Requirements / Skills */}

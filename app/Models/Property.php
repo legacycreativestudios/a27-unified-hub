@@ -45,6 +45,7 @@ class Property extends Model
         'legal_status',
         'valuation_report_path',
         'views_count',
+        'rejection_reason',
     ];
 
     protected function casts(): array

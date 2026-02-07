@@ -342,7 +342,7 @@ const AdminJobDetails = () => {
                                             <Briefcase size={18} />
                                         </div>
                                     </div>
-                                    <h3 className="text-xl font-bold capitalize">{job.job_type.replace('-', ' ')}</h3>
+                                    <h3 className="text-xl font-bold capitalize">{job.job_type?.replace('-', ' ') || 'Unspecified Type'}</h3>
                                 </div>
                             </div>
                         </div>
@@ -382,7 +382,7 @@ const AdminJobDetails = () => {
 
                     <TabsContent value="details" className="mt-8">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                            <div className={cn("md:col-span-2 space-y-8", job.employer?.role === 'admin' && "md:col-span-3")}>
+                            <div className="md:col-span-2 space-y-8">
                                 <div className="bg-card rounded-3xl border p-6 md:p-10">
                                     <h3 className="text-lg font-bold mb-8 flex items-center gap-3 tracking-tight">
                                         <div className="bg-primary/10 p-2 rounded-xl text-primary"><FileText size={20} /></div>
@@ -391,7 +391,7 @@ const AdminJobDetails = () => {
                                     <div className="space-y-10">
                                         <div>
                                             <h4 className="text-[10px] font-bold uppercase text-muted-foreground tracking-[0.2em] mb-6">Position Overview</h4>
-                                            <div className="prose prose-sm max-w-none text-muted-foreground/90 leading-relaxed text-base" dangerouslySetInnerHTML={{ __html: job.description }} />
+                                            <div className="prose prose-sm max-w-none text-muted-foreground/90 leading-relaxed text-base" dangerouslySetInnerHTML={{ __html: job.description || '<p>No description provided.</p>' }} />
                                         </div>
                                         {job.requirements && (
                                             <div>

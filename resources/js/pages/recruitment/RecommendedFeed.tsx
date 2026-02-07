@@ -61,7 +61,7 @@ const RecommendedFeed = () => {
                                     <DollarSign className="h-3 w-3 md:h-3.5 md:w-3.5" /> {Number(job.salary_min).toLocaleString()}
                                 </span>
                                 <Badge variant="secondary" className="font-normal capitalize ml-auto text-[10px] md:text-xs px-1.5 py-0 md:px-2.5 md:py-0.5 h-5 md:h-auto">
-                                    {job.job_type.replace('-', ' ')}
+                                    {job.job_type?.replace('-', ' ') || 'Unspecified'}
                                 </Badge>
                             </div>
 

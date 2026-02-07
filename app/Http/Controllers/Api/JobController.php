@@ -350,7 +350,7 @@ class JobController extends Controller
                 'state' => $validated['state'] ?? null,
                 'job_type' => $validated['job_type'] ?? null,
                 'experience_level' => $validated['experience_level'] ?? null,
-                'is_featured' => $user->isAdmin() && ($request->input('is_featured') || $request->input('package') === 'featured'), // Only admins can feature for now
+                'is_featured' => $user->isAdmin() && $request->input('is_featured'), // Only admins can feature for now
                 'status' => ($isActive && $user->isAdmin()) ? 'active' : ($isActive ? 'pending' : 'draft'),
                 'published_at' => $isActive ? now() : null,
                 'expires_at' => $isActive ? ($validated['expires_at'] ?? now()->addDays(30)) : null,

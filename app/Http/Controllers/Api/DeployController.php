@@ -282,19 +282,28 @@ class DeployController extends Controller
         }
     }
 
-    /**
-     * Create the storage symbolic link
-     */
     public function linkStorage(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !$user->isAdmin()) {
+        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         try {
             Log::info("Deploy: Storage link initiated by {$user->email}");
 
+            // Check if symlink is enabled on the server
+            if (!function_exists('symlink')) {
+                throw new \Exception('The PHP symlink() function is disabled on this server. Please contact your host to enable it or create the link manually via cPanel Terminal using: ln -s ' . storage_path('app/public') . ' ' . public_path('storage'));
+            }
+
+            // Force the removal of any existing broken link or file at public/storage
+            $publicStoragePath = public_path('storage');
+            if (file_exists($publicStoragePath) || is_link($publicStoragePath)) {
+                @unlink($publicStoragePath);
+            }
+
+            // Execute the Artisan command
             Artisan::call('storage:link', ['--force' => true]);
             $output = Artisan::output();
 
@@ -306,11 +315,12 @@ class DeployController extends Controller
                 'output' => $output,
                 'timestamp' => now()->toIso8601String(),
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Deploy storage:link failed: ' . $e->getMessage());
             return response()->json([
                 'status' => 'error',
                 'message' => 'Storage link failed: ' . $e->getMessage(),
+                'hint' => 'Check if symlink() is enabled or if permissions are correct on the public/ directory.'
             ], 500);
         }
     }

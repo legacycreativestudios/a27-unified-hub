@@ -58,11 +58,11 @@ class InquiryController extends Controller
             'status' => 'new',
         ]);
 
-        // Notify admins - wrapped in try-catch to prevent 500 error if mail/broadcast fails
+        // Notify management (admins and staff) - wrapped in try-catch to prevent 500 error if mail/broadcast fails
         try {
-            $admins = User::where('role', 'admin')->get();
-            foreach ($admins as $admin) {
-                $admin->notify(new NewInquiryNotification($inquiry));
+            $management = User::whereIn('role', ['admin', 'staff'])->get();
+            foreach ($management as $member) {
+                $member->notify(new NewInquiryNotification($inquiry));
             }
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Inquiry Notification Failed: ' . $e->getMessage());

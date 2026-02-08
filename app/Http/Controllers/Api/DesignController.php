@@ -207,8 +207,18 @@ class DesignController extends Controller
     {
         $user = $request->user();
 
-        $projects = DesignProject::where('user_id', $user->id)
-            ->orderByDesc('created_at')
+        $query = DesignProject::query();
+
+        if ($user->isAdmin() || $user->isStaff()) {
+            // Unify Admin and Staff projects for management view
+            $query->whereHas('user', function($q) {
+                $q->whereIn('role', ['admin', 'staff']);
+            });
+        } else {
+            $query->where('user_id', $user->id);
+        }
+
+        $projects = $query->orderByDesc('created_at')
             ->paginate($request->get('per_page', 20));
 
         return response()->json($projects);

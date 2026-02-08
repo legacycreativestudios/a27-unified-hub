@@ -10,6 +10,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import ScrollToTop from "@/components/ScrollToTop";
 import { Suspense, lazy } from "react";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import FeatureGate from "@/components/auth/FeatureGate";
 
 
 // Public Pages
@@ -122,168 +123,178 @@ const AdminAnnouncements = lazy(() => import("./pages/admin/AdminAnnouncements")
 const AdminDataManagement = lazy(() => import("./pages/admin/AdminDataManagement"));
 const AnnouncementMailbox = lazy(() => import("./pages/AnnouncementMailbox"));
 
+import { UnsavedChangesProvider } from "@/contexts/UnsavedChangesContext";
+
+
+import OfflineListener from "@/components/OfflineListener";
+
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-      <AuthProvider>
-        <ConfirmationProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <ScrollToTop />
-              <Suspense fallback={<LoadingSpinner />}>
-                <Routes>
-                  {/* Public Pages */}
-                  <Route path="/" element={<Index />} />
-                  <Route path="/about" element={<About />} />
-                  <Route path="/contact" element={<Contact />} />
-                  <Route path="/help" element={<HelpCenter />} />
-                  <Route path="/privacy" element={<PrivacyPolicy />} />
-                  <Route path="/terms" element={<TermsOfService />} />
-                  <Route path="/cookies" element={<CookiePolicy />} />
-                  <Route path="/services/recruitment" element={<Recruitment />} />
-                  <Route path="/jobs" element={<Jobs />} />
-                  <Route path="/jobs/search" element={<RecruitmentSearchResults />} />
-                  <Route path="/jobs/:identifier" element={<JobDetails />} />
-                  <Route path="/services/real-estate" element={<RealEstate />} />
-                  <Route path="/real-estate/properties" element={<PublicProperties />} />
-                  <Route path="/real-estate/properties/:identifier" element={<PublicPropertyDetails />} />
-                  <Route path="/services/ecommerce" element={<Ecommerce />} />
-                  <Route path="/services/cleaning" element={<Cleaning />} />
-                  <Route path="/services/interior-design" element={<InteriorDesign />} />
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/register" element={<Register />} />
-                  <Route path="/forgot-password" element={<ForgotPassword />} />
-                  <Route path="/reset-password" element={<ResetPassword />} />
-                  <Route path="/maintenance" element={<Maintenance />} />
-                  <Route path="/suspended" element={<Suspended />} />
+      <OfflineListener>
+        <AuthProvider>
+          <UnsavedChangesProvider>
+            <ConfirmationProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                <BrowserRouter>
+                  <ScrollToTop />
+                  <Suspense fallback={<LoadingSpinner />}>
+                    <Routes>
+                      {/* Public Pages */}
+                      <Route path="/" element={<Index />} />
+                      <Route path="/about" element={<About />} />
+                      <Route path="/contact" element={<Contact />} />
+                      <Route path="/help" element={<HelpCenter />} />
+                      <Route path="/privacy" element={<PrivacyPolicy />} />
+                      <Route path="/terms" element={<TermsOfService />} />
+                      <Route path="/cookies" element={<CookiePolicy />} />
+                      <Route path="/services/recruitment" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><Recruitment /></FeatureGate>} />
+                      <Route path="/jobs" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><Jobs /></FeatureGate>} />
+                      <Route path="/jobs/search" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><RecruitmentSearchResults /></FeatureGate>} />
+                      <Route path="/jobs/:identifier" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><JobDetails /></FeatureGate>} />
+                      <Route path="/services/real-estate" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate"><RealEstate /></FeatureGate>} />
+                      <Route path="/real-estate/properties" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate"><PublicProperties /></FeatureGate>} />
+                      <Route path="/real-estate/properties/:identifier" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate"><PublicPropertyDetails /></FeatureGate>} />
+                      <Route path="/services/ecommerce" element={<Ecommerce />} />
+                      <Route path="/services/cleaning" element={<FeatureGate feature="enable_cleaning" featureName="Cleaning Services"><Cleaning /></FeatureGate>} />
+                      <Route path="/services/interior-design" element={<FeatureGate feature="enable_interior_design" featureName="Interior Design"><InteriorDesign /></FeatureGate>} />
+                      <Route path="/login" element={<Login />} />
+                      <Route path="/register" element={<Register />} />
+                      <Route path="/forgot-password" element={<ForgotPassword />} />
+                      <Route path="/reset-password" element={<ResetPassword />} />
+                      <Route path="/maintenance" element={<Maintenance />} />
+                      <Route path="/suspended" element={<Suspended />} />
 
-                  {/* Protected Dashboard Routes */}
-                  <Route element={<ProtectedRoute />}>
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/dashboard/profile" element={<Profile />} />
-                    <Route path="/dashboard/notifications" element={<DashboardPlaceholder title="Notifications" description="View all your notifications" />} />
-                    <Route path="/dashboard/settings" element={<UserSettings />} />
-                    <Route path="/dashboard/marketing" element={<DashboardPlaceholder title="Marketing Tools" description="Coming soon" />} />
+                      {/* Protected Dashboard Routes */}
+                      <Route element={<ProtectedRoute />}>
+                        <Route path="/dashboard" element={<Dashboard />} />
+                        <Route path="/dashboard/profile" element={<Profile />} />
+                        <Route path="/dashboard/notifications" element={<DashboardPlaceholder title="Notifications" description="View all your notifications" />} />
+                        <Route path="/dashboard/settings" element={<UserSettings />} />
+                        <Route path="/dashboard/marketing" element={<DashboardPlaceholder title="Marketing Tools" description="Coming soon" />} />
 
-                    {/* General Service Dashboards */}
-                    <Route path="/dashboard/real-estate" element={<RealEstateHome />} />
-                    <Route path="/dashboard/real-estate/browse" element={<BrowseProperties />} />
-                    <Route path="/dashboard/real-estate/properties/:identifier" element={<PropertyDetails />} />
-                    <Route path="/dashboard/real-estate/saved" element={<SavedProperties />} />
-                    <Route path="/dashboard/real-estate/inquiries" element={<MyInquiries />} />
-                    <Route path="/dashboard/real-estate/viewings" element={<MyViewings />} />
-                    <Route path="/dashboard/real-estate/viewings/:id" element={<ViewingDetails />} />
+                        {/* General Service Dashboards */}
+                        <Route path="/dashboard/real-estate" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><RealEstateHome /></FeatureGate>} />
+                        <Route path="/dashboard/real-estate/browse" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><BrowseProperties /></FeatureGate>} />
+                        <Route path="/dashboard/real-estate/properties/:identifier" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><PropertyDetails /></FeatureGate>} />
+                        <Route path="/dashboard/real-estate/saved" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><SavedProperties /></FeatureGate>} />
+                        <Route path="/dashboard/real-estate/inquiries" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><MyInquiries /></FeatureGate>} />
+                        <Route path="/dashboard/real-estate/viewings" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><MyViewings /></FeatureGate>} />
+                        <Route path="/dashboard/real-estate/viewings/:id" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><ViewingDetails /></FeatureGate>} />
 
-                    <Route path="/dashboard/cleaning" element={<DashboardPlaceholder title="Cleaning Bookings" description="Manage your cleaning service bookings" />} />
-                    <Route path="/dashboard/interior-design" element={<Design />} />
+                        <Route path="/dashboard/cleaning" element={<FeatureGate feature="enable_cleaning" featureName="Cleaning Services" useDashboardLayout={true}><DashboardPlaceholder title="Cleaning Bookings" description="Manage your cleaning service bookings" /></FeatureGate>} />
+                        <Route path="/dashboard/interior-design" element={<FeatureGate feature="enable_interior_design" featureName="Interior Design" useDashboardLayout={true}><Design /></FeatureGate>} />
 
-                    {/* Recruitment - Candidate/General */}
-                    <Route path="/dashboard/recruitment" element={<RecruitmentHome />} />
-                    <Route path="/dashboard/recruitment/cv" element={<CVBuilder />} />
-                    <Route path="/dashboard/recruitment/cv/preview" element={<ResumePreview />} />
-                    <Route path="/dashboard/recruitment/applications" element={<MyApplications />} />
-                    <Route path="/dashboard/recruitment/interviews" element={<MyInterviews />} />
-                    <Route path="/dashboard/recruitment/jobs/recommended" element={<RecommendedFeed />} />
-                    <Route path="/dashboard/recruitment/saved" element={<SavedJobs />} />
+                        {/* Recruitment - Candidate/General */}
+                        <Route path="/dashboard/recruitment" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><RecruitmentHome /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><CVBuilder /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/cv/preview" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><ResumePreview /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/applications" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><MyApplications /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/interviews" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><MyInterviews /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/jobs/recommended" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><RecommendedFeed /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/saved" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><SavedJobs /></FeatureGate>} />
 
-                    {/* Announcements */}
-                    <Route path="/dashboard/announcements" element={<AnnouncementMailbox />} />
-                  </Route>
+                        {/* Announcements */}
+                        <Route path="/dashboard/announcements" element={<AnnouncementMailbox />} />
 
-                  {/* Employer Routes - Company Account Required */}
-                  <Route element={<ProtectedRoute allowedAccountTypes={['company']} />}>
-                    <Route path="/dashboard/recruitment/employer" element={<RecruiterDashboard />} />
-                    <Route path="/dashboard/recruitment/employer/manage" element={<JobManage />} />
-                    <Route path="/dashboard/recruitment/employer/applications" element={<CandidateApplications />} />
-                    <Route path="/dashboard/recruitment/employer/applications/:id" element={<EmployerApplicationDetails />} />
-                    <Route path="/dashboard/recruitment/employer/applications/:id/cv" element={<ApplicationCVPreview />} />
-                    <Route path="/dashboard/recruitment/employer/candidates/:id" element={<EmployerCandidateProfile />} />
+                        {/* Media Library - User access */}
+                        <Route path="/dashboard/media" element={<MediaLibrary />} />
+                      </Route>
 
-                    <Route path="/dashboard/recruitment/employer/interviews" element={<MyInterviews />} />
-                    <Route path="/dashboard/recruitment/employer/commissions" element={<EmployerCommissions />} />
-                    <Route path="/dashboard/recruitment/employer/plans" element={<PlanSelection />} />
-                    <Route path="/dashboard/recruitment/employer/jobs/:id" element={<EmployerJobDetails />} />
-                    <Route path="/dashboard/recruitment/jobs/new" element={<PostJob />} />
-                    <Route path="/dashboard/recruitment/jobs/:id/edit" element={<PostJob />} />
-                  </Route>
+                      {/* Employer Routes - Company Account Required */}
+                      <Route element={<ProtectedRoute allowedAccountTypes={['company']} />}>
+                        <Route path="/dashboard/recruitment/employer" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><RecruiterDashboard /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/employer/manage" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><JobManage /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/employer/applications" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><CandidateApplications /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/employer/applications/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><EmployerApplicationDetails /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/employer/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><ApplicationCVPreview /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/employer/candidates/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><EmployerCandidateProfile /></FeatureGate>} />
 
-                  {/* Staff Routes - Redirect to Admin Dashboard Logic now handles this, but we keep specific staff tools if needed */}
-                  <Route element={<ProtectedRoute allowedRoles={['staff', 'admin']} />}>
-                    <Route path="/dashboard/staff" element={<StaffDashboard />} />
-                    <Route path="/dashboard/staff/jobs/queue" element={<StaffJobQueue />} />
-                    <Route path="/dashboard/staff/jobs/new" element={<PostJob />} />
-                    <Route path="/dashboard/staff/review/job/:id" element={<StaffJobReview />} />
-                    <Route path="/dashboard/staff/reports" element={<DashboardPlaceholder title="Staff Reports" description="Performance and activity reports" />} />
-                  </Route>
+                        <Route path="/dashboard/recruitment/employer/interviews" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><MyInterviews /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/employer/commissions" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><EmployerCommissions /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/employer/plans" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><PlanSelection /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/employer/jobs/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><EmployerJobDetails /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/jobs/new" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><PostJob /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/jobs/:id/edit" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><PostJob /></FeatureGate>} />
+                      </Route>
+
+                      {/* Staff Routes */}
+                      <Route element={<ProtectedRoute allowedRoles={['staff', 'admin']} />}>
+                        <Route path="/dashboard/staff" element={<StaffDashboard />} />
+                        <Route path="/dashboard/staff/jobs/queue" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><StaffJobQueue /></FeatureGate>} />
+                        <Route path="/dashboard/staff/jobs/new" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><PostJob /></FeatureGate>} />
+                        <Route path="/dashboard/staff/review/job/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><StaffJobReview /></FeatureGate>} />
+                        <Route path="/dashboard/staff/reports" element={<DashboardPlaceholder title="Staff Reports" description="Performance and activity reports" />} />
+                      </Route>
 
 
 
-                  {/* Admin Routes - Admin & Staff Access (Restricted internally) */}
-                  <Route element={<ProtectedRoute allowedRoles={['admin', 'staff']} />}>
-                    <Route path="/dashboard/admin" element={<AdminDashboard />} />
-                    <Route path="/dashboard/admin/users" element={<AdminUsers />} />
-                    <Route path="/dashboard/admin/users/:id" element={<AdminUserDetails />} />
+                      {/* Admin Routes - Admin & Staff Access (Restricted internally) */}
+                      <Route element={<ProtectedRoute allowedRoles={['admin', 'staff']} />}>
+                        <Route path="/dashboard/admin" element={<AdminDashboard />} />
+                        <Route path="/dashboard/admin/users" element={<AdminUsers />} />
+                        <Route path="/dashboard/admin/users/:id" element={<AdminUserDetails />} />
 
-                    <Route path="/dashboard/admin/finance" element={<AdminFinance />} />
-                    <Route path="/dashboard/admin/settings" element={<AdminSettings />} />
-                    <Route path="/dashboard/admin/design-hub" element={<AdminDesignHub />} />
-                    <Route path="/dashboard/admin/settings/general" element={<AdminGeneralSettings />} />
-                    <Route path="/dashboard/admin/settings/email" element={<AdminEmailSettings />} />
-                    <Route path="/dashboard/admin/settings/recruitment" element={<AdminRecruitmentSettings />} />
-                    <Route path="/dashboard/admin/settings/features" element={<AdminFeatureSettings />} />
-                    <Route path="/dashboard/admin/settings/system" element={<AdminSystemSettings />} />
-                    <Route path="/dashboard/admin/settings/access" element={<AdminAccessControl />} />
-                    <Route path="/dashboard/admin/media" element={<MediaLibrary />} />
+                        <Route path="/dashboard/admin/finance" element={<AdminFinance />} />
+                        <Route path="/dashboard/admin/settings" element={<AdminSettings />} />
+                        <Route path="/dashboard/admin/design-hub" element={<AdminDesignHub />} />
+                        <Route path="/dashboard/admin/settings/general" element={<AdminGeneralSettings />} />
+                        <Route path="/dashboard/admin/settings/email" element={<AdminEmailSettings />} />
+                        <Route path="/dashboard/admin/settings/recruitment" element={<AdminRecruitmentSettings />} />
+                        <Route path="/dashboard/admin/settings/features" element={<AdminFeatureSettings />} />
+                        <Route path="/dashboard/admin/settings/system" element={<AdminSystemSettings />} />
+                        <Route path="/dashboard/admin/settings/access" element={<AdminAccessControl />} />
+                        <Route path="/dashboard/admin/media" element={<MediaLibrary />} />
 
-                    {/* Admin Service Modules */}
-                    <Route path="/dashboard/admin/recruitment" element={<AdminRecruitmentDashboard />} />
-                    <Route path="/dashboard/admin/jobs" element={<AdminJobs />} />
-                    <Route path="/dashboard/admin/jobs/:id" element={<AdminJobDetails />} />
-                    <Route path="/dashboard/admin/jobs/new" element={<PostJob />} />
-                    <Route path="/dashboard/admin/jobs/:id/edit" element={<PostJob />} />
-                    <Route path="/dashboard/admin/jobs/attributes" element={<AdminAttributes />} />
-                    <Route path="/dashboard/admin/jobs/categories" element={<AdminJobs />} />
-                    <Route path="/dashboard/admin/jobs/applications" element={<AdminJobApplications />} />
-                    <Route path="/dashboard/admin/jobs/applications/:id" element={<AdminApplicationDetails />} />
-                    <Route path="/dashboard/admin/jobs/applications/:id/cv" element={<ApplicationCVPreview />} />
-                    <Route path="/dashboard/admin/packages" element={<AdminPackages />} />
-                    <Route path="/dashboard/admin/jobs/plans" element={<AdminPlans />} />
-                    <Route path="/dashboard/admin/recruitment/settings" element={<AdminVettingSettings />} />
-                    <Route path="/dashboard/admin/jobs/plans" element={<AdminPlans />} />
-                    <Route path="/dashboard/admin/recruitment/settings" element={<AdminVettingSettings />} />
-                    <Route path="/dashboard/admin/recruitment/interviews" element={<MyInterviews />} />
-                    <Route path="/dashboard/admin/recruitment/commissions" element={<AdminRecruitmentCommissions />} />
+                        {/* Admin Service Modules */}
+                        <Route path="/dashboard/admin/recruitment" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminRecruitmentDashboard /></FeatureGate>} />
+                        <Route path="/dashboard/admin/jobs" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminJobs /></FeatureGate>} />
+                        <Route path="/dashboard/admin/jobs/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminJobDetails /></FeatureGate>} />
+                        <Route path="/dashboard/admin/jobs/new" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><PostJob /></FeatureGate>} />
+                        <Route path="/dashboard/admin/jobs/:id/edit" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><PostJob /></FeatureGate>} />
+                        <Route path="/dashboard/admin/jobs/attributes" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminAttributes /></FeatureGate>} />
+                        <Route path="/dashboard/admin/jobs/categories" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminJobs /></FeatureGate>} />
+                        <Route path="/dashboard/admin/jobs/applications" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminJobApplications /></FeatureGate>} />
+                        <Route path="/dashboard/admin/jobs/applications/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminApplicationDetails /></FeatureGate>} />
+                        <Route path="/dashboard/admin/jobs/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><ApplicationCVPreview /></FeatureGate>} />
+                        <Route path="/dashboard/admin/packages" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminPackages /></FeatureGate>} />
+                        <Route path="/dashboard/admin/jobs/plans" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminPlans /></FeatureGate>} />
+                        <Route path="/dashboard/admin/recruitment/settings" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminVettingSettings /></FeatureGate>} />
+                        <Route path="/dashboard/admin/recruitment/interviews" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><MyInterviews /></FeatureGate>} />
+                        <Route path="/dashboard/admin/recruitment/commissions" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><AdminRecruitmentCommissions /></FeatureGate>} />
 
-                    <Route path="/dashboard/admin/real-estate" element={<AdminRealEstateDashboard />} />
-                    <Route path="/dashboard/admin/real-estate/properties" element={<AdminProperties />} />
-                    <Route path="/dashboard/admin/real-estate/properties/create" element={<AdminCreateProperty />} />
-                    <Route path="/dashboard/admin/real-estate/properties/:id/edit" element={<AdminCreateProperty />} />
-                    <Route path="/dashboard/admin/real-estate/inquiries" element={<RealEstateInquiries />} />
-                    <Route path="/dashboard/admin/real-estate/viewings" element={<AdminViewings />} />
-                    <Route path="/dashboard/admin/real-estate/viewings/:id" element={<AdminViewingDetails />} />
-                    <Route path="/dashboard/admin/cleaning" element={<DashboardPlaceholder title="Cleaning Management" description="Admin cleaning oversight" />} />
-                    <Route path="/dashboard/admin/design" element={<DashboardPlaceholder title="Design Projects" description="Admin design oversight" />} />
+                        <Route path="/dashboard/admin/real-estate" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><AdminRealEstateDashboard /></FeatureGate>} />
+                        <Route path="/dashboard/admin/real-estate/properties" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><AdminProperties /></FeatureGate>} />
+                        <Route path="/dashboard/admin/real-estate/properties/create" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><AdminCreateProperty /></FeatureGate>} />
+                        <Route path="/dashboard/admin/real-estate/properties/:id/edit" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><AdminCreateProperty /></FeatureGate>} />
+                        <Route path="/dashboard/admin/real-estate/inquiries" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><RealEstateInquiries /></FeatureGate>} />
+                        <Route path="/dashboard/admin/real-estate/viewings" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><AdminViewings /></FeatureGate>} />
+                        <Route path="/dashboard/admin/real-estate/viewings/:id" element={<FeatureGate feature="enable_real_estate" featureName="Real Estate" useDashboardLayout={true}><AdminViewingDetails /></FeatureGate>} />
+                        <Route path="/dashboard/admin/cleaning" element={<FeatureGate feature="enable_cleaning" featureName="Cleaning Management" useDashboardLayout={true}><DashboardPlaceholder title="Cleaning Management" description="Admin cleaning oversight" /></FeatureGate>} />
+                        <Route path="/dashboard/admin/design" element={<FeatureGate feature="enable_interior_design" featureName="Design Projects" useDashboardLayout={true}><DashboardPlaceholder title="Design Projects" description="Admin design oversight" /></FeatureGate>} />
 
-                    {/* Admin Tools */}
-                    <Route path="/dashboard/admin/inquiries" element={<UniversalInquiries />} />
-                    <Route path="/dashboard/admin/announcements" element={<AdminAnnouncements />} />
-                    <Route path="/dashboard/admin/health" element={<AdminSystemHealth />} />
-                    <Route path="/dashboard/admin/deploy" element={<AdminDeployManagement />} />
-                    <Route path="/dashboard/admin/settings/data-management" element={<AdminDataManagement />} />
-                  </Route>
+                        {/* Admin Tools */}
+                        <Route path="/dashboard/admin/inquiries" element={<UniversalInquiries />} />
+                        <Route path="/dashboard/admin/announcements" element={<AdminAnnouncements />} />
+                        <Route path="/dashboard/admin/health" element={<AdminSystemHealth />} />
+                        <Route path="/dashboard/admin/deploy" element={<AdminDeployManagement />} />
+                        <Route path="/dashboard/admin/settings/data-management" element={<AdminDataManagement />} />
+                      </Route>
 
-                  {/* Catch-all */}
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Suspense>
-            </BrowserRouter>
-          </TooltipProvider>
-        </ConfirmationProvider>
-      </AuthProvider>
+                      {/* Catch-all */}
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
+                </BrowserRouter>
+              </TooltipProvider>
+            </ConfirmationProvider>
+          </UnsavedChangesProvider>
+        </AuthProvider>
+      </OfflineListener>
     </ThemeProvider>
   </QueryClientProvider>
 );

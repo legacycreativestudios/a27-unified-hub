@@ -95,10 +95,25 @@ class AppServiceProvider extends ServiceProvider
                     }
 
                     // 4. Override Debug Mode
-                    $appDebug = \App\Models\Setting::where('key', 'app_debug')->first();
                     if ($appDebug) {
                         config(['app.debug' => (bool)$appDebug->value]);
                     }
+
+                    // 5. Shared Design/Branding Settings
+                    $siteName = \App\Models\Setting::where('key', 'site_name')->value('value');
+                    if ($siteName) {
+                        config(['app.name' => $siteName]);
+                        view()->share('site_name', $siteName);
+                    }
+
+                    $siteLogo = \App\Models\Setting::where('key', 'site_logo_light')->value('value');
+                    view()->share('site_logo', $siteLogo);
+
+                    $siteFavicon = \App\Models\Setting::where('key', 'site_favicon')->value('value');
+                    view()->share('site_favicon', $siteFavicon);
+
+                    $siteDescription = \App\Models\Setting::where('key', 'site_description')->value('value');
+                    view()->share('site_description', $siteDescription);
                 }
             }
         } catch (\Exception $e) {

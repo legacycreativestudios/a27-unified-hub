@@ -23,14 +23,19 @@ class PublicSettingController extends Controller
             'footer_config',
             'heroes_config',
             'sliders_config',
-            'services_config'
+            'services_config',
+            'enable_recruitment',
+            'enable_cleaning',
+            'enable_real_estate',
+            'enable_interior_design',
+            'enable_finance'
         ];
 
         $settings = \App\Models\Setting::whereIn('key', $keys)->get();
         
         return response()->json([
             'settings' => $settings
-        ]);
+        ])->header('Cache-Control', 'no-cache, no-store, must-revalidate');
     }
 
     /**
@@ -52,10 +57,10 @@ class PublicSettingController extends Controller
      */
     public function getPublicConfig(): JsonResponse
     {
-        $registrationEnabled = Setting::where('key', 'security.public_registration')->value('value');
+        $registrationEnabled = Setting::where('key', 'enable_registration')->value('value');
         
         // Strict check: if it exists and is '0' or 0 or false, it's disabled. Default is enabled (null = enabled or 1).
-        $isRegistrationEnabled = ($registrationEnabled === null || $registrationEnabled === '1' || $registrationEnabled == 1);
+        $isRegistrationEnabled = ($registrationEnabled === null || (string)$registrationEnabled === '1');
 
         return response()->json([
             'site_name' => Setting::getValue('site_name', 'A27 Unified Hub'),
@@ -65,6 +70,8 @@ class PublicSettingController extends Controller
             'nav_config' => Setting::getValue('nav_config'),
             'footer_config' => Setting::getValue('footer_config'),
             'registration_enabled' => $isRegistrationEnabled,
+            'max_file_size' => Setting::getValue('max_file_size', 10240),
+            'allowed_file_types' => Setting::getValue('allowed_file_types', 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
         ])->header('Cache-Control', 'no-cache, no-store, must-revalidate');
     }
 }

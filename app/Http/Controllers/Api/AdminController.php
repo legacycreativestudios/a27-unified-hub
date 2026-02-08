@@ -190,7 +190,13 @@ class AdminController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
         
-        $query = JobListing::with(['employer:id,name,email,company_name,avatar', 'categories:id,name']);
+        $query = JobListing::with(['employer:id,name,email,company_name,avatar', 'categories:id,name'])
+            ->where(function($q) {
+                $q->where('status', '!=', 'draft')
+                  ->orWhereHas('employer', function($sq) {
+                      $sq->whereIn('role', ['admin', 'staff']);
+                  });
+            });
 
         // Search
         if ($request->filled('search')) {
@@ -215,9 +221,11 @@ class AdminController extends Controller
             $query->where('job_type', $request->job_type);
         }
 
-        // Filter by ownership (My Jobs)
+        // Filter by ownership (Company Jobs)
         if ($request->filled('owned_by_me') && $request->boolean('owned_by_me')) {
-            $query->where('employer_id', $request->user()->id);
+            $query->whereHas('employer', function($q) {
+                $q->whereIn('role', ['admin', 'staff']);
+            });
         }
 
         $jobs = $query->orderByDesc('created_at')
@@ -313,6 +321,11 @@ class AdminController extends Controller
             'account_type' => ['required', Rule::in(['individual', 'company'])],
         ]);
 
+        // Security check: staff cannot create admins
+        if ($validated['role'] === 'admin' && !$request->user()->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized. Only admins can create admin accounts.'], 403);
+        }
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -343,6 +356,16 @@ class AdminController extends Controller
             'account_type' => ['sometimes', Rule::in(['individual', 'company'])],
             'is_active' => ['sometimes', 'boolean'],
         ]);
+
+        // Security check: staff cannot modify admins or promote to admin
+        if (!$request->user()->isAdmin()) {
+            if ($user->isAdmin()) {
+                return response()->json(['message' => 'Unauthorized. Staff cannot modify admin accounts.'], 403);
+            }
+            if (isset($validated['role']) && $validated['role'] === 'admin') {
+                return response()->json(['message' => 'Unauthorized. Staff cannot promote users to admin.'], 403);
+            }
+        }
 
         $oldRole = $user->role;
         $user->update($validated);
@@ -735,6 +758,10 @@ class AdminController extends Controller
      */
     public function destroy(Request $request, User $user): JsonResponse
     {
+        if (!$request->user()->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized. Only admins can delete users.'], 403);
+        }
+
         if ($user->id === $request->user()->id) {
             return response()->json(['message' => 'Cannot delete yourself'], 400);
         }
@@ -853,6 +880,9 @@ class AdminController extends Controller
      */
     public function clearCache(Request $request): JsonResponse
     {
+        if (!$request->user()->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized. Only admins can clear system cache.'], 403);
+        }
 
 
         try {
@@ -884,6 +914,9 @@ class AdminController extends Controller
      */
     public function updateCacheSettings(Request $request): JsonResponse
     {
+        if (!$request->user()->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized. Only admins can update cache settings.'], 403);
+        }
 
 
         $validated = $request->validate([

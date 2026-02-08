@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
-import { Save, ShieldAlert, UserPlus, Cog, Database, RefreshCw, Trash2 } from "lucide-react";
+import { Save, ShieldAlert, UserPlus, Cog, Database, RefreshCw, Trash2, HardDrive, FileType } from "lucide-react";
 import AdminSettingsLayout from "@/components/admin/AdminSettingsLayout";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardTitle, CardDescription } from "@/components/ui/card";
@@ -55,8 +56,18 @@ const AdminSystemSettings = () => {
         }
     };
 
-    const handleUpdateSetting = (key: string, checked: boolean) => {
-        setSettings(prev => prev.map(s => s.key === key ? { ...s, value: checked ? "1" : "0" } : s));
+    const handleUpdateSetting = (key: string, value: string) => {
+        setSettings(prev => {
+            const exists = prev.find(s => s.key === key);
+            if (exists) {
+                return prev.map(s => s.key === key ? { ...s, value } : s);
+            }
+            return [...prev, { key, value, group: 'system', label: key, description: '' }];
+        });
+    };
+
+    const handleToggleSetting = (key: string, checked: boolean) => {
+        handleUpdateSetting(key, checked ? "1" : "0");
     };
 
     const handleSave = async () => {
@@ -133,7 +144,7 @@ const AdminSystemSettings = () => {
                                         </div>
                                         <Switch
                                             checked={getSettingValue('maintenance_mode')}
-                                            onCheckedChange={(checked) => handleUpdateSetting('maintenance_mode', checked)}
+                                            onCheckedChange={(checked) => handleToggleSetting('maintenance_mode', checked)}
                                             className="data-[state=checked]:bg-destructive"
                                         />
                                     </div>
@@ -151,7 +162,7 @@ const AdminSystemSettings = () => {
                                         </div>
                                         <Switch
                                             checked={getSettingValue('enable_registration')}
-                                            onCheckedChange={(checked) => handleUpdateSetting('enable_registration', checked)}
+                                            onCheckedChange={(checked) => handleToggleSetting('enable_registration', checked)}
                                         />
                                     </div>
 
@@ -168,9 +179,63 @@ const AdminSystemSettings = () => {
                                         </div>
                                         <Switch
                                             checked={getSettingValue('app_debug')}
-                                            onCheckedChange={(checked) => handleUpdateSetting('app_debug', checked)}
+                                            onCheckedChange={(checked) => handleToggleSetting('app_debug', checked)}
                                             className="data-[state=checked]:bg-amber-500"
                                         />
+                                    </div>
+                                </CardContent>
+                            </AccordionContent>
+                        </Card>
+                    </AccordionItem>
+
+                    <AccordionItem value="media" className="border-none">
+                        <Card className="border-border/50 bg-card/50 backdrop-blur-sm shadow-sm overflow-hidden">
+                            <AccordionTrigger className="px-6 py-4 hover:no-underline [&[data-state=open]]:bg-secondary/20 transition-colors border-b border-border/50">
+                                <div className="flex items-center gap-2">
+                                    <HardDrive className="text-primary h-5 w-5" />
+                                    <div className="text-left">
+                                        <CardTitle className="text-lg">Media & File Management</CardTitle>
+                                        <CardDescription>Configure upload limits and allowed file specifications.</CardDescription>
+                                    </div>
+                                </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="p-0">
+                                <CardContent className="p-6 space-y-6">
+                                    <div className="grid gap-6">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="max_file_size" className="flex items-center gap-2 text-base font-semibold">
+                                                <HardDrive size={16} className="text-primary" />
+                                                Maximum File Size (KB)
+                                            </Label>
+                                            <p className="text-sm text-muted-foreground">
+                                                Set the global limit for any single file upload (e.g., 10240 for 10MB).
+                                            </p>
+                                            <Input
+                                                id="max_file_size"
+                                                type="number"
+                                                value={settings.find(s => s.key === 'max_file_size')?.value || ""}
+                                                onChange={(e) => handleUpdateSetting('max_file_size', e.target.value)}
+                                                placeholder="10240"
+                                                className="h-11 rounded-lg bg-background max-w-xs"
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="allowed_file_types" className="flex items-center gap-2 text-base font-semibold">
+                                                <FileType size={16} className="text-primary" />
+                                                Allowed File Types (MIME)
+                                            </Label>
+                                            <p className="text-sm text-muted-foreground">
+                                                Comma-separated list of MIME types (e.g., <code className="bg-secondary/50 px-1 rounded">image/*, application/pdf</code>).
+                                            </p>
+                                            <Input
+                                                id="allowed_file_types"
+                                                value={settings.find(s => s.key === 'allowed_file_types')?.value || ""}
+                                                onChange={(e) => handleUpdateSetting('allowed_file_types', e.target.value)}
+                                                placeholder="image/*, application/pdf"
+                                                className="h-11 rounded-lg bg-background"
+                                            />
+                                        </div>
                                     </div>
                                 </CardContent>
                             </AccordionContent>

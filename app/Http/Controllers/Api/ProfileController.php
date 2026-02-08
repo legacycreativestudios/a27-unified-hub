@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Models\Setting;
 use App\Notifications\UpgradeRequested;
 
 class ProfileController extends Controller
@@ -91,8 +92,9 @@ class ProfileController extends Controller
      */
     public function uploadAvatar(Request $request): JsonResponse
     {
+        $maxSize = Setting::getValue('max_file_size', 10240);
         $request->validate([
-            'avatar' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'], // 2MB max
+            'avatar' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:' . $maxSize],
         ]);
 
         $user = $request->user();
@@ -165,8 +167,9 @@ class ProfileController extends Controller
      */
     public function uploadCV(Request $request): JsonResponse
     {
+        $maxSize = Setting::getValue('max_file_size', 10240);
         $request->validate([
-            'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:5120'], // 5MB max
+            'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:' . $maxSize],
         ]);
 
         $user = $request->user();
@@ -241,8 +244,9 @@ class ProfileController extends Controller
             ], 403);
         }
 
+        $maxSize = Setting::getValue('max_file_size', 10240);
         $request->validate([
-            'logo' => ['required', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:1024'], // 1MB max
+            'logo' => ['required', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:' . $maxSize],
         ]);
 
         $profile = $user->profile;

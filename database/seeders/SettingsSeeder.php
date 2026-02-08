@@ -54,6 +54,14 @@ class SettingsSeeder extends Seeder
                 'label' => 'Support Email',
                 'description' => 'Contact email for user support inquiries.',
             ],
+            [
+                'key' => 'site_description',
+                'value' => 'Unified platform for recruitment, real estate, and professional services.',
+                'type' => 'string',
+                'group' => 'general',
+                'label' => 'Site Description',
+                'description' => 'Meta description for SEO and sharing.',
+            ],
 
             // System Settings
             [
@@ -113,6 +121,14 @@ class SettingsSeeder extends Seeder
                 'group' => 'features',
                 'label' => 'Interior Design',
                 'description' => 'Enable the interior design module.',
+            ],
+            [
+                'key' => 'enable_finance',
+                'value' => '0',
+                'type' => 'boolean',
+                'group' => 'features',
+                'label' => 'Finance & Payments',
+                'description' => 'Enable platform-wide payment and financial tracking.',
             ],
 
             // Production Email Settings
@@ -179,6 +195,24 @@ class SettingsSeeder extends Seeder
                 'group' => 'email',
                 'label' => 'From Name',
                 'description' => 'Default sender name.',
+            ],
+
+            // File Management Settings
+            [
+                'key' => 'max_file_size',
+                'value' => '10240', // 10MB in KB
+                'type' => 'integer',
+                'group' => 'system',
+                'label' => 'Maximum File Size (KB)',
+                'description' => 'The maximum size allowed for uploaded files in Kilobytes.',
+            ],
+            [
+                'key' => 'allowed_file_types',
+                'value' => 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'type' => 'string',
+                'group' => 'system',
+                'label' => 'Allowed File Types',
+                'description' => 'Comma-separated list of allowed MIME types (e.g., image/*, application/pdf).',
             ],
         ];
 

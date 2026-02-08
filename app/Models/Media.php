@@ -54,7 +54,15 @@ class Media extends Model
             return $this->external_url;
         }
 
-        return Storage::disk($this->disk)->url($this->path);
+        $url = Storage::disk($this->disk)->url($this->path);
+        
+        // Make URL relative to handle proxying and port differences
+        $appUrl = config('app.url');
+        if (!empty($appUrl) && str_starts_with($url, $appUrl)) {
+            return str_replace($appUrl, '', $url);
+        }
+
+        return $url;
     }
 
     /**

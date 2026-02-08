@@ -29,7 +29,7 @@ const Logo = ({ size = "md", showText = true, className, forceTheme, textClassNa
   // Determine which logo to use based on theme or forced override
   const effectiveTheme = forceTheme || theme;
   const isDark = effectiveTheme === "dark" || (effectiveTheme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  const logoUrl = isDark ? getSetting("site_logo_light") : getSetting("site_logo_dark");
+  const logoUrl = isDark ? getSetting("site_logo_dark") : getSetting("site_logo_light");
   const siteName = getSetting("site_name", "A27");
 
   return (

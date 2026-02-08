@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Models\Setting;
 
 class StoreJobRequest extends FormRequest
 {
@@ -46,7 +47,7 @@ class StoreJobRequest extends FormRequest
  
             'screening_criteria' => ['nullable', 'array'],
             'screening_questions' => ['nullable', 'array'],
-            'featured_image' => ['nullable', 'image', 'max:2048'],
+            'featured_image' => ['nullable', 'image', 'max:' . Setting::getValue('max_file_size', 10240)],
             'featured_image_id' => ['nullable', 'exists:media,id'],
         ];
     }

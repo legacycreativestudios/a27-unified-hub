@@ -29,6 +29,7 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { Checkbox } from "@/components/ui/checkbox";
 import DynamicIcon from "@/components/DynamicIcon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 // Generic Attribute Interface
 interface Attribute {
@@ -246,76 +247,78 @@ const AttributeManager = ({ type, title, description, hasIcon = false, viewType 
                     <div className="flex justify-center py-8"><Loader2 className="animate-spin" /></div>
                 ) : (
                     viewType === 'table' ? (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="w-[50px]">
-                                        <Checkbox
-                                            className="rounded-full border-primary/50 data-[state=checked]:bg-primary/20 data-[state=checked]:text-primary"
-                                            checked={!!items?.length && selectedIds.length === items?.length}
-                                            onCheckedChange={(checked) => {
-                                                if (checked) {
-                                                    setSelectedIds(items?.map(i => i.id) || []);
-                                                } else {
-                                                    setSelectedIds([]);
-                                                }
-                                            }}
-                                        />
-                                    </TableHead>
-                                    <TableHead>Name</TableHead>
-                                    {hasIcon && <TableHead>Icon</TableHead>}
-                                    <TableHead>Description</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {items?.length === 0 ? (
-                                    <TableRow>
-                                        <TableCell colSpan={hasIcon ? 5 : 4} className="text-center text-muted-foreground py-8">
-                                            No items found. Add one to get started.
-                                        </TableCell>
+                        <ScrollArea className="h-[400px] sm:h-[500px] border rounded-md">
+                            <Table>
+                                <TableHeader className="sticky top-0 bg-card z-10 shadow-sm">
+                                    <TableRow className="hover:bg-transparent">
+                                        <TableHead className="w-[50px] bg-card">
+                                            <Checkbox
+                                                className="rounded-full border-primary/50 data-[state=checked]:bg-primary/20 data-[state=checked]:text-primary"
+                                                checked={!!items?.length && selectedIds.length === items?.length}
+                                                onCheckedChange={(checked) => {
+                                                    if (checked) {
+                                                        setSelectedIds(items?.map(i => i.id) || []);
+                                                    } else {
+                                                        setSelectedIds([]);
+                                                    }
+                                                }}
+                                            />
+                                        </TableHead>
+                                        <TableHead className="bg-card">Name</TableHead>
+                                        {hasIcon && <TableHead className="bg-card">Icon</TableHead>}
+                                        <TableHead className="bg-card">Description</TableHead>
+                                        <TableHead className="text-right bg-card">Actions</TableHead>
                                     </TableRow>
-                                ) : (
-                                    items?.map((item) => (
-                                        <TableRow key={item.id} className={selectedIds.includes(item.id) ? "bg-primary/5" : ""}>
-                                            <TableCell>
-                                                <Checkbox
-                                                    className="rounded-full border-primary/50 data-[state=checked]:bg-primary/20 data-[state=checked]:text-primary"
-                                                    checked={selectedIds.includes(item.id)}
-                                                    onCheckedChange={() => toggleSelect(item.id)}
-                                                />
-                                            </TableCell>
-                                            <TableCell className="font-medium">{item.name}</TableCell>
-                                            {hasIcon && <TableCell><code className="text-xs bg-muted px-1 rounded">{item.icon}</code></TableCell>}
-                                            <TableCell className="text-muted-foreground">{item.description || '-'}</TableCell>
-                                            <TableCell className="text-right space-x-2">
-                                                <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}>
-                                                    <Edit2 className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="text-destructive hover:text-destructive"
-                                                    onClick={async () => {
-                                                        const isConfirmed = await confirm({
-                                                            title: "Delete Attribute",
-                                                            description: "Are you sure? This cannot be undone.",
-                                                            variant: "destructive",
-                                                            confirmText: "Delete",
-                                                        });
-                                                        if (isConfirmed) {
-                                                            deleteMutation.mutate(item.id);
-                                                        }
-                                                    }}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
+                                </TableHeader>
+                                <TableBody>
+                                    {items?.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={hasIcon ? 5 : 4} className="text-center text-muted-foreground py-8">
+                                                No items found. Add one to get started.
                                             </TableCell>
                                         </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
+                                    ) : (
+                                        items?.map((item) => (
+                                            <TableRow key={item.id} className={selectedIds.includes(item.id) ? "bg-primary/5" : ""}>
+                                                <TableCell>
+                                                    <Checkbox
+                                                        className="rounded-full border-primary/50 data-[state=checked]:bg-primary/20 data-[state=checked]:text-primary"
+                                                        checked={selectedIds.includes(item.id)}
+                                                        onCheckedChange={() => toggleSelect(item.id)}
+                                                    />
+                                                </TableCell>
+                                                <TableCell className="font-medium">{item.name}</TableCell>
+                                                {hasIcon && <TableCell><code className="text-xs bg-muted px-1 rounded">{item.icon}</code></TableCell>}
+                                                <TableCell className="text-muted-foreground">{item.description || '-'}</TableCell>
+                                                <TableCell className="text-right space-x-2">
+                                                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}>
+                                                        <Edit2 className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="text-destructive hover:text-destructive"
+                                                        onClick={async () => {
+                                                            const isConfirmed = await confirm({
+                                                                title: "Delete Attribute",
+                                                                description: "Are you sure? This cannot be undone.",
+                                                                variant: "destructive",
+                                                                confirmText: "Delete",
+                                                            });
+                                                            if (isConfirmed) {
+                                                                deleteMutation.mutate(item.id);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </ScrollArea>
                     ) : (
                         <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                             {displayItems?.length === 0 ? (
@@ -405,14 +408,14 @@ const AdminAttributes = () => {
                             title="Job Categories"
                             description="Manage job categories (e.g. Technology, Healthcare)."
                             hasIcon
-                            viewType="pills"
+                            viewType="table"
                         />
                         <AttributeManager
                             type="benefits"
                             title="Benefits"
                             description="Common job perks and benefits."
                             hasIcon
-                            viewType="pills"
+                            viewType="table"
                         />
                     </TabsContent>
 
@@ -421,7 +424,7 @@ const AdminAttributes = () => {
                             type="skills"
                             title="Skills"
                             description="Standardized skills for job listings."
-                            viewType="pills"
+                            viewType="table"
                         />
                     </TabsContent>
 
@@ -430,13 +433,13 @@ const AdminAttributes = () => {
                             type="experience-levels"
                             title="Experience Levels"
                             description="Professional experience tiers."
-                            viewType="pills"
+                            viewType="table"
                         />
                         <AttributeManager
                             type="education-levels"
                             title="Education Levels"
                             description="Manage academic requirement levels."
-                            viewType="pills"
+                            viewType="table"
                         />
                     </TabsContent>
                 </Tabs>

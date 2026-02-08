@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Upload, X, FileImage, File, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,13 +24,44 @@ export default function MediaUploader({
     onError,
     collection = 'default',
     maxFiles = 10,
-    accept = {
-        'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'],
-        'application/pdf': ['.pdf'],
-    },
+    accept: propAccept,
 }: MediaUploaderProps) {
     const [uploadingFiles, setUploadingFiles] = useState<UploadingFile[]>([]);
     const [isUploading, setIsUploading] = useState(false);
+    const [config, setConfig] = useState<{ maxSize: number; accept: Record<string, string[]> } | null>(null);
+
+    useEffect(() => {
+        const fetchConfig = async () => {
+            try {
+                const { data } = await axios.get('/public/config');
+                const maxSize = (parseInt(data.max_file_size) || 10240) * 1024;
+
+                // Parse allowed_file_types string into react-dropzone object format
+                const allowedTypes = data.allowed_file_types || 'image/*,application/pdf';
+                const acceptObj: Record<string, string[]> = {};
+                allowedTypes.split(',').forEach((type: string) => {
+                    acceptObj[type.trim()] = [];
+                });
+
+                setConfig({
+                    maxSize,
+                    accept: propAccept || acceptObj
+                });
+            } catch (error) {
+                console.error("Failed to fetch upload config", error);
+                // Fallback to defaults
+                setConfig({
+                    maxSize: 10 * 1024 * 1024,
+                    accept: propAccept || {
+                        'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'],
+                        'application/pdf': ['.pdf'],
+                    }
+                });
+            }
+        };
+
+        fetchConfig();
+    }, [propAccept]);
 
     const uploadFile = async (file: File, index: number) => {
         const formData = new FormData();
@@ -84,9 +115,10 @@ export default function MediaUploader({
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
         onDrop,
-        accept,
+        accept: config?.accept,
+        maxSize: config?.maxSize,
         maxFiles,
-        disabled: isUploading,
+        disabled: isUploading || !config,
     });
 
     const removeFile = (index: number) => {
@@ -100,6 +132,12 @@ export default function MediaUploader({
         return <File className="h-5 w-5 text-gray-500" />;
     };
 
+    const formatSize = (bytes: number) => {
+        const kb = bytes / 1024;
+        if (kb >= 1024) return `${(kb / 1024).toFixed(0)}MB`;
+        return `${kb.toFixed(0)}KB`;
+    };
+
     return (
         <div className="space-y-4">
             <div
@@ -108,7 +146,7 @@ export default function MediaUploader({
                     border-2 border-dashed rounded-xl p-8 text-center cursor-pointer
                     transition-colors duration-200
                     ${isDragActive ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/20'}
-                    ${isUploading ? 'opacity-50 cursor-not-allowed' : ''}
+                    ${isUploading || !config ? 'opacity-50 cursor-not-allowed' : ''}
                 `}
             >
                 <input {...getInputProps()} />
@@ -125,7 +163,7 @@ export default function MediaUploader({
                         </>
                     )}
                     <p className="text-xs text-muted-foreground mt-2">
-                        Images, PDFs up to 10MB
+                        Max size: {config ? formatSize(config.maxSize) : '...'}
                     </p>
                 </div>
             </div>

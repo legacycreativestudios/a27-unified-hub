@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
+use App\Models\JobCategory;
 use App\Models\JobIndustry;
 use App\Models\JobRole;
 use App\Models\Skill;
@@ -16,6 +17,25 @@ class JobMasterDataSeeder extends Seeder
 {
     public function run(): void
     {
+        // 0. Job Categories (Standard functional groupings)
+        $categories = [
+            'Software Development', 'Data Science & Analytics', 'IT Infrastructure & DevOps',
+            'Cybersecurity', 'Product Management', 'UI/UX & Product Design',
+            'Graphic Design & Multimedia', 'Content Writing & Copywriting', 'Video Production & Photography',
+            'Marketing & Advertising', 'Sales & Business Development', 'Finance & Accounting',
+            'Human Resources & Recruitment', 'Administrative & Office Support', 'Customer Service & Success',
+            'Legal & Compliance', 'Engineering', 'Education & Training', 'Project & Program Management',
+            'Healthcare & Medical', 'Logistics, Supply Chain & Warehouse', 'Hospitality & Tourism',
+            'Construction & Skilled Trades', 'Real Estate', 'Manufacturing & Production', 'Security & Safety'
+        ];
+
+        foreach ($categories as $name) {
+            JobCategory::firstOrCreate(
+                ['slug' => Str::slug($name)],
+                ['name' => $name, 'is_active' => true]
+            );
+        }
+
         // 1. Job Industries
         $industries = [
             'Technology', 'Finance & Banking', 'Healthcare', 'Education', 'Media & Entertainment',

@@ -22,8 +22,8 @@ class InterviewController extends Controller
         
         $query = Interview::with(['application.job', 'application.applicant', 'scheduler', 'feedback']);
 
-        if ($user->isAdmin()) {
-            // Admin can switch between global and personal view
+        if ($user->isAdmin() || $user->isStaff()) {
+            // Admin/Staff can switch between global and personal view
             if ($request->get('scope') === 'mine') {
                 $query->where('scheduler_id', $user->id);
             }
@@ -66,9 +66,15 @@ class InterviewController extends Controller
 
         $application = JobApplication::findOrFail($validated['job_application_id']);
 
-        // Verify ownership
-        if ($application->job->employer_id !== $user->id && !$user->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        // Verify ownership (Admin/Staff can only schedule for Management Jobs)
+        if ($application->job->employer_id !== $user->id) {
+            if ($user->isAdmin() || $user->isStaff()) {
+                if (!$application->job->isManagementJob()) {
+                    return response()->json(['message' => 'Admins and Staff can only schedule interviews for company-owned jobs'], 403);
+                }
+            } else {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
         }
 
         $interview = Interview::create([
@@ -143,9 +149,14 @@ class InterviewController extends Controller
         $this->authorizeAccess($interview);
         $user = Auth::user();
 
-        // Only scheduler can leave feedback (Admins can't manage other employers' interviews)
+        // Only scheduler can leave feedback
         if ($interview->scheduler_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized to leave feedback'], 403);
+        }
+
+        // Additional check for Admin/Staff: Ensure it's a management job
+        if (($user->isAdmin() || $user->isStaff()) && !$interview->application->job->isManagementJob()) {
+            return response()->json(['message' => 'Admins and Staff can only manage feedback for company-owned jobs'], 403);
         }
 
         $validated = $request->validate([
@@ -193,7 +204,7 @@ class InterviewController extends Controller
         $isEmployer = $interview->application->job->employer_id === $user->id;
         $isApplicant = $interview->application->applicant_id === $user->id;
 
-        if (!$isScheduler && !$isEmployer && !$isApplicant && !$user->isAdmin()) {
+        if (!$isScheduler && !$isEmployer && !$isApplicant && !$user->isAdmin() && !$user->isStaff()) {
             abort(403, 'Unauthorized');
         }
     }

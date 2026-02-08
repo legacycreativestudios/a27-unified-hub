@@ -18,16 +18,63 @@ import {
     Plus,
     Trash2,
     RefreshCw,
-    Sliders,
-    Zap,
-    Quote
+    Quote,
+    Copy,
+    ExternalLink,
+    Layout,
+    Globe, // New import
+    Briefcase, // New import
+    LayoutDashboard, // New import
+    Sparkles, // New import
+    BookOpen // New import
 } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
 import MediaPickerModal from "@/components/media/MediaPickerModal";
 
+const ROUTE_CATEGORIES = [
+    {
+        name: "Public Pages",
+        icon: Globe,
+        routes: [
+            { name: "Home Page", path: "/" },
+            { name: "About Us", path: "/about" },
+            { name: "Contact/Support", path: "/contact" },
+            { name: "Help Center", path: "/help" },
+            { name: "Privacy Policy", path: "/privacy" },
+            { name: "Terms of Service", path: "/terms" },
+        ]
+    },
+    {
+        name: "Service Modules",
+        icon: Briefcase,
+        routes: [
+            { name: "Recruitment Home", path: "/services/recruitment" },
+            { name: "Job Board", path: "/jobs" },
+            { name: "Real Estate Home", path: "/services/real-estate" },
+            { name: "Properties Browse", path: "/real-estate/properties" },
+            { name: "Cleaning Services", path: "/services/cleaning" },
+            { name: "Interior Design", path: "/services/interior-design" },
+            { name: "E-Commerce", path: "/services/ecommerce" },
+        ]
+    },
+    {
+        name: "Dashboard (User)",
+        icon: LayoutDashboard,
+        routes: [
+            { name: "Main Dashboard", path: "/dashboard" },
+            { name: "My Profile", path: "/dashboard/profile" },
+            { name: "My Applications", path: "/dashboard/recruitment/applications" },
+            { name: "Saved Jobs", path: "/dashboard/recruitment/saved" },
+            { name: "CV Builder", path: "/dashboard/recruitment/cv" },
+            { name: "My Saved Properties", path: "/dashboard/real-estate/saved" },
+            { name: "My Inquiries", path: "/dashboard/real-estate/inquiries" },
+        ]
+    }
+];
+
 const AdminDesignHub = () => {
     const { isStaff } = useAuth();
-    const { refetch: refetchSettings } = useSettings('design');
+    const { invalidateSettings } = useSettings('design');
     const { getSetting: getAccessSetting } = useSettings('access');
     const [isLoading, setIsLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("navbar");
@@ -80,7 +127,7 @@ const AdminDesignHub = () => {
         try {
             await axios.post("/admin/design/config", { key, value });
             toast.success(`${key.replace('_', ' ')} updated successfully`);
-            refetchSettings();
+            invalidateSettings();
         } catch (error) {
             toast.error("Failed to save changes");
         }
@@ -132,12 +179,13 @@ const AdminDesignHub = () => {
                 </div>
 
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-                    <TabsList className="bg-card/50 border border-border/40 p-1 flex-wrap h-auto">
-                        <TabsTrigger value="navbar" className="gap-2"><Navigation size={16} /> Navbar</TabsTrigger>
-                        <TabsTrigger value="footer" className="gap-2"><PanelBottom size={16} /> Footer</TabsTrigger>
-                        <TabsTrigger value="heroes" className="gap-2"><ImageIcon size={16} /> Hero Sections</TabsTrigger>
-                        <TabsTrigger value="sliders" className="gap-2"><Sliders size={16} /> Sliders & Proof</TabsTrigger>
-                        <TabsTrigger value="services" className="gap-2"><Zap size={16} /> Home Services</TabsTrigger>
+                    <TabsList className="bg-card/50 border border-border/40 p-1 flex-nowrap h-auto overflow-x-auto justify-start scrollbar-none w-full">
+                        <TabsTrigger value="navbar" className="gap-2 shrink-0"><Navigation size={16} /> Navbar</TabsTrigger>
+                        <TabsTrigger value="footer" className="gap-2 shrink-0"><PanelBottom size={16} /> Footer</TabsTrigger>
+                        <TabsTrigger value="heroes" className="gap-2 shrink-0"><Layout size={16} /> Heroes</TabsTrigger>
+                        <TabsTrigger value="sliders" className="gap-2 shrink-0"><ImageIcon size={16} /> Sliders</TabsTrigger>
+                        <TabsTrigger value="services" className="gap-2 shrink-0"><Sparkles size={16} /> Services</TabsTrigger>
+                        <TabsTrigger value="routes" className="gap-2 shrink-0 border-l border-border/40 ml-2 pl-4"><BookOpen size={16} /> Route Reference</TabsTrigger>
                     </TabsList>
 
                     {/* Navbar Editor */}
@@ -147,16 +195,16 @@ const AdminDesignHub = () => {
                                 <CardTitle className="text-xl">Navigation Links</CardTitle>
                                 <CardDescription>Configure primary navigation links and call-to-action</CardDescription>
                             </CardHeader>
-                            <CardContent className="space-y-6">
+                            <CardContent className="space-y-6 px-3 sm:px-6">
                                 <div className="space-y-4">
-                                    <div className="grid grid-cols-3 gap-4 font-semibold text-sm px-1">
+                                    <div className="hidden sm:grid grid-cols-3 gap-4 font-semibold text-sm px-1">
                                         <span>Link Name</span>
                                         <span>URL</span>
                                         <span>Type</span>
                                     </div>
                                     {navConfig.links.map((link: any, index: number) => (
-                                        <div key={index} className="flex gap-4 items-start bg-secondary/20 p-3 rounded-lg border border-border/50">
-                                            <div className="flex-1 space-y-2">
+                                        <div key={index} className="flex flex-col sm:flex-row gap-4 items-start bg-secondary/20 p-3 rounded-lg border border-border/50">
+                                            <div className="w-full sm:flex-1 space-y-2">
                                                 <Label className="text-[10px] uppercase opacity-50">Link Text</Label>
                                                 <Input
                                                     value={link.name}
@@ -168,7 +216,7 @@ const AdminDesignHub = () => {
                                                     }}
                                                 />
                                             </div>
-                                            <div className="flex-1 space-y-2">
+                                            <div className="w-full sm:flex-1 space-y-2">
                                                 <Label className="text-[10px] uppercase opacity-50">{link.type === 'dropdown' ? 'Optional Hover Text' : 'Target URL'}</Label>
                                                 <Input
                                                     value={link.href}
@@ -180,7 +228,7 @@ const AdminDesignHub = () => {
                                                     }}
                                                 />
                                             </div>
-                                            <div className="w-[140px] space-y-2">
+                                            <div className="w-full sm:w-[140px] space-y-2">
                                                 <Label className="text-[10px] uppercase opacity-50">Type</Label>
                                                 <select
                                                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -199,7 +247,7 @@ const AdminDesignHub = () => {
                                             </div>
 
                                             {link.type === "dropdown" && (
-                                                <div className="w-[140px] space-y-2">
+                                                <div className="w-full sm:w-[140px] space-y-2">
                                                     <Label className="text-[10px] uppercase opacity-50">Content Source</Label>
                                                     <select
                                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm border-primary/50"
@@ -217,11 +265,11 @@ const AdminDesignHub = () => {
                                                 </div>
                                             )}
 
-                                            <div className="pt-6">
+                                            <div className="w-full sm:w-auto flex justify-end pt-2 sm:pt-6">
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
-                                                    className="text-destructive hover:text-destructive/80 shrink-0 mt-1"
+                                                    className="text-destructive hover:text-destructive/80 shrink-0"
                                                     onClick={() => {
                                                         const newLinks = navConfig.links.filter((_: any, i: number) => i !== index);
                                                         setNavConfig({ ...navConfig, links: newLinks });
@@ -333,7 +381,7 @@ const AdminDesignHub = () => {
 
                                 <div className="pt-6 border-t border-border/40 space-y-4">
                                     <Label className="text-lg font-semibold">Call to Action (CTA)</Label>
-                                    <div className="grid grid-cols-2 gap-4 bg-secondary/20 p-4 rounded-lg border border-border/50">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-secondary/20 p-4 rounded-lg border border-border/50">
                                         <div className="space-y-2">
                                             <Label>Button Text</Label>
                                             <Input
@@ -379,7 +427,7 @@ const AdminDesignHub = () => {
                                     />
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="space-y-2">
                                         <Label>Support Email</Label>
                                         <Input
@@ -421,8 +469,8 @@ const AdminDesignHub = () => {
                                     <CardHeader className="bg-secondary/10">
                                         <CardTitle className="text-lg capitalize">{page.replace('-', ' ')} Page Hero</CardTitle>
                                     </CardHeader>
-                                    <CardContent className="pt-6 space-y-4">
-                                        <div className="grid md:grid-cols-2 gap-4">
+                                    <CardContent className="pt-6 space-y-4 px-3 sm:px-6">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="space-y-2">
                                                 <Label>Badge Text</Label>
                                                 <Input
@@ -495,7 +543,7 @@ const AdminDesignHub = () => {
                                                 rows={2}
                                             />
                                         </div>
-                                        <div className="grid md:grid-cols-2 gap-4 pt-2">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                                             <div className="p-3 bg-secondary/20 rounded-lg border border-border/40 space-y-2">
                                                 <Label className="text-xs uppercase tracking-wider opacity-60">Primary Button (CTA 1)</Label>
                                                 <div className="flex gap-2">
@@ -563,7 +611,7 @@ const AdminDesignHub = () => {
                                 <CardTitle className="text-xl">Social Proof & Stats</CardTitle>
                                 <CardDescription>Manage industry trust and platform metrics</CardDescription>
                             </CardHeader>
-                            <CardContent className="space-y-10">
+                            <CardContent className="space-y-10 px-3 sm:px-6">
                                 <div className="space-y-6">
                                     <div className="flex items-center justify-between">
                                         <div className="space-y-1">
@@ -588,7 +636,7 @@ const AdminDesignHub = () => {
 
                                     <div className="grid gap-6">
                                         {(slidersConfig.dashboard_banner || []).map((slide: any, idx: number) => (
-                                            <div key={idx} className="p-6 bg-secondary/10 rounded-2xl border border-border/40 space-y-6 relative group">
+                                            <div key={idx} className="p-4 sm:p-6 bg-secondary/10 rounded-2xl border border-border/40 space-y-6 relative group">
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
@@ -602,7 +650,7 @@ const AdminDesignHub = () => {
                                                     <Trash2 size={16} />
                                                 </Button>
 
-                                                <div className="grid md:grid-cols-[200px_1fr] gap-8">
+                                                <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-8">
                                                     {/* Background Preview/Picker */}
                                                     <div className="space-y-3">
                                                         <Label className="text-xs font-bold uppercase tracking-widest opacity-70">Background Image</Label>
@@ -631,7 +679,7 @@ const AdminDesignHub = () => {
 
                                                     {/* Content Fields */}
                                                     <div className="space-y-4">
-                                                        <div className="grid grid-cols-2 gap-4">
+                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                             <div className="space-y-2">
                                                                 <Label className="text-xs">Title (Optional)</Label>
                                                                 <Input
@@ -694,7 +742,7 @@ const AdminDesignHub = () => {
                                     <Label className="text-base">Impact Statistics</Label>
                                     <div className="grid gap-4">
                                         {slidersConfig.social_proof?.stats?.map((stat: any, idx: number) => (
-                                            <div key={idx} className="flex gap-4">
+                                            <div key={idx} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 <Input
                                                     value={stat.label}
                                                     onChange={(e) => {
@@ -839,64 +887,129 @@ const AdminDesignHub = () => {
                         <div className="grid gap-6">
                             {servicesConfig.map((service: any, idx: number) => (
                                 <Card key={service.id} className="border-border/40 shadow-none">
-                                    <CardHeader className="flex flex-row items-center justify-between pb-2 bg-secondary/10">
+                                    <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-2 bg-secondary/10 gap-4">
                                         <CardTitle className="text-lg">{service.title} Highlight</CardTitle>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                className="w-32 bg-background h-8"
-                                                value={service.icon}
-                                                onChange={(e) => {
-                                                    const newServices = [...servicesConfig];
-                                                    newServices[idx].icon = e.target.value;
-                                                    setServicesConfig(newServices);
-                                                }}
-                                            />
-                                        </div>
+                                        <Button variant="ghost" size="sm" className="text-destructive" onClick={() => {
+                                            const newServices = [...servicesConfig];
+                                            newServices.splice(idx, 1);
+                                            setServicesConfig(newServices);
+                                        }}>
+                                            <Trash2 size={14} className="mr-2" /> Remove
+                                        </Button>
                                     </CardHeader>
-                                    <CardContent className="pt-6 space-y-4">
-                                        <div className="space-y-2">
-                                            <Label>Title</Label>
-                                            <Input
-                                                value={service.title}
-                                                onChange={(e) => {
+                                    <CardContent className="space-y-4 pt-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div className="space-y-2">
+                                                <Label>Title</Label>
+                                                <Input value={service.title} onChange={(e) => {
                                                     const newServices = [...servicesConfig];
                                                     newServices[idx].title = e.target.value;
                                                     setServicesConfig(newServices);
-                                                }}
-                                            />
+                                                }} />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label>Icon (Lucide)</Label>
+                                                <Input value={service.icon} onChange={(e) => {
+                                                    const newServices = [...servicesConfig];
+                                                    newServices[idx].icon = e.target.value;
+                                                    setServicesConfig(newServices);
+                                                }} />
+                                            </div>
                                         </div>
                                         <div className="space-y-2">
                                             <Label>Description</Label>
-                                            <Textarea
-                                                value={service.description}
-                                                onChange={(e) => {
-                                                    const newServices = [...servicesConfig];
-                                                    newServices[idx].description = e.target.value;
-                                                    setServicesConfig(newServices);
-                                                }}
-                                                rows={2}
-                                            />
+                                            <Textarea value={service.description} onChange={(e) => {
+                                                const newServices = [...servicesConfig];
+                                                newServices[idx].description = e.target.value;
+                                                setServicesConfig(newServices);
+                                            }} />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label>Key Features (comma separated)</Label>
-                                            <Input
-                                                value={service.features?.join(', ')}
-                                                onChange={(e) => {
-                                                    const newServices = [...servicesConfig];
-                                                    newServices[idx].features = e.target.value.split(',').map((f: string) => f.trim());
-                                                    setServicesConfig(newServices);
-                                                }}
-                                            />
+                                            <Label>Features (Comma separated)</Label>
+                                            <Input value={service.features.join(", ")} onChange={(e) => {
+                                                const newServices = [...servicesConfig];
+                                                newServices[idx].features = e.target.value.split(",").map(f => f.trim());
+                                                setServicesConfig(newServices);
+                                            }} />
                                         </div>
                                     </CardContent>
                                 </Card>
                             ))}
+                            <Button variant="outline" className="border-dashed" onClick={() => setServicesConfig([...servicesConfig, { id: Date.now(), title: "New Service", icon: "Sparkles", description: "", features: [] }])}>
+                                <Plus size={16} className="mr-2" /> Add Service Card
+                            </Button>
                             <div className="flex justify-end pt-4">
                                 <Button className="gap-2 px-8" onClick={() => handleSave('services_config', servicesConfig)}>
-                                    <Save size={16} /> Save Services Changes
+                                    <Save size={16} /> Save Changes
                                 </Button>
                             </div>
                         </div>
+                    </TabsContent>
+
+                    {/* Route Reference */}
+                    <TabsContent value="routes" className="space-y-6">
+                        <Card className="border-border/40 shadow-none">
+                            <CardHeader>
+                                <CardTitle className="text-xl">System Route Helper</CardTitle>
+                                <CardDescription>Use these paths when configuring your Navbar links or Quicklinks</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-8">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {ROUTE_CATEGORIES.map((cat, i) => (
+                                        <div key={i} className="space-y-4">
+                                            <div className="flex items-center gap-2 text-primary font-semibold border-b border-border/40 pb-2">
+                                                <cat.icon size={18} />
+                                                <span>{cat.name}</span>
+                                            </div>
+                                            <div className="space-y-2">
+                                                {cat.routes.map((route, ri) => (
+                                                    <div key={ri} className="flex items-center justify-between group p-2 hover:bg-secondary/20 rounded-lg transition-colors border border-transparent hover:border-border/40">
+                                                        <div className="flex flex-col">
+                                                            <span className="text-sm font-medium">{route.name}</span>
+                                                            <code className="text-[10px] text-muted-foreground bg-secondary/30 px-1 py-0.5 rounded w-fit mt-1">{route.path}</code>
+                                                        </div>
+                                                        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                            <Button
+                                                                variant="outline"
+                                                                size="icon"
+                                                                className="h-8 w-8"
+                                                                onClick={() => {
+                                                                    navigator.clipboard.writeText(route.path);
+                                                                    toast.success("Path copied to clipboard");
+                                                                }}
+                                                            >
+                                                                <Copy size={12} />
+                                                            </Button>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="icon"
+                                                                className="h-8 w-8 text-primary"
+                                                                asChild
+                                                            >
+                                                                <a href={route.path} target="_blank" rel="noopener noreferrer">
+                                                                    <ExternalLink size={12} />
+                                                                </a>
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="bg-primary/5 border border-primary/20 p-4 rounded-xl flex gap-4 items-start">
+                                    <div className="p-2 bg-primary/10 rounded-lg text-primary">
+                                        <BookOpen size={20} />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <h4 className="font-semibold text-sm">How to use?</h4>
+                                        <p className="text-xs text-muted-foreground leading-relaxed">
+                                            Click the <strong>Copy</strong> icon next to any route above, then go to the <strong>Navbar</strong> tab and paste it into the <strong>Target URL</strong> field of the link you want to configure.
+                                        </p>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
                     </TabsContent>
                 </Tabs>
             </div>
@@ -910,5 +1023,7 @@ const AdminDesignHub = () => {
         </DashboardLayout >
     );
 };
+
+
 
 export default AdminDesignHub;

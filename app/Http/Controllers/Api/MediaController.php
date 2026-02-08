@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\File;
+use App\Models\Setting;
 
 class MediaController extends Controller
 {
@@ -24,15 +25,20 @@ class MediaController extends Controller
         $query = Media::with('user:id,name,avatar')
             ->orderBy('created_at', 'desc');
 
-        // Non-admin/staff users can only see their own files
-        // Or if 'mine' param is present, force filter by user_id
-        // Non-admin/staff users can only see their own files
-        // Or if 'mine' param is present, force filter by user_id
-        if (!$isAdmin && !$isStaff || $request->boolean('mine')) {
-            $query->where('user_id', $user->id);
-            \Illuminate\Support\Facades\Log::info("MediaController: Filtering by user_id: {$user->id} (Mine: " . ($request->boolean('mine') ? 'Yes' : 'No') . ")");
+        // Non-admin users can only see their own files
+        // Staff can see all unless 'mine' param is present (for their personal library)
+        // Regular users (Employer, Candidate, etc.) are ALWAYS restricted to their own files
+        if (!$isAdmin) {
+            if (!$isStaff || $request->boolean('mine')) {
+                $query->where('user_id', $user->id);
+                \Illuminate\Support\Facades\Log::info("MediaController: Filtering by user_id: {$user->id} (Role: {$user->role})");
+            }
         } else {
-            \Illuminate\Support\Facades\Log::info("MediaController: Showing all media (Admin/Staff view)");
+            // Admin can see everything unless they explicitly want their own files
+            if ($request->boolean('mine')) {
+                $query->where('user_id', $user->id);
+            }
+            \Illuminate\Support\Facades\Log::info("MediaController: Admin view" . ($request->boolean('mine') ? " (Filtered to Mine)" : " (All Media)"));
         }
 
         // Filter by type
@@ -70,12 +76,16 @@ class MediaController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $maxSize = Setting::getValue('max_file_size', 10240);
+        $allowedTypes = Setting::getValue('allowed_file_types', 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $allowedTypesArray = array_map('trim', explode(',', $allowedTypes));
+
         $request->validate([
             'file' => [
                 'required',
                 File::default()
-                    ->max(10 * 1024) // 10MB
-                    ->types(['image/*', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']),
+                    ->max($maxSize)
+                    ->types($allowedTypesArray),
             ],
             'collection' => 'nullable|string|max:50',
             'title' => 'nullable|string|max:255',

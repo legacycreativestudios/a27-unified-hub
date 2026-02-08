@@ -335,7 +335,7 @@ const EmployerJobDetails = () => {
                                                     <TableCell className="pl-8 py-6">
                                                         <div className="flex items-center gap-4">
                                                             <Avatar className="h-11 w-11 border-2 border-background">
-                                                                <AvatarImage src={`/storage/${app.applicant?.avatar}`} />
+                                                                <AvatarImage src={`/storage/${app.applicant?.avatar?.replace(/^\/?storage\//, '')}`} />
                                                                 <AvatarFallback className="font-extrabold bg-primary/10 text-primary">{app.applicant?.name?.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                             </Avatar>
                                                             <div className="min-w-0">
@@ -428,7 +428,7 @@ const EmployerJobDetails = () => {
                                                     <TableCell className="pl-8 py-6">
                                                         <div className="flex items-center gap-4">
                                                             <Avatar className="h-12 w-12 border-2 border-background">
-                                                                <AvatarImage src={`/storage/${m.user?.avatar}`} />
+                                                                <AvatarImage src={`/storage/${m.user?.avatar?.replace(/^\/?storage\//, '')}`} />
                                                                 <AvatarFallback className="font-extrabold bg-amber-500/10 text-amber-600">{m.user?.name?.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                             </Avatar>
                                                             <div className="min-w-0">

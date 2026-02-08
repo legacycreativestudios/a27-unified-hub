@@ -18,16 +18,26 @@ use App\Models\JobBenefit;
 
 class AdminAttributeController extends Controller
 {
-    private function checkAdmin(Request $request)
+    private function authorize(Request $request, bool $requireAdmin = true)
     {
-        if (!$request->user() || !$request->user()->isAdmin()) {
+        $user = $request->user();
+        if (!$user) abort(401);
+
+        $isAdmin = $user->isAdmin();
+        $isStaff = $user->role === 'staff';
+
+        if (!$isAdmin && !$isStaff) {
             abort(403, 'Unauthorized');
+        }
+
+        if ($requireAdmin && !$isAdmin) {
+            abort(403, 'Unauthorized. Admin access required for this action.');
         }
     }
 
     public function index(Request $request, string $type): JsonResponse
     {
-        $this->checkAdmin($request);
+        $this->authorize($request, false); // Staff can view
 
         $model = $this->getModelByType($type);
         if (!$model) return response()->json(['message' => 'Invalid type'], 400);
@@ -42,7 +52,7 @@ class AdminAttributeController extends Controller
 
     public function store(Request $request, string $type): JsonResponse
     {
-        $this->checkAdmin($request);
+        $this->authorize($request, true); // Admin only
 
         $model = $this->getModelByType($type);
         if (!$model) return response()->json(['message' => 'Invalid type'], 400);
@@ -68,7 +78,7 @@ class AdminAttributeController extends Controller
 
     public function update(Request $request, string $type, int $id): JsonResponse
     {
-        $this->checkAdmin($request);
+        $this->authorize($request, true); // Admin only
 
         $model = $this->getModelByType($type);
         if (!$model) return response()->json(['message' => 'Invalid type'], 400);
@@ -95,7 +105,7 @@ class AdminAttributeController extends Controller
 
     public function destroy(Request $request, string $type, int $id): JsonResponse
     {
-        $this->checkAdmin($request);
+        $this->authorize($request, true); // Admin only
 
         $model = $this->getModelByType($type);
         if (!$model) return response()->json(['message' => 'Invalid type'], 400);
@@ -108,7 +118,7 @@ class AdminAttributeController extends Controller
 
     public function bulkDestroy(Request $request, string $type): JsonResponse
     {
-        $this->checkAdmin($request);
+        $this->authorize($request, true); // Admin only
 
         $model = $this->getModelByType($type);
         if (!$model) return response()->json(['message' => 'Invalid type'], 400);

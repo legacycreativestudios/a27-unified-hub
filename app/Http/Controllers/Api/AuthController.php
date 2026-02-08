@@ -92,7 +92,7 @@ class AuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         // Check if public registration is enabled
-        $isRegistrationEnabled = \App\Models\Setting::where('key', 'security.public_registration')->value('value');
+        $isRegistrationEnabled = \App\Models\Setting::where('key', 'enable_registration')->value('value');
         
         // Default to true (1) if setting missing, or strict check?
         // Seeder sets it to '1' or '0'.

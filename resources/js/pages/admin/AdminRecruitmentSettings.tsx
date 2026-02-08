@@ -43,7 +43,15 @@ const AdminRecruitmentSettings = () => {
     };
 
     const handleUpdateSetting = (key: string, value: string | boolean) => {
-        setSettings(prev => prev.map(s => s.key === key ? { ...s, value: typeof value === 'boolean' ? (value ? "1" : "0") : value } : s));
+        const stringValue = typeof value === 'boolean' ? (value ? "1" : "0") : value;
+        setSettings(prev => {
+            const exists = prev.find(s => s.key === key);
+            if (exists) {
+                return prev.map(s => s.key === key ? { ...s, value: stringValue } : s);
+            }
+            // Add if missing
+            return [...prev, { key, value: stringValue, group: key.includes('weight') ? 'vetting' : 'discovery', label: key, description: '' }];
+        });
     };
 
     const handleSave = async () => {

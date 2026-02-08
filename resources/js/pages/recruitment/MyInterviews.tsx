@@ -18,8 +18,8 @@ import { format, isSameDay, parseISO, isPast } from "date-fns";
 import InterviewFeedbackModal from "@/components/recruitment/InterviewFeedbackModal";
 
 const MyInterviews = () => {
-    const { isCompany, isAdmin, user } = useAuth();
-    const Layout = (isCompany || isAdmin) ? DashboardLayout : CandidateLayout;
+    const { isCompany, isAdmin, isStaff, user } = useAuth();
+    const Layout = (isCompany || isAdmin || isStaff) ? DashboardLayout : CandidateLayout;
 
     const [interviews, setInterviews] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -37,7 +37,7 @@ const MyInterviews = () => {
             setLoading(true);
             try {
                 const { data } = await axios.get("/interviews", {
-                    params: { scope: isAdmin ? viewScope : undefined }
+                    params: { scope: (isAdmin || isStaff) ? viewScope : undefined }
                 });
                 setInterviews(data.data || data);
             } catch (error) {
@@ -101,10 +101,10 @@ const MyInterviews = () => {
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
                         <h1 className="text-3xl font-bold tracking-tight">
-                            {isAdmin ? "Global Interview Management" : (isCompany ? "Interview Management" : "My Interviews")}
+                            {(isAdmin || isStaff) ? "Global Interview Management" : (isCompany ? "Interview Management" : "My Interviews")}
                         </h1>
                         <p className="text-muted-foreground mt-1 text-lg">
-                            {isAdmin
+                            {(isAdmin || isStaff)
                                 ? "Oversight of all interviews scheduled across the platform."
                                 : (isCompany
                                     ? "Manage and track interviews scheduled with candidates."
@@ -114,7 +114,7 @@ const MyInterviews = () => {
                     </div>
 
                     <div className="flex flex-col gap-4 w-full md:w-auto">
-                        {isAdmin && (
+                        {(isAdmin || isStaff) && (
                             <Tabs value={viewScope} onValueChange={(v: any) => setViewScope(v)} className="w-full">
                                 <TabsList className="grid w-full grid-cols-2">
                                     <TabsTrigger value="global" className="text-xs uppercase font-bold tracking-wider">Global Schedule</TabsTrigger>
@@ -154,9 +154,9 @@ const MyInterviews = () => {
                                                 : "When an employer invites you for an interview, it will appear here.")
                                         }
                                     </p>
-                                    {(isCompany || isAdmin) && (
+                                    {(isCompany || isAdmin || isStaff) && (
                                         <Button asChild variant="default" className="mt-6">
-                                            <Link to={isAdmin ? "/dashboard/admin/jobs/applications" : "/dashboard/recruitment/employer/applications"}>
+                                            <Link to={(isAdmin || isStaff) ? "/dashboard/admin/jobs/applications" : "/dashboard/recruitment/employer/applications"}>
                                                 Go to Applications
                                             </Link>
                                         </Button>
@@ -197,7 +197,7 @@ const MyInterviews = () => {
                                                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground font-medium">
                                                             <span className="flex items-center gap-1 truncate max-w-[150px]">
                                                                 <Building className="h-3 w-3 shrink-0" />
-                                                                {isAdmin
+                                                                {(isAdmin || isStaff)
                                                                     ? `${interview.application?.applicant?.name} • ${interview.application?.job?.employer?.company_name || 'Employer'}`
                                                                     : (isCompany ? interview.application?.applicant?.name : interview.application?.job?.employer?.company_name)}
                                                             </span>
@@ -216,7 +216,7 @@ const MyInterviews = () => {
 
                                                 {/* Right: Actions */}
                                                 <div className="flex items-center gap-1.5 justify-end shrink-0">
-                                                    {(isCompany || isAdmin) && interview.application?.job?.employer?.id === user?.id && interview.status === 'scheduled' && (
+                                                    {(isCompany || isAdmin || isStaff) && interview.application?.job?.employer?.id === user?.id && interview.status === 'scheduled' && (
                                                         <Button
                                                             variant="outline"
                                                             size="sm"
@@ -269,7 +269,7 @@ const MyInterviews = () => {
                                                                         <Star key={star} className={`h-2.5 w-2.5 ${star <= interview.feedback.rating ? 'fill-yellow-500 text-yellow-500' : 'text-muted-foreground/20'}`} />
                                                                     ))}
                                                                 </div>
-                                                                {(isCompany || isAdmin) && interview.application?.job?.employer?.id === user?.id && (
+                                                                {(isCompany || isAdmin || isStaff) && interview.application?.job?.employer?.id === user?.id && (
                                                                     <Button
                                                                         variant="ghost"
                                                                         size="sm"
@@ -339,7 +339,7 @@ const MyInterviews = () => {
                                                             <h4 className="font-bold text-base leading-tight">{interview.application?.job?.title}</h4>
                                                             <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                                                                 <Building className="h-3 w-3" />
-                                                                {isAdmin
+                                                                {(isAdmin || isStaff)
                                                                     ? `${interview.application?.applicant?.name} • ${interview.application?.job?.employer?.company_name || 'Employer'}`
                                                                     : (isCompany ? interview.application?.applicant?.name : interview.application?.job?.employer?.company_name)}
                                                             </p>
@@ -360,7 +360,7 @@ const MyInterviews = () => {
                                                                 : `/dashboard/recruitment/my-applications`
                                                             }>Details</Link>
                                                         </Button>
-                                                        {(isCompany || isAdmin) && interview.scheduler_id === user?.id && interview.status === 'scheduled' && (
+                                                        {(isCompany || isAdmin || isStaff) && interview.scheduler_id === user?.id && interview.status === 'scheduled' && (
                                                             <Button
                                                                 size="sm"
                                                                 className="h-7 text-[10px] font-bold px-2"

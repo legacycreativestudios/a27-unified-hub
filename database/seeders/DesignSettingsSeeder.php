@@ -19,8 +19,15 @@ class DesignSettingsSeeder extends Seeder
                     'links' => [
                         ['name' => 'Home', 'href' => '/', 'type' => 'link'],
                         ['name' => 'Services', 'href' => '#services', 'type' => 'dropdown', 'items' => 'services'],
+                        ['name' => 'Quicklinks', 'href' => '#', 'type' => 'dropdown', 'items' => 'quicklinks'],
                         ['name' => 'About', 'href' => '/about', 'type' => 'link'],
                         ['name' => 'Contact', 'href' => '/contact', 'type' => 'link'],
+                    ],
+                    'quickLinks' => [
+                        ['icon' => 'Briefcase', 'title' => 'Job Board', 'href' => '/jobs', 'description' => 'Browse latest career opportunities'],
+                        ['icon' => 'Home', 'title' => 'Real Estate', 'href' => '/real-estate/properties', 'description' => 'Find your dream property'],
+                        ['icon' => 'Sparkles', 'title' => 'Cleaning', 'href' => '/services/cleaning', 'description' => 'Professional cleaning services'],
+                        ['icon' => 'Paintbrush', 'title' => 'Interior Design', 'href' => '/services/interior-design', 'description' => 'Atmospheric engineering']
                     ],
                     'cta' => ['text' => 'Get Started', 'href' => '/register']
                 ]),

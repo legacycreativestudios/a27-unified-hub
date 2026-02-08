@@ -32,9 +32,9 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
     }, [user, job.id]);
 
     // Determine image to show
-    const imageUrl = job.featured_image
-        ? (job.featured_image.startsWith('http') ? job.featured_image : `/storage/${job.featured_image}`)
-        : (job.employer?.avatar ? `/storage/${job.employer.avatar}` : null);
+    const imageUrl = job.featured_image_url
+        ? job.featured_image_url
+        : (job.employer?.avatar ? `/storage/${job.employer.avatar.replace(/^\/?storage\//, '')}` : null);
 
     const hasImage = !!imageUrl;
 
@@ -232,14 +232,14 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
 
                         {/* Company Logo - Hide in List view as we have name? Or keep tiny? Keep tiny. */}
                         {hasImage && job.employer?.avatar && !isList && (
-                            <img src={`/storage/${job.employer.avatar}`} className="w-6 h-6 rounded-full object-cover border border-border" alt="" />
+                            <img src={`/storage/${job.employer.avatar.replace(/^\/?storage\//, '')}`} className="w-6 h-6 rounded-full object-cover border border-border" alt="" />
                         )}
 
                         {/* View Details Button for List View */}
                         {isList && (
                             <div className="flex items-center gap-2">
                                 {hasImage && job.employer?.avatar && (
-                                    <img src={`/storage/${job.employer.avatar}`} className="w-6 h-6 rounded-full object-cover border border-border mr-2 hidden md:block" alt="" />
+                                    <img src={`/storage/${job.employer.avatar.replace(/^\/?storage\//, '')}`} className="w-6 h-6 rounded-full object-cover border border-border mr-2 hidden md:block" alt="" />
                                 )}
                                 <Button size="sm" variant="ghost" className="text-xs h-7 md:h-8 px-2 md:px-3 hover:bg-primary hover:text-white group-hover:bg-primary/5">
                                     <span className="md:hidden">View</span>

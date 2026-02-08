@@ -17,7 +17,10 @@ interface Setting {
     group: string;
 }
 
+import { useSettings } from "@/hooks/useSettings";
+
 const AdminFeatureSettings = () => {
+    const { invalidateSettings } = useSettings();
     const [settings, setSettings] = useState<Setting[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -38,7 +41,14 @@ const AdminFeatureSettings = () => {
     };
 
     const handleUpdateSetting = (key: string, checked: boolean) => {
-        setSettings(prev => prev.map(s => s.key === key ? { ...s, value: checked ? "1" : "0" } : s));
+        const value = checked ? "1" : "0";
+        setSettings(prev => {
+            const exists = prev.find(s => s.key === key);
+            if (exists) {
+                return prev.map(s => s.key === key ? { ...s, value } : s);
+            }
+            return [...prev, { key, value, group: 'features', label: key, description: '' }];
+        });
     };
 
     const handleSave = async () => {
@@ -47,6 +57,7 @@ const AdminFeatureSettings = () => {
             await axios.put("/admin/settings/all", {
                 settings: settings.map(s => ({ key: s.key, value: s.value }))
             });
+            invalidateSettings();
             toast.success("Feature flags updated successfully");
         } catch (error) {
             toast.error("Failed to update features");

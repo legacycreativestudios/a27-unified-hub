@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Briefcase,
@@ -27,6 +27,9 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { AnnouncementWidget } from "@/components/announcements/AnnouncementWidget";
 import { useSettings } from "@/hooks/useSettings";
+import { useUnsavedChangesContext } from "@/contexts/UnsavedChangesContext";
+import { ConfirmationContext } from "@/contexts/ConfirmationContext";
+import { useContext } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -63,18 +66,39 @@ interface SidebarProps {
  */
 const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { logout, isAdmin, isStaff, isCompany, isLoading } = useAuth();
   const { getSetting } = useSettings('access');
+  const { isDirty, setIsDirty } = useUnsavedChangesContext();
+  const confirmContext = useContext(ConfirmationContext);
 
-  // Debug logging - remove after fixing
-  // console.log("Sidebar Debug:", { isLoading, isAdmin, isStaff, isCompany, userRole: user?.role, accountType: user?.account_type });
+  const handleSafeNavigation = async (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (isDirty && confirmContext) {
+      e.preventDefault();
+      const confirmed = await confirmContext.confirm({
+        title: "Unsaved Changes",
+        description: "You have unsaved changes that will be lost. Are you sure you want to leave?",
+        confirmText: "Leave Page",
+        cancelText: "Stay Here",
+        variant: "destructive"
+      });
+
+      if (confirmed) {
+        setIsDirty(false);
+        navigate(href);
+        onClose();
+      }
+    } else {
+      onClose();
+    }
+  };
 
   const isEmployer = isCompany;
 
   const links = useMemo(() => {
     // 1. Admin & Staff Navigation (Unified)
     if (isAdmin || isStaff) {
-      const baseLinks = [
+      return [
         { name: "Overview", href: isAdmin ? "/dashboard/admin" : "/dashboard/staff", icon: LayoutDashboard },
         { name: "User Management", href: "/dashboard/admin/users", icon: Users },
 
@@ -89,8 +113,10 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             { name: "Job Applications", href: "/dashboard/admin/jobs/applications" },
             { name: "Interviews", href: "/dashboard/admin/recruitment/interviews" },
             { name: "Commissions", href: "/dashboard/admin/recruitment/commissions" },
-            { name: "Attributes", href: "/dashboard/admin/jobs/attributes" },
-            { name: "Vetting Settings", href: "/dashboard/admin/recruitment/settings" },
+            ...(isAdmin ? [
+              { name: "Attributes", href: "/dashboard/admin/jobs/attributes" },
+              { name: "Vetting Settings", href: "/dashboard/admin/recruitment/settings" },
+            ] : []),
           ]
         },
         {
@@ -106,25 +132,27 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         },
         { name: "Cleaning", href: "/dashboard/admin/cleaning", icon: Sparkles },
         { name: "Interior Design", href: "/dashboard/admin/design", icon: Paintbrush },
-        { name: "Announcements", href: "/dashboard/admin/announcements", icon: Megaphone },
         { name: "Universal Inquiries", href: "/dashboard/admin/inquiries", icon: Inbox },
+
         // Restricted Items (Admin Only)
         ...(isAdmin ? [
           { name: "Finance", href: "/dashboard/admin/finance", icon: CreditCard },
           { name: "Packages", href: "/dashboard/admin/packages", icon: CreditCard },
-          { name: "Media Library", href: "/dashboard/admin/media", icon: Image },
           { name: "Platform Settings", href: "/dashboard/admin/settings", icon: Settings },
           { name: "System Health", href: "/dashboard/admin/health", icon: Activity },
         ] : []),
-        { name: "Settings", href: "/dashboard/settings", icon: Settings },
+
+        // Shared Management Tools
+        { name: isAdmin ? "Media Library" : "My Media", href: "/dashboard/admin/media", icon: Image },
+        { name: "Announcements", href: "/dashboard/admin/announcements", icon: Megaphone },
 
         // Design Hub (Dynamic for Staff, always for Admin)
         ...((isAdmin || (isStaff && getSetting('access.modules.design_hub') === '1')) ? [
           { name: "Design Hub", href: "/dashboard/admin/design-hub", icon: Paintbrush },
-        ] : [])
-      ];
+        ] : []),
 
-      return baseLinks;
+        { name: "Settings", href: "/dashboard/settings", icon: Settings },
+      ];
     }
 
     // 3. Employer (Organization) Navigation
@@ -139,7 +167,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             { name: "Overview", href: "/dashboard/recruitment/employer" },
             { name: "Manage Jobs", href: "/dashboard/recruitment/employer/manage" },
             { name: "Post New Job", href: "/dashboard/recruitment/jobs/new" },
-            { name: "Job Applications", href: "/dashboard/recruitment/employer/applications" }, // Renamed from Applications
+            { name: "Job Applications", href: "/dashboard/recruitment/employer/applications" },
             { name: "Interviews", href: "/dashboard/recruitment/employer/interviews" },
             { name: "Commissions", href: "/dashboard/recruitment/employer/commissions" },
             { name: "Company Profile", href: "/dashboard/profile" },
@@ -159,6 +187,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         },
         { name: "Cleaning", href: "/dashboard/cleaning", icon: Sparkles },
         { name: "Interior Design", href: "/dashboard/interior-design", icon: Paintbrush },
+        { name: "My Media", href: "/dashboard/media", icon: Image },
         { name: "Announcements", href: "/dashboard/announcements", icon: Megaphone },
         { name: "Settings", href: "/dashboard/settings", icon: Settings },
       ];
@@ -193,9 +222,11 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       },
       { name: "Cleaning", href: "/dashboard/cleaning", icon: Sparkles },
       { name: "Interior Design", href: "/dashboard/interior-design", icon: Paintbrush },
+      { name: "My Media", href: "/dashboard/media", icon: Image },
       { name: "Announcements", href: "/dashboard/announcements", icon: Megaphone },
       { name: "Settings", href: "/dashboard/settings", icon: Settings },
     ];
+
   }, [isAdmin, isStaff, isEmployer]);
 
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
@@ -296,7 +327,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                     ) : (
                       <Link
                         to={link.href}
-                        onClick={onClose}
+                        onClick={(e) => handleSafeNavigation(e, link.href)}
                         className={`
                           flex items-center gap-3 px-4 py-3 rounded-xl transition-all
                           ${isActive
@@ -319,7 +350,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                             <Link
                               key={subItem.name}
                               to={subItem.href}
-                              onClick={onClose}
+                              onClick={(e) => handleSafeNavigation(e, subItem.href)}
                               className={`
                                  flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-all
                                  ${isSubActive
@@ -362,7 +393,28 @@ interface DashboardLayoutProps {
 
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { isDirty, setIsDirty } = useUnsavedChangesContext();
+  const confirmContext = useContext(ConfirmationContext);
+
+  const handleSafeNavigation = async (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (isDirty && confirmContext) {
+      e.preventDefault();
+      const confirmed = await confirmContext.confirm({
+        title: "Unsaved Changes",
+        description: "You have unsaved changes that will be lost. Are you sure you want to leave?",
+        confirmText: "Leave Page",
+        cancelText: "Stay Here",
+        variant: "destructive"
+      });
+
+      if (confirmed) {
+        setIsDirty(false);
+        navigate(href);
+      }
+    }
+  };
 
   // Get user initials or default to 'User'
   const userInitials = user?.name
@@ -390,7 +442,10 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
               <div className="flex items-center gap-4">
                 <Button variant="ghost" size="sm" asChild>
-                  <Link to="/">
+                  <Link
+                    to="/"
+                    onClick={(e) => handleSafeNavigation(e, "/")}
+                  >
                     <Globe size={18} className="mr-2" />
                     <span className="hidden md:inline">Back to Website</span>
                   </Link>
@@ -429,13 +484,21 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
-                      <Link to="/dashboard/profile" className="cursor-pointer">
+                      <Link
+                        to="/dashboard/profile"
+                        className="cursor-pointer"
+                        onClick={(e) => handleSafeNavigation(e, "/dashboard/profile")}
+                      >
                         <User className="mr-2 h-4 w-4" />
                         <span>Profile</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link to="/dashboard/settings" className="cursor-pointer">
+                      <Link
+                        to="/dashboard/settings"
+                        className="cursor-pointer"
+                        onClick={(e) => handleSafeNavigation(e, "/dashboard/settings")}
+                      >
                         <Settings className="mr-2 h-4 w-4" />
                         <span>Settings</span>
                       </Link>

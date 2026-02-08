@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Models\Setting;
 
 class UpdateJobRequest extends FormRequest
 {
@@ -43,7 +44,7 @@ class UpdateJobRequest extends FormRequest
             'expires_at' => ['nullable', 'date'],
             'status' => ['sometimes', 'in:active,draft,closed,pending,rejected'],
             'screening_criteria' => ['nullable', 'array'],
-            'featured_image' => ['nullable', 'image', 'max:2048'],
+            'featured_image' => ['nullable', 'image', 'max:' . Setting::getValue('max_file_size', 10240)],
             'featured_image_id' => ['nullable', 'exists:media,id'],
             'is_featured' => ['sometimes', 'boolean'],
         ];

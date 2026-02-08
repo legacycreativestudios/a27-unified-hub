@@ -121,11 +121,23 @@ class JobController extends Controller
             ->orWhere('slug', $identifier)
             ->firstOrFail();
 
-        // Increment views (Only for candidates/guests, not for Admin or Owner)
         $user = auth('sanctum')->user();
-        $isOwnerOrAdmin = $user && ($user->id === $job->employer_id || $user->isAdmin());
+        $isManagement = $user && ($user->isAdmin() || $user->isStaff() || $user->id === $job->employer_id);
+
+        // Access Control for Drafts (Admins/Staff can only see Company Drafts)
+        if ($job->status === 'draft') {
+            $isOwner = $user && $user->id === $job->employer_id;
+            $isManagementDraft = $job->isManagementJob();
+            
+            // Allow if Owner OR (Management AND it's a Management Job)
+            $canSeeDraft = $isOwner || (($user && ($user->isAdmin() || $user->isStaff())) && $isManagementDraft);
+            
+            if (!$canSeeDraft) {
+                return response()->json(['message' => 'Unauthorized to view this draft'], 403);
+            }
+        }
         
-        if (!$isOwnerOrAdmin) {
+        if (!$isManagement && $job->status === 'active') {
             $job->incrementViews();
         }
 
@@ -142,7 +154,7 @@ class JobController extends Controller
         }
 
         // Suspended Check - Only Admin/Owner sees raw data, others see limited "Notice"
-        if ($job->status === 'suspended' && !$isOwnerOrAdmin) {
+        if ($job->status === 'suspended' && !$isManagement) {
             return response()->json([
                 'job' => [
                     'id' => $job->id,
@@ -154,7 +166,7 @@ class JobController extends Controller
         }
 
         // PRIVACY: Redact Employer Identity for Applicants (Anonymous Jobs)
-        if (!$isOwnerOrAdmin) {
+        if (!$isManagement) {
             if ($job->employer) {
                 $job->employer->name = 'Confidential Employer';
                 $job->employer->company_name = 'Confidential Company';
@@ -296,15 +308,24 @@ class JobController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->isCompany() && !$user->isAdmin()) {
+        if (!$user->isCompany() && !$user->isAdmin() && !$user->isStaff()) {
             return response()->json([
-                'message' => 'Only company accounts can view employer jobs',
+                'message' => 'Unauthorized access to job management',
             ], 403);
         }
 
-        $jobs = JobListing::with('categories:id,name')
-            ->where('employer_id', $user->id)
-            ->orderByDesc('created_at')
+        $query = JobListing::with('categories:id,name');
+
+        if ($user->isAdmin() || $user->isStaff()) {
+            // Unify Admin and Staff jobs for management
+            $query->whereHas('employer', function($q) {
+                $q->whereIn('role', ['admin', 'staff']);
+            });
+        } else {
+            $query->where('employer_id', $user->id);
+        }
+
+        $jobs = $query->orderByDesc('created_at')
             ->paginate($request->get('per_page', 20));
 
         return response()->json($jobs);

@@ -48,6 +48,8 @@ class JobListing extends Model
         'rejection_reason',
     ];
 
+    protected $appends = ['featured_image_url'];
+
     protected function casts(): array
     {
         return [
@@ -147,6 +149,32 @@ class JobListing extends Model
         return $this->belongsToMany(User::class, 'saved_jobs');
     }
 
+    /**
+     * Get the full URL for the featured image.
+     */
+    public function getFeaturedImageUrlAttribute(): ?string
+    {
+        if (!$this->featured_image) {
+            return null;
+        }
+
+        // If it's already a full URL (external), return it
+        if (filter_var($this->featured_image, FILTER_VALIDATE_URL)) {
+            return $this->featured_image;
+        }
+
+        // Otherwise generate storage URL
+        $url = \Illuminate\Support\Facades\Storage::disk('public')->url($this->featured_image);
+
+        // Make URL relative to handle proxying and port differences
+        $appUrl = config('app.url');
+        if (!empty($appUrl) && str_starts_with($url, $appUrl)) {
+            return str_replace($appUrl, '', $url);
+        }
+
+        return $url;
+    }
+
     // Scopes
     public function scopeActive($query)
     {
@@ -222,5 +250,10 @@ class JobListing extends Model
             return "Up to ₦" . number_format($this->salary_max);
         }
         return $this->salary_negotiable ? 'Negotiable' : null;
+    }
+
+    public function isManagementJob(): bool
+    {
+        return $this->employer && in_array($this->employer->role, ['admin', 'staff']);
     }
 }

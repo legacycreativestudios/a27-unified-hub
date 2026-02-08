@@ -26,9 +26,15 @@ interface MediaManagerProps {
     onSelect?: (media: MediaItem) => void;
     selectionMode?: boolean;
     initialSelection?: number | null; // ID of selected item
+    forceMine?: boolean; // Force showing only the current user's media
 }
 
-export default function MediaManager({ onSelect, selectionMode = false, initialSelection }: MediaManagerProps) {
+export default function MediaManager({
+    onSelect,
+    selectionMode = false,
+    initialSelection,
+    forceMine = false
+}: MediaManagerProps) {
     const [media, setMedia] = useState<MediaItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
@@ -52,6 +58,7 @@ export default function MediaManager({ onSelect, selectionMode = false, initialS
             const params: Record<string, any> = { page, per_page: 24 };
             if (searchQuery) params.search = searchQuery;
             if (typeFilter !== 'all') params.type = typeFilter;
+            if (forceMine) params.mine = true;
 
             const response = await axios.get('/media', { params });
             setMedia(response.data.data);

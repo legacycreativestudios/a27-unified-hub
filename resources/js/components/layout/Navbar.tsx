@@ -49,7 +49,7 @@ import { useSettings } from "@/hooks/useSettings";
 const DEFAULT_NAV_LINKS = [
   { name: "Home", href: "/" },
   { name: "Services", href: "/#services" },
-  { name: "Quicklinks", href: "#" },
+  { name: "Quicklinks", href: "#", type: "dropdown", items: "quicklinks" },
   { name: "About", href: "/about" },
   { name: "Contact", href: "/contact" },
 ];
@@ -66,6 +66,18 @@ const DEFAULT_QUICK_LINKS = [
     title: "Real Estate",
     href: "/real-estate/properties",
     description: "Find your dream property"
+  },
+  {
+    icon: "Sparkles",
+    title: "Cleaning",
+    href: "/services/cleaning",
+    description: "Professional cleaning services"
+  },
+  {
+    icon: "Paintbrush",
+    title: "Interior Design",
+    href: "/services/interior-design",
+    description: "Atmospheric engineering"
   }
 ];
 

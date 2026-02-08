@@ -215,7 +215,7 @@ const AdminJobs = () => {
                 <Tabs defaultValue={ownedFilter ? "mine" : "all"} onValueChange={(v) => setOwnedFilter(v === "mine")} className="w-full">
                     <TabsList className="bg-muted/50 p-1">
                         <TabsTrigger value="all" className="data-[state=active]:bg-background data-[state=active]:shadow-sm">All Jobs on Platform</TabsTrigger>
-                        <TabsTrigger value="mine" className="data-[state=active]:bg-background data-[state=active]:shadow-sm">My Jobs Only</TabsTrigger>
+                        <TabsTrigger value="mine" className="data-[state=active]:bg-background data-[state=active]:shadow-sm">Company Jobs</TabsTrigger>
                     </TabsList>
                 </Tabs>
 

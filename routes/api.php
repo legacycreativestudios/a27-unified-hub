@@ -50,7 +50,7 @@ Route::get('/attributes/{type}', [App\Http\Controllers\Api\AttributeController::
 
 
 // Public job routes
-    Route::prefix('jobs')->group(function () {
+    Route::prefix('jobs')->middleware('feature:enable_recruitment')->group(function () {
         Route::get('/', [JobController::class, 'index']);
         Route::get('/categories', [JobController::class, 'categories']);
 
@@ -65,14 +65,14 @@ Route::get('/attributes/{type}', [App\Http\Controllers\Api\AttributeController::
     Route::get('/recommendations', [App\Http\Controllers\Api\RecommendationController::class, 'index'])->middleware('auth:sanctum');
 
 // Public cleaning routes
-Route::prefix('cleaning')->group(function () {
+Route::prefix('cleaning')->middleware('feature:enable_cleaning')->group(function () {
     Route::get('/pricing', [CleaningController::class, 'pricing']);
     Route::post('/calculate', [CleaningController::class, 'calculatePrice']);
     Route::get('/slots', [CleaningController::class, 'availableSlots']);
 });
 
 // Public property routes
-Route::prefix('properties')->group(function () {
+Route::prefix('properties')->middleware('feature:enable_real_estate')->group(function () {
     Route::get('/', [PropertyController::class, 'index']);
     Route::get('/types', [PropertyController::class, 'types']);
     Route::get('/featured', [PropertyController::class, 'featured']);
@@ -80,7 +80,7 @@ Route::prefix('properties')->group(function () {
 });
 
 // Public design routes
-Route::prefix('design')->group(function () {
+Route::prefix('design')->middleware('feature:enable_interior_design')->group(function () {
     Route::get('/packages', [DesignController::class, 'packages']);
     Route::get('/portfolio', [DesignController::class, 'portfolio']);
 });

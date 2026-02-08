@@ -53,7 +53,14 @@ const AdminGeneralSettings = () => {
     }, [initialSettings]);
 
     const handleUpdateSetting = (key: string, value: string) => {
-        setSettings(prev => prev.map(s => s.key === key ? { ...s, value } : s));
+        setSettings(prev => {
+            const exists = prev.find(s => s.key === key);
+            if (exists) {
+                return prev.map(s => s.key === key ? { ...s, value } : s);
+            }
+            // Add if missing (this allows editing fields that were missing in DB)
+            return [...prev, { key, value, group: 'general', label: key, description: '' }];
+        });
     };
 
     const handleSave = async () => {

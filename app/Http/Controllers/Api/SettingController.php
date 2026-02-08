@@ -59,15 +59,17 @@ class SettingController extends Controller
         ]);
 
         foreach ($inputs['settings'] as $item) {
-            // Try updating Core Setting first
+            // Determine which model to use based on key or simply try primary Setting first
+            // Note: RecruitmentSetting might be deprecated or specialized.
+            // For now, we update in whatever table the key exists.
+            
             $updated = Setting::where('key', $item['key'])->update(['value' => $item['value']]);
             
-            // If not found in core settings, try recruitment settings
             if (!$updated) {
                 RecruitmentSetting::where('key', $item['key'])->update(['value' => $item['value']]);
             }
 
-            // Clear maintenance_mode cache if it was updated
+            // Global side effects
             if ($item['key'] === 'maintenance_mode') {
                 \Illuminate\Support\Facades\Cache::forget('maintenance_mode');
             }
@@ -124,8 +126,34 @@ class SettingController extends Controller
     protected function authorizeAdmin(Request $request)
     {
         $user = $request->user();
-        if (!$user || !$user->isAdmin()) {
-            abort(403, 'Unauthorized. Admin access required.');
+        if (!$user) abort(401);
+
+        $isAdmin = $user->isAdmin();
+        $isStaff = $user->role === 'staff';
+
+        if (!$isAdmin && !$isStaff) {
+            abort(403, 'Unauthorized. Administrative access required.');
+        }
+
+        // For certain groups, ONLY admins are allowed
+        $group = $request->query('group');
+        $protectedGroups = ['system', 'security', 'access', 'general'];
+        
+        if ($group && in_array($group, $protectedGroups) && !$isAdmin) {
+             abort(403, 'Unauthorized. Only administrators can access core system settings.');
+        }
+
+        // Bulk update check
+        if ($request->isMethod('put') && $request->has('settings') && !$isAdmin) {
+             // If any setting in a bulk update belongs to a protected group, block it
+             // For simplicity, we block bulk updates for staff if they contain non-recruitment keys
+             // but let's just make update Admin-only for now as per plan "system branding and core settings remain isAdmin only"
+             abort(403, 'Unauthorized. Only administrators can perform bulk updates on settings.');
+        }
+
+        // Asset upload check
+        if ($request->routeIs('*.uploadAsset') && !$isAdmin) {
+             abort(403, 'Unauthorized. Only administrators can upload site branding assets.');
         }
     }
 }

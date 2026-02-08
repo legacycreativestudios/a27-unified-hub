@@ -51,10 +51,10 @@ class JobApplicationPolicy
             return true;
         }
 
-        // 2. If user is Admin or Staff, they can ONLY update if the Job Owner is an Admin (Platform/Company Job)
+        // 2. If user is Admin or Staff, they can ONLY update if the Job is a Management Job (Company Job)
         // This prevents Admins/Staff from managing applications for 3rd-party Employers
         if ($user->isAdmin() || $user->role === 'staff') {
-            return $jobApplication->job && $jobApplication->job->employer && $jobApplication->job->employer->isAdmin();
+            return $jobApplication->job && $jobApplication->job->isManagementJob();
         }
 
         return false;

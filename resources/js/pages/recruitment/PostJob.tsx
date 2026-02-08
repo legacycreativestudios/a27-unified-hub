@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 // Contexts
 import { useAuth } from "@/contexts/AuthContext";
+import { useUnsavedChangesContext } from "@/contexts/UnsavedChangesContext";
 
 // Components
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
@@ -86,6 +87,8 @@ type FormValues = z.infer<typeof formSchema>;
 const formatImageUrl = (path: string | null | undefined): string => {
     if (!path) return "";
     if (path.startsWith("http")) return path;
+    if (path.startsWith("/storage")) return path;
+    if (path.startsWith("storage/")) return `/${path}`;
     return `/storage/${path}`;
 };
 
@@ -96,7 +99,7 @@ const PostJob = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const isEditMode = !!id;
-    const { user } = useAuth();
+    const { user, isAdmin } = useAuth();
     const { getJob } = useJobs();
     const { data: masterData, refetch: refetchMasterData } = useMasterData([
         'categories',
@@ -113,8 +116,10 @@ const PostJob = () => {
     const [uploadProgress, setUploadProgress] = useState(0);
     const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
     const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
-    const [quickAddType, setQuickAddType] = useState<'categories' | 'benefits' | null>(null);
+    const [quickAddType, setQuickAddType] = useState<'categories' | 'benefits' | 'skills' | null>(null);
     const [loadedJob, setLoadedJob] = useState<any>(null);
+
+    const { isDirty, setIsDirty } = useUnsavedChangesContext();
 
     // Form
     const form = useForm<FormValues>({
@@ -140,6 +145,33 @@ const PostJob = () => {
             expires_at: "",
         }
     });
+
+    // Sync local form dirty state with global context
+    useEffect(() => {
+        setIsDirty(form.formState.isDirty);
+
+        // Cleanup on unmount
+        return () => setIsDirty(false);
+    }, [form.formState.isDirty, setIsDirty]);
+
+    const mustHaveSkills = form.watch("must_have_skills");
+    const niceToHaveSkills = form.watch("nice_to_have_skills");
+
+    const mustHaveArray = mustHaveSkills ? mustHaveSkills.split(',').map((s: string) => s.trim()).filter(Boolean) : [];
+    const niceToHaveArray = niceToHaveSkills ? niceToHaveSkills.split(',').map((s: string) => s.trim()).filter(Boolean) : [];
+
+    const allSkillsOptions = masterData['skills']?.map((s: any) => ({
+        value: s.name,
+        label: s.name
+    })) || [];
+
+    const filteredMustHaveOptions = allSkillsOptions.filter(
+        opt => !niceToHaveArray.includes(opt.value)
+    );
+
+    const filteredNiceToHaveOptions = allSkillsOptions.filter(
+        opt => !mustHaveArray.includes(opt.value)
+    );
 
     const { fields, append, remove } = useFieldArray({
         control: form.control,
@@ -190,8 +222,8 @@ const PostJob = () => {
                         is_featured: !!job.is_featured,
                     });
 
-                    if (job.featured_image) {
-                        setSelectedMedia({ url: job.featured_image } as MediaItem);
+                    if (job.featured_image_url) {
+                        setSelectedMedia({ url: job.featured_image_url } as MediaItem);
                     }
                 } else {
                     toast.error("Job not found");
@@ -298,8 +330,11 @@ const PostJob = () => {
 
             toast.success(successMessage);
 
+            // Clear dirty state before redirecting to allow safe navigation
+            setIsDirty(false);
+
             // Navigate back to appropriate page
-            const redirectPath = user?.role === 'admin'
+            const redirectPath = isAdmin
                 ? "/dashboard/admin/jobs"
                 : "/dashboard/recruitment/employer/manage";
 
@@ -536,7 +571,7 @@ const PostJob = () => {
                             <h3 className="text-lg font-semibold border-b pb-2">Job Details</h3>
 
                             {/* Admin: Featured Toggle */}
-                            {user?.role === 'admin' && (
+                            {isAdmin && (
                                 <FormField
                                     control={form.control}
                                     name="is_featured"
@@ -570,7 +605,7 @@ const PostJob = () => {
                                         <FormItem className="col-span-full">
                                             <div className="flex items-center justify-between">
                                                 <FormLabel>Job Categories</FormLabel>
-                                                {user?.role === 'admin' && (
+                                                {isAdmin && (
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
@@ -608,7 +643,7 @@ const PostJob = () => {
                                         <FormItem className="col-span-full">
                                             <div className="flex items-center justify-between">
                                                 <FormLabel>Extra Benefits</FormLabel>
-                                                {user?.role === 'admin' && (
+                                                {isAdmin && (
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
@@ -813,7 +848,20 @@ const PostJob = () => {
                                     name="must_have_skills"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Must-Have Skills</FormLabel>
+                                            <div className="flex items-center justify-between">
+                                                <FormLabel>Must-Have Skills</FormLabel>
+                                                {isAdmin && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="h-6 px-2 text-xs"
+                                                        onClick={() => setQuickAddType('skills')}
+                                                    >
+                                                        <Plus className="h-3 w-3 mr-1" /> Add New
+                                                    </Button>
+                                                )}
+                                            </div>
                                             <FormControl>
                                                 <PopupSelector
                                                     multi={true}
@@ -821,10 +869,7 @@ const PostJob = () => {
                                                     onChange={(val: string[]) => field.onChange(val.join(', '))}
                                                     title="Select Must-Have Skills"
                                                     placeholder="Choose required skills..."
-                                                    options={masterData['skills']?.map((s: any) => ({
-                                                        value: s.name,
-                                                        label: s.name
-                                                    })) || []}
+                                                    options={filteredMustHaveOptions}
                                                 />
                                             </FormControl>
                                             <FormDescription className="text-xs">
@@ -846,10 +891,7 @@ const PostJob = () => {
                                                     onChange={(val: string[]) => field.onChange(val.join(', '))}
                                                     title="Select Nice-to-Have Skills"
                                                     placeholder="Choose preferred skills..."
-                                                    options={masterData['skills']?.map((s: any) => ({
-                                                        value: s.name,
-                                                        label: s.name
-                                                    })) || []}
+                                                    options={filteredNiceToHaveOptions}
                                                 />
                                             </FormControl>
                                             <FormDescription className="text-xs">
@@ -1002,15 +1044,15 @@ const PostJob = () => {
             </div>
 
             {/* Quick Add Dialog (Admin only) */}
-            {user?.role === 'admin' && (
+            {isAdmin && (
                 <QuickAddDialog
                     open={quickAddType !== null}
                     onOpenChange={(open) => !open && setQuickAddType(null)}
                     type={quickAddType || 'categories'}
-                    title={quickAddType === 'categories' ? 'Add New Category' : 'Add New Benefit'}
+                    title={quickAddType === 'categories' ? 'Add New Category' : (quickAddType === 'skills' ? 'Add New Skill' : 'Add New Benefit')}
                     description={quickAddType === 'categories'
                         ? 'Create a new job category.'
-                        : 'Create a new job benefit.'}
+                        : (quickAddType === 'skills' ? 'Create a new standardized skill.' : 'Create a new job benefit.')}
                     onSuccess={(newItem) => {
                         refetchMasterData();
                         if (quickAddType === 'categories') {
@@ -1019,6 +1061,13 @@ const PostJob = () => {
                         } else if (quickAddType === 'benefits') {
                             const current = form.getValues('benefit_ids') || [];
                             form.setValue('benefit_ids', [...current, newItem.id.toString()]);
+                        } else if (quickAddType === 'skills') {
+                            // Skills are strings in this form, comma separated
+                            const current = form.getValues('must_have_skills');
+                            const skillsArray = current ? current.split(',').map((s: string) => s.trim()) : [];
+                            if (!skillsArray.includes(newItem.name)) {
+                                form.setValue('must_have_skills', [...skillsArray, newItem.name].join(', '));
+                            }
                         }
                     }}
                 />

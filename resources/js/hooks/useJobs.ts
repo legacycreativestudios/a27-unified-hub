@@ -22,6 +22,7 @@ export interface Job {
     package: 'basic' | 'standard' | 'featured';
     is_featured: boolean;
     featured_image?: string;
+    featured_image_url?: string;
     featured_image_id?: number;
     views_count: number;
     applications_count: number;

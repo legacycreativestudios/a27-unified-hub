@@ -297,7 +297,18 @@ class PropertyController extends Controller
     {
         $user = $request->user();
 
-        $propertyIds = Property::where('agent_id', $user->id)->pluck('id');
+        $query = Property::query();
+
+        if ($user->isAdmin() || $user->isStaff()) {
+            // Unify Admin and Staff properties for management
+            $query->whereHas('agent', function($q) {
+                $q->whereIn('role', ['admin', 'staff']);
+            });
+        } else {
+            $query->where('agent_id', $user->id);
+        }
+
+        $propertyIds = $query->pluck('id');
 
         $inquiries = PropertyInquiry::with([
             'property:id,title,price,listing_type,city',

@@ -407,10 +407,10 @@ const JobDetails = () => {
                 </Button>
 
                 {/* Featured Image Banner */}
-                {job.featured_image && (
+                {job.featured_image_url && (
                     <div className="relative w-full h-48 md:h-64 rounded-xl overflow-hidden mb-6">
                         <img
-                            src={job.featured_image.startsWith('http') ? job.featured_image : `/storage/${job.featured_image}`}
+                            src={job.featured_image_url}
                             alt={job.title}
                             className="w-full h-full object-cover"
                         />

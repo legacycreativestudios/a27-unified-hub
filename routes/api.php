@@ -344,6 +344,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/seed', [\App\Http\Controllers\Api\DeployController::class, 'seed']);
             Route::post('/cache', [\App\Http\Controllers\Api\DeployController::class, 'clearCache']);
             Route::post('/optimize', [\App\Http\Controllers\Api\DeployController::class, 'optimize']);
+            Route::post('/link-storage', [\App\Http\Controllers\Api\DeployController::class, 'linkStorage']);
             Route::get('/logs', [\App\Http\Controllers\Api\DeployController::class, 'logs']);
         });
 

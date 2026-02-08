@@ -283,6 +283,39 @@ class DeployController extends Controller
     }
 
     /**
+     * Create the storage symbolic link
+     */
+    public function linkStorage(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!$user || !$user->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        try {
+            Log::info("Deploy: Storage link initiated by {$user->email}");
+
+            Artisan::call('storage:link', ['--force' => true]);
+            $output = Artisan::output();
+
+            Log::info("Deploy: Storage link completed successfully");
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Storage link created successfully.',
+                'output' => $output,
+                'timestamp' => now()->toIso8601String(),
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Deploy storage:link failed: ' . $e->getMessage());
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Storage link failed: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Run Laravel optimize command
      */
     public function optimize(Request $request): JsonResponse

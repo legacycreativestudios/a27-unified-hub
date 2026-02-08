@@ -86,7 +86,16 @@ export default function MediaUploader({
             onUploadComplete?.(response.data.media);
             return true;
         } catch (error: any) {
-            const errorMsg = error.response?.data?.message || 'Upload failed';
+            let errorMsg = 'Upload failed';
+
+            if (error.response?.data?.errors) {
+                // Handle Laravel validation errors (e.g., file type, size)
+                const validationErrors = error.response.data.errors;
+                errorMsg = Object.values(validationErrors).flat().join(', ');
+            } else if (error.response?.data?.message) {
+                errorMsg = error.response.data.message;
+            }
+
             setUploadingFiles((prev) => {
                 const updated = [...prev];
                 updated[index] = { ...updated[index], error: errorMsg };

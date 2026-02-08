@@ -95,8 +95,9 @@ class AppServiceProvider extends ServiceProvider
                     }
 
                     // 4. Override Debug Mode
-                    if ($appDebug) {
-                        config(['app.debug' => (bool)$appDebug->value]);
+                    $appDebugSetting = \App\Models\Setting::where('key', 'app_debug')->first();
+                    if ($appDebugSetting) {
+                        config(['app.debug' => (bool)$appDebugSetting->value]);
                     }
 
                     // 5. Shared Design/Branding Settings

@@ -202,6 +202,38 @@ const AdminSystemSettings = () => {
                             <AccordionContent className="p-0">
                                 <CardContent className="p-6 space-y-6">
                                     <div className="grid gap-6">
+                                        {/* Storage Link Fix */}
+                                        <div className="flex items-center justify-between p-4 rounded-xl border border-border/50 bg-background/50">
+                                            <div className="space-y-1">
+                                                <Label className="text-base font-semibold flex items-center gap-2">
+                                                    <FileType size={16} className="text-blue-500" />
+                                                    Broken Thumbnails (Live Site)
+                                                </Label>
+                                                <p className="text-sm text-muted-foreground pr-8">
+                                                    If your image thumbnails are broken on the live site, this will re-connect the storage symbolic link.
+                                                </p>
+                                            </div>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={async () => {
+                                                    try {
+                                                        const promise = axios.post('/admin/deploy/link-storage');
+                                                        toast.promise(promise, {
+                                                            loading: 'Restoring storage link...',
+                                                            success: 'Storage link restored! Your images should now load.',
+                                                            error: 'Failed to restore storage link'
+                                                        });
+                                                    } catch (e) {
+                                                        console.error(e);
+                                                    }
+                                                }}
+                                            >
+                                                <RefreshCw className="mr-2 h-4 w-4" />
+                                                Fix Images
+                                            </Button>
+                                        </div>
+
                                         <div className="grid gap-2">
                                             <Label htmlFor="max_file_size" className="flex items-center gap-2 text-base font-semibold">
                                                 <HardDrive size={16} className="text-primary" />

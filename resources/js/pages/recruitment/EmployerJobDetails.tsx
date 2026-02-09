@@ -273,7 +273,7 @@ const EmployerJobDetails = () => {
                                     value="matches"
                                     className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-amber-500 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-1 font-bold text-sm uppercase tracking-widest text-muted-foreground data-[state=active]:text-foreground transition-all group"
                                 >
-                                    Talent Match
+                                    Talent Match <span className="ml-1 opacity-60">(Beta)</span>
                                     <Sparkles size={14} className="ml-2 text-muted-foreground group-data-[state=active]:text-amber-500 transition-colors" />
                                 </TabsTrigger>
                             </TabsList>
@@ -391,7 +391,7 @@ const EmployerJobDetails = () => {
                                 <div>
                                     <h3 className="text-2xl font-extrabold tracking-tight flex items-center gap-3">
                                         <div className="bg-amber-500/10 p-2 rounded-xl text-amber-500"><Sparkles size={24} /></div>
-                                        Talent Discovery
+                                        Talent Discovery <span className="text-amber-500/60 font-black text-xs ml-2 tracking-widest uppercase">(Beta)</span>
                                     </h3>
                                     <p className="text-sm text-muted-foreground font-medium mt-1">Uncovering registered candidates who exceed the role requirements.</p>
                                 </div>
@@ -466,7 +466,7 @@ const EmployerJobDetails = () => {
                                                     </TableCell>
                                                     <TableCell className="pr-8 text-right">
                                                         <Button size="sm" className="rounded-full px-7 font-extrabold text-[10px] uppercase tracking-widest bg-primary hover:bg-primary/90 h-10 border border-primary/20" asChild>
-                                                            <Link to={`/dashboard/recruitment/employer/candidates/${m.user?.id}`}>
+                                                            <Link to={`/dashboard/recruitment/employer/candidates/${m.user?.id}?job_id=${id}`}>
                                                                 Audit
                                                             </Link>
                                                         </Button>

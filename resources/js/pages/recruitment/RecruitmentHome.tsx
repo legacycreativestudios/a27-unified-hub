@@ -12,6 +12,14 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 import axios from "axios";
 import { format } from "date-fns";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
@@ -29,6 +37,7 @@ const RecruitmentHome = () => {
     const [recommendedJobs, setRecommendedJobs] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [isCommissionNoticeOpen, setIsCommissionNoticeOpen] = useState(true);
+    const [isProfileIncompleteDialogOpen, setIsProfileIncompleteDialogOpen] = useState(false);
 
     useEffect(() => {
         if (authLoading) return;
@@ -56,6 +65,12 @@ const RecruitmentHome = () => {
 
         fetchData();
     }, [user, authLoading, navigate]);
+
+    useEffect(() => {
+        if (!authLoading && !loading && !user?.onboarding?.is_complete) {
+            setIsProfileIncompleteDialogOpen(true);
+        }
+    }, [authLoading, loading, user]);
 
     if (authLoading || loading) {
         return (
@@ -98,15 +113,6 @@ const RecruitmentHome = () => {
                     )}
                 </Alert>
 
-                {showIncompleteAlert && (
-                    <Alert variant="destructive">
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertTitle>Action Required</AlertTitle>
-                        <AlertDescription>
-                            Your profile is incomplete. Please <Link to="/dashboard/recruitment/cv" className="font-medium underline underline-offset-4">upload your CV or complete your profile</Link> to apply for jobs effectively.
-                        </AlertDescription>
-                    </Alert>
-                )}
 
                 {/* Header */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
@@ -134,8 +140,8 @@ const RecruitmentHome = () => {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                     <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full">
                         <CardContent className="p-6 flex flex-col gap-4">
-                            <div className="p-2.5 rounded-full bg-blue-100 w-fit">
-                                <FileText className="h-4 w-4 text-blue-600" />
+                            <div className="p-2.5 rounded-full bg-blue-100 dark:bg-blue-900/40 w-fit">
+                                <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                             </div>
                             <div className="space-y-1">
                                 <p className="text-sm font-medium text-muted-foreground">Applications Sent</p>
@@ -145,8 +151,8 @@ const RecruitmentHome = () => {
                     </Card>
                     <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full">
                         <CardContent className="p-6 flex flex-col gap-4">
-                            <div className="p-2.5 rounded-full bg-purple-100 w-fit">
-                                <Calendar className="h-4 w-4 text-purple-600" />
+                            <div className="p-2.5 rounded-full bg-purple-100 dark:bg-purple-900/40 w-fit">
+                                <Calendar className="h-4 w-4 text-purple-600 dark:text-purple-400" />
                             </div>
                             <div className="space-y-1">
                                 <p className="text-sm font-medium text-muted-foreground">Interviews</p>
@@ -156,8 +162,8 @@ const RecruitmentHome = () => {
                     </Card>
                     <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full">
                         <CardContent className="p-6 flex flex-col gap-4">
-                            <div className="p-2.5 rounded-full bg-green-100 w-fit">
-                                <CheckCircle className="h-4 w-4 text-green-600" />
+                            <div className="p-2.5 rounded-full bg-green-100 dark:bg-green-900/40 w-fit">
+                                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
                             </div>
                             <div className="space-y-1">
                                 <p className="text-sm font-medium text-muted-foreground">Shortlisted</p>
@@ -247,7 +253,7 @@ const RecruitmentHome = () => {
                             <div className="space-y-1">
                                 {stats.upcoming_interviews.slice(0, 5).map((interview: any) => (
                                     <div key={interview.id} className="flex items-center gap-4 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-                                        <div className="bg-primary/10 text-primary rounded-lg h-10 w-10 flex flex-col items-center justify-center min-w-[2.5rem]">
+                                        <div className="bg-primary/10 dark:bg-primary/20 text-primary rounded-lg h-10 w-10 flex flex-col items-center justify-center min-w-[2.5rem]">
                                             {interview.scheduled_at && isValidDate(interview.scheduled_at) ? (
                                                 <>
                                                     <span className="text-[10px] font-bold uppercase leading-none">{format(new Date(interview.scheduled_at), 'MMM')}</span>
@@ -287,6 +293,37 @@ const RecruitmentHome = () => {
 
                 </div>
             </div>
+
+            <Dialog open={isProfileIncompleteDialogOpen} onOpenChange={setIsProfileIncompleteDialogOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader className="flex flex-col items-center justify-center text-center space-y-4">
+                        <div className="h-16 w-16 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center">
+                            <AlertCircle className="h-10 w-10 text-amber-600" />
+                        </div>
+                        <div className="space-y-2">
+                            <DialogTitle className="text-2xl font-bold text-amber-700 text-center">Profile Action Required</DialogTitle>
+                            <DialogDescription className="text-base text-center">
+                                To unlock full access and start applying for the best opportunities, please complete your professional profile and resume details.
+                            </DialogDescription>
+                        </div>
+                    </DialogHeader>
+                    <DialogFooter className="flex flex-col sm:flex-row gap-3 sm:justify-center mt-4">
+                        <Button
+                            variant="outline"
+                            className="w-full sm:w-auto px-6 h-11 rounded-xl"
+                            onClick={() => setIsProfileIncompleteDialogOpen(false)}
+                        >
+                            Remind Me Later
+                        </Button>
+                        <Button
+                            className="w-full sm:w-auto px-10 h-11 rounded-xl shadow-lg shadow-primary/20"
+                            onClick={() => navigate("/dashboard/profile")}
+                        >
+                            Complete Profile
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </DashboardLayout>
     );
 };

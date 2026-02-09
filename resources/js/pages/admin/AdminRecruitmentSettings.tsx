@@ -18,7 +18,10 @@ interface Setting {
     group: string;
 }
 
+import { useSettings } from "@/hooks/useSettings";
+
 const AdminRecruitmentSettings = () => {
+    const { invalidateSettings } = useSettings();
     const [settings, setSettings] = useState<Setting[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -60,6 +63,7 @@ const AdminRecruitmentSettings = () => {
             await axios.put("/admin/settings/all", {
                 settings: settings.map(s => ({ key: s.key, value: s.value }))
             });
+            invalidateSettings();
             toast.success("Recruitment settings updated successfully");
         } catch (error) {
             toast.error("Failed to save settings");

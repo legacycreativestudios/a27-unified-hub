@@ -26,7 +26,7 @@ export default function InterviewWidget({ interviews, loading }: InterviewProps)
                     ) : interviews && interviews.length > 0 ? (
                         interviews.map((interview) => (
                             <div key={interview.id} className="flex items-start gap-4 p-3 rounded-lg border bg-card hover:bg-muted/40 transition-colors">
-                                <div className="flex flex-col items-center justify-center h-12 w-12 rounded bg-primary/10 text-primary">
+                                <div className="flex flex-col items-center justify-center h-12 w-12 rounded bg-primary/10 dark:bg-primary/20 text-primary">
                                     <span className="text-xs font-bold uppercase">{format(new Date(interview.scheduled_at), 'MMM')}</span>
                                     <span className="text-lg font-bold">{format(new Date(interview.scheduled_at), 'd')}</span>
                                 </div>

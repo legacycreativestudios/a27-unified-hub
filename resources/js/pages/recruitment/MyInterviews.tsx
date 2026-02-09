@@ -171,7 +171,7 @@ const MyInterviews = () => {
                                             <div className="flex flex-col md:flex-row md:items-center gap-3">
                                                 {/* Left: Date & Core Info */}
                                                 <div className="flex items-center gap-3 flex-1 min-w-0">
-                                                    <div className="bg-primary/5 text-primary rounded-lg h-12 w-12 flex flex-col items-center justify-center min-w-[3rem] border border-primary/10 shrink-0">
+                                                    <div className="bg-primary/5 dark:bg-primary/10 text-primary rounded-lg h-12 w-12 flex flex-col items-center justify-center min-w-[3rem] border border-primary/10 shrink-0">
                                                         <span className="text-[8px] font-black uppercase tracking-tighter opacity-70 leading-none">{format(parseISO(interview.scheduled_at), 'MMM')}</span>
                                                         <span className="text-xl font-black leading-none">{format(parseISO(interview.scheduled_at), 'd')}</span>
                                                     </div>
@@ -311,7 +311,7 @@ const MyInterviews = () => {
                             </Card>
 
                             <div className="lg:col-span-2 space-y-6">
-                                <div className="flex items-center justify-between bg-primary/5 p-4 rounded-xl border border-primary/10">
+                                <div className="flex items-center justify-between bg-primary/5 dark:bg-primary/10 p-4 rounded-xl border border-primary/10">
                                     <h3 className="text-lg font-bold flex items-center gap-2">
                                         <Calendar className="h-5 w-5 text-primary" />
                                         Interviews for {selectedDate ? format(selectedDate, 'MMMM d, yyyy') : "Select a date"}

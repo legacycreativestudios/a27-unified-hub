@@ -124,6 +124,29 @@ export interface JobApplication {
     contract_terms?: string;
 }
 
+export interface JobInvitation {
+    id: number;
+    job_id: number;
+    employer_id: number;
+    candidate_id: number;
+    status: 'pending' | 'accepted' | 'rejected' | 'expired';
+    message?: string;
+    created_at: string;
+    job?: Job;
+    employer?: {
+        id: number;
+        name: string;
+        company_name: string;
+        avatar?: string;
+    };
+    candidate?: {
+        id: number;
+        name: string;
+        email: string;
+        avatar?: string;
+    };
+}
+
 export interface JobPackage {
     id: string;
     name: string;
@@ -433,10 +456,10 @@ export function useJobs() {
     }, []);
 
     // Get application details
-    const getApplication = useCallback(async (id: number): Promise<JobApplication | null> => {
+    const getApplication = useCallback(async (id: number): Promise<{ application: JobApplication; match_breakdown?: any; is_redacted?: boolean } | null> => {
         try {
             const { data } = await axios.get(`/applications/${id}`);
-            return data.application;
+            return data;
         } catch (err) {
             return null;
         }
@@ -457,6 +480,38 @@ export function useJobs() {
     const withdrawApplication = useCallback(async (id: number) => {
         try {
             await axios.post(`/applications/${id}/withdraw`);
+            return true;
+        } catch (err) {
+            return false;
+        }
+    }, []);
+
+    // Invitations
+    const fetchInvitations = useCallback(async (page = 1) => {
+        setIsLoading(true);
+        try {
+            const { data } = await axios.get(`/invitations?page=${page}`);
+            return data;
+        } catch (err: any) {
+            setError(err.response?.data?.message || "Failed to fetch invitations");
+            return null;
+        } finally {
+            setIsLoading(false);
+        }
+    }, []);
+
+    const acceptInvitation = useCallback(async (id: number) => {
+        try {
+            await axios.post(`/invitations/${id}/accept`);
+            return true;
+        } catch (err) {
+            return false;
+        }
+    }, []);
+
+    const rejectInvitation = useCallback(async (id: number) => {
+        try {
+            await axios.post(`/invitations/${id}/reject`);
             return true;
         } catch (err) {
             return false;
@@ -492,6 +547,9 @@ export function useJobs() {
         updateApplicationStatus,
         withdrawApplication,
         fetchAllJobApplications,
+        fetchInvitations,
+        acceptInvitation,
+        rejectInvitation,
         formatSalary,
     };
 }

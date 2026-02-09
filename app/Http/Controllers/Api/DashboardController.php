@@ -274,7 +274,7 @@ class DashboardController extends Controller
         $user = $request->user();
         $isCompany = $user->account_type === 'company' || $user->role === 'employer';
         
-        if ($user->role === 'admin' && !$isCompany) {
+        if (($user->role === 'admin' || $user->role === 'staff') && !$isCompany) {
             return $this->adminPendingActions($request);
         }
 
@@ -415,7 +415,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'staff') {
             return $this->adminActivities($request);
         }
 

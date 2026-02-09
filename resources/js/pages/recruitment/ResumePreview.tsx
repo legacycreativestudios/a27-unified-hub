@@ -92,7 +92,7 @@ const ResumePreview = () => {
             <div className="h-screen w-full flex flex-col items-center justify-center gap-4 bg-muted/20">
                 <p>No resume found.</p>
                 <Button asChild>
-                    <Link to="/dashboard/recruitment/cv">Create Resume</Link>
+                    <Link to="/dashboard/profile?tab=resume">Create Resume</Link>
                 </Button>
             </div>
         );

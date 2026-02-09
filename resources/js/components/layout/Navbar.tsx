@@ -276,6 +276,7 @@ const Navbar = () => {
 
             {/* Mobile Menu (Dialog) */}
             <div className="md:hidden flex items-center gap-2">
+              <ThemeToggle />
               <Button variant="ghost" size="icon" className="shrink-0" asChild>
                 <Link to={isAuthenticated ? (isAdmin ? "/dashboard/admin" : isStaff ? "/dashboard/staff" : "/dashboard") : "/login"}>
                   <User size={20} />
@@ -393,13 +394,6 @@ const Navbar = () => {
           </div>
         </nav>
       </header>
-
-      {/* Floating Theme Toggle (Mobile Only) */}
-      <div className="fixed top-1/2 right-0 -translate-y-1/2 z-[60] md:hidden">
-        <div className="bg-background/60 backdrop-blur-md p-2 rounded-l-xl border-y border-l border-border">
-          <ThemeToggle className="flex-col gap-3 py-1" vertical={true} />
-        </div>
-      </div>
     </>
   );
 };

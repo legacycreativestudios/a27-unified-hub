@@ -65,7 +65,7 @@ const ROUTE_CATEGORIES = [
             { name: "My Profile", path: "/dashboard/profile" },
             { name: "My Applications", path: "/dashboard/recruitment/applications" },
             { name: "Saved Jobs", path: "/dashboard/recruitment/saved" },
-            { name: "CV Builder", path: "/dashboard/recruitment/cv" },
+            { name: "CV Builder", path: "/dashboard/profile?tab=resume" },
             { name: "My Saved Properties", path: "/dashboard/real-estate/saved" },
             { name: "My Inquiries", path: "/dashboard/real-estate/inquiries" },
         ]

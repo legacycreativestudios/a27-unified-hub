@@ -58,6 +58,8 @@ const CVBuilder = lazy(() => import("./pages/recruitment/CVBuilder"));
 const ResumePreview = lazy(() => import("./pages/recruitment/ResumePreview"));
 const MyApplications = lazy(() => import("./pages/recruitment/MyApplications"));
 const MyInterviews = lazy(() => import("./pages/recruitment/MyInterviews"));
+const CandidateInvitations = lazy(() => import("./pages/recruitment/CandidateInvitations"));
+const EmployerInvitations = lazy(() => import("./pages/recruitment/EmployerInvitations"));
 const RecommendedFeed = lazy(() => import("./pages/recruitment/RecommendedFeed"));
 const SavedJobs = lazy(() => import("./pages/recruitment/SavedJobs"));
 const PlanSelection = lazy(() => import("./pages/recruitment/PlanSelection"));
@@ -194,6 +196,7 @@ const App = () => (
                         <Route path="/dashboard/recruitment/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><CVBuilder /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/cv/preview" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><ResumePreview /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/applications" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><MyApplications /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/invitations" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><CandidateInvitations /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/interviews" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><MyInterviews /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/jobs/recommended" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><RecommendedFeed /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/saved" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><SavedJobs /></FeatureGate>} />
@@ -210,6 +213,7 @@ const App = () => (
                         <Route path="/dashboard/recruitment/employer" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><RecruiterDashboard /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/employer/manage" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><JobManage /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/employer/applications" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><CandidateApplications /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/employer/invitations" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><EmployerInvitations /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/employer/applications/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><EmployerApplicationDetails /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/employer/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><ApplicationCVPreview /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/employer/candidates/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><EmployerCandidateProfile /></FeatureGate>} />

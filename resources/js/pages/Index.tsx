@@ -17,7 +17,7 @@ const Index = () => {
   const homeHero = parsedHeroes?.home;
 
   return (
-    <BoxedLayout>
+    <BoxedLayout hasHero={true}>
       <Navbar />
       <main>
         <HeroSection {...homeHero} />

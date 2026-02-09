@@ -168,7 +168,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Route::post('/subscribe', [App\Http\Controllers\Api\SubscriptionController::class, 'subscribe']); // Buy plan
         // Route::get('/subscription', [App\Http\Controllers\Api\SubscriptionController::class, 'current']); // Get Status
         Route::get('/candidates/{user}', [JobApplicationController::class, 'candidateProfile']); // View candidate profile
-        Route::get('/candidates/{user}', [JobApplicationController::class, 'candidateProfile']); // View candidate profile
+        Route::post('/candidates/{user}/invite', [JobController::class, 'inviteCandidate']); // Invite candidate to apply
 
         // Saved Jobs
         // Saved Jobs (Index moved to public block to avoid collision)
@@ -179,6 +179,14 @@ Route::middleware('auth:sanctum')->group(function () {
          Route::post('/{job}/report', [JobController::class, 'report']);
          Route::post('/{job}/suspend', [JobController::class, 'suspend']); // Admin check inside controller or middleware
          Route::put('/{job}/internal-notes', [JobController::class, 'updateInternalNotes']);
+    });
+
+    // Invitations
+    Route::prefix('invitations')->group(function () {
+        Route::get('/', [JobInvitationController::class, 'index']);
+        Route::get('/{invitation}', [JobInvitationController::class, 'show']);
+        Route::post('/{invitation}/accept', [JobInvitationController::class, 'accept']);
+        Route::post('/{invitation}/reject', [JobInvitationController::class, 'reject']);
     });
 
     // Applications

@@ -14,8 +14,15 @@ import {
 
     Edit,
     Printer,
-    Download
+    Download,
+    Sparkles,
+    CheckCircle2,
+    XCircle,
+    Info,
+    TrendingUp
 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Progress } from "@/components/ui/progress";
 import ModernTemplate from "@/components/resume-templates/ModernTemplate";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
@@ -26,7 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdmin } from "@/hooks/useAdmin";
 import { useConfirm } from "@/hooks/useConfirm";
-import { formatDate } from "@/lib/utils";
+import { formatDate, cn } from "@/lib/utils";
 import axios from "axios";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,8 +59,12 @@ const AdminUserDetails = () => {
     const { isAdmin } = useAuth();
     const { id } = useParams();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const jobId = searchParams.get("job_id");
+
     const [user, setUser] = useState<any>(null);
     const [summary, setSummary] = useState<any>(null);
+    const [matchBreakdown, setMatchBreakdown] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const { toggleUserStatus, approveUpgrade, rejectUpgrade, updateUser } = useAdmin();
     const { confirm } = useConfirm();
@@ -74,9 +85,10 @@ const AdminUserDetails = () => {
     useEffect(() => {
         const fetchUser = async () => {
             try {
-                const { data } = await axios.get(`/admin/users/${id}`);
+                const { data } = await axios.get(`/admin/users/${id}${jobId ? `?job_id=${jobId}` : ""}`);
                 setUser(data.user);
                 setSummary(data.summary);
+                setMatchBreakdown(data.match_breakdown);
             } catch (error) {
                 toast.error("Failed to fetch user details");
                 navigate("/dashboard/admin/users");
@@ -324,6 +336,96 @@ const AdminUserDetails = () => {
                         )}
                     </div>
                 </div>
+
+                {/* Match Insights - New Section */}
+                {matchBreakdown && (
+                    <section className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+                        <h3 className="text-xl font-black flex items-center gap-3 tracking-tight">
+                            <div className="bg-amber-500/10 p-2.5 rounded-2xl text-amber-600">
+                                <Sparkles size={24} className="animate-pulse" />
+                            </div>
+                            Match Intelligence
+                        </h3>
+
+                        <Card className="border-amber-100 bg-amber-50/10 overflow-hidden">
+                            <CardContent className="p-0">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x border-b">
+                                    {/* Skill Match - Velocity */}
+                                    <div className="p-6 space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Skill Velocity</span>
+                                            <TrendingUp size={14} className="text-emerald-500" />
+                                        </div>
+                                        <div className="flex items-baseline gap-2">
+                                            <span className="text-3xl font-black">{matchBreakdown.skills.percent}%</span>
+                                            <span className="text-xs font-bold text-muted-foreground">match</span>
+                                        </div>
+                                        <Progress value={matchBreakdown.skills.percent} className="h-1.5 bg-muted" />
+                                        {matchBreakdown.skills.missing?.length > 0 && (
+                                            <p className="text-[10px] text-muted-foreground font-medium italic">
+                                                Missing: {matchBreakdown.skills.missing.slice(0, 3).join(', ')}...
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    {/* Experience Fit */}
+                                    <div className="p-6 space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Experience Fit</span>
+                                            {matchBreakdown.experience.passed ? <CheckCircle2 size={14} className="text-emerald-500" /> : <XCircle size={14} className="text-rose-500" />}
+                                        </div>
+                                        <p className="text-sm font-bold leading-tight">
+                                            {matchBreakdown.experience.passed
+                                                ? "Exceeds role tenure requirements."
+                                                : matchBreakdown.experience.message || "Tenure mismatch identified."}
+                                        </p>
+                                        <Badge variant="outline" className={cn(
+                                            "text-[9px] font-black tracking-widest uppercase",
+                                            matchBreakdown.experience.passed ? "text-emerald-600 border-emerald-100 bg-emerald-50/50" : "text-rose-600 border-rose-100 bg-rose-50/50"
+                                        )}>
+                                            {matchBreakdown.experience.passed ? "Verified" : "Gap detected"}
+                                        </Badge>
+                                    </div>
+
+                                    {/* Location & Type */}
+                                    <div className="p-6 space-y-3 lg:col-span-1 sm:col-span-2">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Logistics Alignment</span>
+                                            <MapPin size={14} className="text-blue-500" />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <div className="flex items-center gap-2 text-xs font-bold">
+                                                {matchBreakdown.location.passed ? <CheckCircle2 size={12} className="text-emerald-500" /> : <Info size={12} className="text-amber-500" />}
+                                                <span>{matchBreakdown.location.passed ? "Local / Remote match" : "Relocation required"}</span>
+                                            </div>
+                                            <div className="flex items-center gap-2 text-xs font-bold">
+                                                {matchBreakdown.job_type.passed ? <CheckCircle2 size={12} className="text-emerald-500" /> : <Info size={12} className="text-amber-500" />}
+                                                <span>{matchBreakdown.job_type.passed ? "Availability match" : "Preference mismatch"}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Compatibility Summary */}
+                                <div className="p-4 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+                                    <div className="flex items-center gap-4">
+                                        <div className="bg-background p-2 rounded-xl border font-black text-xl shadow-sm">
+                                            {Math.round((matchBreakdown.education.score + matchBreakdown.experience.score + matchBreakdown.skills.score + matchBreakdown.job_type.score + matchBreakdown.location.score))}
+                                            <span className="text-[10px] text-muted-foreground ml-1">pts</span>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-black">Overall Compatibility</p>
+                                            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Aggregate Score Matrix</p>
+                                        </div>
+                                    </div>
+                                    <div className="text-[10px] font-bold text-muted-foreground max-w-sm text-right hidden lg:block">
+                                        Weights: Edu (40%), Skills (30%), Exp (20%), Logistics (10%).
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </section>
+                )}
 
                 <Tabs defaultValue="overview" className="space-y-6">
                     <TabsList>

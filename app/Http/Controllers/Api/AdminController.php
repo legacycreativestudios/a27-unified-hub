@@ -290,7 +290,24 @@ class AdminController extends Controller
         if (!$requestUser || !($requestUser->isAdmin() || $requestUser->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
+
+        $jobId = $request->query('job_id');
         $user->load(['profile', 'resumes']);
+
+        // Match Breakdown Logic
+        $matchBreakdown = null;
+        if ($jobId) {
+            $job = \App\Models\JobListing::find($jobId);
+            if ($job) {
+                // For admin, use primary or first resume
+                $resume = $user->resumes->where('is_primary', true)->first() ?? $user->resumes->first();
+                if ($resume) {
+                    $vettingService = app(\App\Services\VettingService::class);
+                    $analysis = $vettingService->analyzeApplication($job, $resume);
+                    $matchBreakdown = $analysis['breakdown'] ?? null;
+                }
+            }
+        }
 
         // Get user activity summary
         $summary = [
@@ -304,6 +321,7 @@ class AdminController extends Controller
         return response()->json([
             'user' => $user,
             'summary' => $summary,
+            'match_breakdown' => $matchBreakdown
         ]);
     }
 

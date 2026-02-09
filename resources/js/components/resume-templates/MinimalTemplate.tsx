@@ -75,8 +75,8 @@ const MinimalTemplate = ({ data }: { data: ResumeData }) => {
                                     <div className="flex justify-between items-baseline mb-1">
                                         <h3 className="font-bold text-xl">{exp.company}</h3>
                                         <span className="text-sm text-gray-500 font-medium">
-                                            {exp.start_date && format(new Date(exp.start_date), 'MMM yyyy')} -
-                                            {exp.current ? ' Present' : exp.end_date ? format(new Date(exp.end_date), 'MMM yyyy') : ''}
+                                            {exp.start_date && format(new Date(exp.start_date), 'MMM yyyy')}
+                                            {exp.current ? ' - Present' : exp.end_date ? ` - ${format(new Date(exp.end_date), 'MMM yyyy')}` : ''}
                                         </span>
                                     </div>
                                     <div className="text-gray-700 font-medium italic mb-2">{exp.position}</div>
@@ -99,8 +99,8 @@ const MinimalTemplate = ({ data }: { data: ResumeData }) => {
                                         <div className="text-gray-600">{edu.degree}{edu.field_of_study ? ` in ${edu.field_of_study}` : ''}</div>
                                     </div>
                                     <div className="text-sm text-gray-500">
-                                        {edu.start_date && format(new Date(edu.start_date), 'yyyy')} -
-                                        {edu.current ? ' Present' : edu.end_date ? format(new Date(edu.end_date), 'yyyy') : ''}
+                                        {edu.start_date && format(new Date(edu.start_date), 'yyyy')}
+                                        {edu.current ? ' - Present' : edu.end_date ? ` - ${format(new Date(edu.end_date), 'yyyy')}` : ''}
                                     </div>
                                 </div>
                             ))}

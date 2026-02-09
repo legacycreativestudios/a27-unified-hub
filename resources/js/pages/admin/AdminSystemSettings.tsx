@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import axios from "axios";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
+import { useSettings } from "@/hooks/useSettings";
+
 interface Setting {
     key: string;
     value: string;
@@ -20,6 +22,7 @@ interface Setting {
 }
 
 const AdminSystemSettings = () => {
+    const { invalidateSettings } = useSettings();
     const [settings, setSettings] = useState<Setting[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -82,6 +85,7 @@ const AdminSystemSettings = () => {
                 }),
                 cacheSetting ? axios.put("/admin/cache/settings", { frequency: cacheSetting.value }) : Promise.resolve()
             ]);
+            invalidateSettings();
             toast.success("System configurations updated");
         } catch (error) {
             toast.error("Failed to save changes");

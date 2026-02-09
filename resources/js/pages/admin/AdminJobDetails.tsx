@@ -623,7 +623,7 @@ const AdminJobDetails = () => {
                                                         </TableCell>
                                                         <TableCell className="pr-8 text-right">
                                                             <Button size="sm" className="rounded-full px-7 font-bold text-[10px] uppercase tracking-widest bg-primary hover:bg-primary/90 h-10 border border-primary/20" asChild>
-                                                                <Link to={`/dashboard/admin/users/${m.user?.id}`}>
+                                                                <Link to={`/dashboard/admin/users/${m.user?.id}?job_id=${id}`}>
                                                                     Audit
                                                                 </Link>
                                                             </Button>

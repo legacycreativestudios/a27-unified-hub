@@ -33,6 +33,14 @@ class JobApplicationController extends Controller
 
             $application->load(['job.employer', 'applicant', 'interview.feedback', 'resume']);
 
+        // Match Breakdown Logic
+        $matchBreakdown = null;
+        if ($application->job && $application->resume) {
+            $vettingService = app(\App\Services\VettingService::class);
+            $analysis = $vettingService->analyzeApplication($application->job, $application->resume);
+            $matchBreakdown = $analysis['breakdown'] ?? null;
+        }
+
             $user = $request->user();
 
             // PRIVACY: Redact Candidate Contact Info for Employers until Unlocked (Shortlisted/Interviewed)
@@ -56,7 +64,7 @@ class JobApplicationController extends Controller
                 $application->setAttribute('is_redacted', true); // Force attribute set
             }
 
-            return response()->json(['application' => $application, 'is_redacted' => $privacyRestricted]);
+            return response()->json(['application' => $application, 'is_redacted' => $privacyRestricted, 'match_breakdown' => $matchBreakdown]);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Application Load Error: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
@@ -385,17 +393,46 @@ class JobApplicationController extends Controller
     public function candidateProfile(Request $request, \App\Models\User $user)
     {
         $employer = $request->user();
+        $jobId = $request->query('job_id');
+        $job = $jobId ? \App\Models\JobListing::find($jobId) : null;
 
         // Check if candidate has applied to any of this employer's jobs
         $applied = JobApplication::where('applicant_id', $user->id)
             ->whereHas('job', fn($q) => $q->where('employer_id', $employer->id))
             ->exists();
 
-        if (!$applied && !$employer->isAdmin() && !$employer->isStaff()) {
+        $isJobOwner = $job && $job->employer_id === $employer->id;
+        $isDiscoveryMode = $isJobOwner && !$applied;
+
+        if (!$applied && !$isJobOwner && !$employer->isAdmin() && !$employer->isStaff()) {
             return response()->json(['message' => 'Unauthorized. You can only view profiles of candidates who have applied to your jobs.'], 403);
         }
 
         $user->load(['profile', 'resumes' => fn($q) => $q->where('is_primary', true)]);
+
+        // Redaction for Discovery Mode (Beta)
+        if ($isDiscoveryMode && !$employer->isAdmin() && !$employer->isStaff()) {
+            $user->email = '[Hidden until Application]';
+            if ($user->profile) {
+                $user->profile->phone = '[Hidden until Application]';
+            }
+            $user->setAttribute('is_redacted', true);
+            $user->setAttribute('is_beta_discovery', true);
+        }
+
+        // Match Breakdown Logic
+        $matchBreakdown = null;
+        if ($jobId) {
+            $job = \App\Models\JobListing::find($jobId);
+            if ($job) {
+                $primaryResume = $user->resumes->first();
+                if ($primaryResume) {
+                    $vettingService = app(\App\Services\VettingService::class);
+                    $analysis = $vettingService->analyzeApplication($job, $primaryResume);
+                    $matchBreakdown = $analysis['breakdown'] ?? null;
+                }
+            }
+        }
 
         // Get application history with this specific employer
         $applications = JobApplication::with('job:id,title')
@@ -406,7 +443,8 @@ class JobApplicationController extends Controller
 
         return response()->json([
             'user' => $user,
-            'applications' => $applications
+            'applications' => $applications,
+            'match_breakdown' => $matchBreakdown
         ]);
     }
 

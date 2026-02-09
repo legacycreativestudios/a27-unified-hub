@@ -74,7 +74,7 @@ interface AuthContextType {
     register: (data: RegisterData) => Promise<{ success: boolean; error?: string; errors?: any }>;
     logout: () => Promise<void>;
     checkAuth: () => Promise<void>;
-    refreshUser: () => Promise<void>;
+    refreshUser: () => Promise<User | null>;
     forgotPassword: (email: string) => Promise<{ success: boolean; message?: string }>;
     resetPassword: (data: any) => Promise<{ success: boolean; message?: string }>;
     sendRegistrationOTP: (email: string) => Promise<{ success: boolean; message?: string; error?: string }>;
@@ -232,12 +232,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const refreshUser = async () => {
+    const refreshUser = async (): Promise<User | null> => {
         try {
             const { data } = await axios.get("/user");
             setUser(data.user);
+            return data.user;
         } catch (error) {
             console.error("Failed to refresh user", error);
+            return null;
         }
     };
 

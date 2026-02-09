@@ -77,7 +77,39 @@ class VettingService
         return [
             'score' => round($score),
             'flags' => $flags,
-            'skill_match_percent' => $skillResult['percent']
+            'skill_match_percent' => $skillResult['percent'],
+            'breakdown' => [
+                'education' => [
+                    'score' => $eduResult['passed'] ? $wEdu : 0,
+                    'max' => $wEdu,
+                    'passed' => $eduResult['passed'],
+                    'message' => $eduResult['message'] ?? ''
+                ],
+                'skills' => [
+                    'score' => round($skillPoints, 1),
+                    'max' => $wSkill,
+                    'percent' => $skillResult['percent'],
+                    'missing' => $skillResult['missing'] ?? []
+                ],
+                'experience' => [
+                    'score' => $expResult['passed'] ? $wExp : 0,
+                    'max' => $wExp,
+                    'passed' => $expResult['passed'],
+                    'message' => $expResult['message'] ?? ''
+                ],
+                'job_type' => [
+                    'score' => $typeResult['passed'] ? $wType : 0,
+                    'max' => $wType,
+                    'passed' => $typeResult['passed'],
+                    'message' => $typeResult['message'] ?? ''
+                ],
+                'location' => [
+                    'score' => $locResult['passed'] ? $wLoc : 0,
+                    'max' => $wLoc,
+                    'passed' => $locResult['passed'],
+                    'message' => $locResult['message'] ?? ''
+                ]
+            ]
         ];
     }
 

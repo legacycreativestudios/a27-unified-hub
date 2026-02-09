@@ -111,8 +111,8 @@ const ModernTemplate = ({ data }: { data: ResumeData }) => {
                                         <div className="flex justify-between items-baseline border-b border-gray-50 pb-1 mb-2">
                                             <h4 className="font-bold text-sm text-slate-900 uppercase tracking-wide">{exp.position}</h4>
                                             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                                                {exp.start_date && format(new Date(exp.start_date), 'MMM yyyy').toUpperCase()} -
-                                                {exp.current ? ' PRESENT' : exp.end_date ? format(new Date(exp.end_date), 'MMM yyyy').toUpperCase() : ''}
+                                                {exp.start_date && format(new Date(exp.start_date), 'MMM yyyy').toUpperCase()}
+                                                {exp.current ? ' - PRESENT' : exp.end_date ? ` - ${format(new Date(exp.end_date), 'MMM yyyy').toUpperCase()}` : ''}
                                             </span>
                                         </div>
 
@@ -139,8 +139,8 @@ const ModernTemplate = ({ data }: { data: ResumeData }) => {
                                         <div className="flex justify-between items-baseline">
                                             <h4 className="font-bold text-sm text-slate-800 uppercase">{edu.institution}</h4>
                                             <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
-                                                {edu.start_date && format(new Date(edu.start_date), 'MMM yyyy')} -
-                                                {edu.current ? ' Present' : edu.end_date ? format(new Date(edu.end_date), 'MMM yyyy') : ''}
+                                                {edu.start_date && format(new Date(edu.start_date), 'MMM yyyy')}
+                                                {edu.current ? ' - Present' : edu.end_date ? ` - ${format(new Date(edu.end_date), 'MMM yyyy')}` : ''}
                                             </div>
                                         </div>
                                         <p className="text-xs text-slate-600 mt-1 font-medium">

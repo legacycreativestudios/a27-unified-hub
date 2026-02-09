@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, ArrowLeft, Mail, Calendar, Briefcase, CheckCircle, XCircle, MapPin, Phone, Eye, AlertCircle, ShieldCheck, Coins } from "lucide-react";
+import { Loader2, ArrowLeft, Mail, Calendar, Briefcase, CheckCircle, XCircle, MapPin, Phone, Eye, AlertCircle, ShieldCheck, Coins, Sparkles, TrendingUp, Info } from "lucide-react";
 import { useJobs, JobApplication } from "@/hooks/useJobs";
 import { format } from "date-fns";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -15,11 +15,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { DatePicker } from "@/components/ui/date-picker";
+import { TimePicker } from "@/components/ui/time-picker";
 
 const EmployerApplicationDetails = () => {
     const { id } = useParams();
     const { getApplication, updateApplicationStatus, isLoading } = useJobs();
     const [application, setApplication] = useState<JobApplication | null>(null);
+    const [matchBreakdown, setMatchBreakdown] = useState<any>(null);
 
     const [isUpdating, setIsUpdating] = useState(false);
     const [notes, setNotes] = useState("");
@@ -39,7 +42,10 @@ const EmployerApplicationDetails = () => {
         const fetchApp = async () => {
             if (id) {
                 const data = await getApplication(Number(id));
-                setApplication(data);
+                if (data) {
+                    setApplication(data.application);
+                    setMatchBreakdown(data.match_breakdown);
+                }
             }
         };
         fetchApp();
@@ -221,32 +227,98 @@ const EmployerApplicationDetails = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {/* Left Column - Details */}
                     <div className="md:col-span-2 space-y-6">
-                        {/* Vetting Insights */}
-                        {application.vetting_notes && application.vetting_notes.length > 0 && (
-                            <Card className="border-l-4 border-l-blue-500 bg-blue-50/10">
-                                <CardHeader className="pb-2">
-                                    <div className="flex items-center gap-2">
-                                        <div className="h-8 w-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-blue-600 dark:text-blue-300">
-                                            <Briefcase className="h-4 w-4" />
-                                        </div>
-                                        <div>
-                                            <CardTitle className="text-base">AI Vetting Insights</CardTitle>
-                                            <CardDescription>Analysis based on job requirements</CardDescription>
-                                        </div>
+                        {/* Match Intelligence (New) */}
+                        {matchBreakdown && (
+                            <section className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+                                <h3 className="text-xl font-black flex items-center gap-3 tracking-tight">
+                                    <div className="bg-amber-500/10 p-2.5 rounded-2xl text-amber-600">
+                                        <Sparkles size={24} className="animate-pulse" />
                                     </div>
-                                </CardHeader>
-                                <CardContent>
-                                    <ul className="space-y-2">
-                                        {application.vetting_notes.map((note, idx) => (
-                                            <li key={idx} className="flex items-start gap-2 text-sm text-muted-foreground">
-                                                <span className="mt-1 h-1.5 w-1.5 rounded-full bg-blue-400 shrink-0" />
-                                                <span>{note}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </CardContent>
-                            </Card>
+                                    Match Intelligence
+                                </h3>
+                                <Card className="border-amber-100 bg-amber-50/10 overflow-hidden">
+                                    <CardContent className="p-0">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x border-b border-amber-100/50">
+                                            <div className="p-6 space-y-3">
+                                                <div className="flex items-center justify-between">
+                                                    <p className="text-[10px] font-bold uppercase text-amber-600/70 tracking-widest">Skill Velocity</p>
+                                                    <TrendingUp size={14} className="text-amber-500" />
+                                                </div>
+                                                <div className="flex items-baseline gap-1">
+                                                    <h4 className="text-2xl font-black text-amber-600">{matchBreakdown.skills?.percent || 0}%</h4>
+                                                </div>
+                                                <div className="h-1.5 w-full bg-amber-200/30 rounded-full overflow-hidden">
+                                                    <div className="h-full bg-amber-500 rounded-full" style={{ width: `${matchBreakdown.skills?.percent || 0}%` }} />
+                                                </div>
+                                            </div>
+
+                                            <div className="p-6 space-y-3">
+                                                <div className="flex items-center justify-between">
+                                                    <p className="text-[10px] font-bold uppercase text-amber-600/70 tracking-widest">Experience Fit</p>
+                                                    <Briefcase size={14} className="text-amber-500" />
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    {matchBreakdown.experience?.passed ? (
+                                                        <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/20 px-2 rounded-lg font-bold">MATCHED</Badge>
+                                                    ) : (
+                                                        <Badge variant="outline" className="text-amber-600 border-amber-500/30">GAP DETECTED</Badge>
+                                                    )}
+                                                </div>
+                                                <p className="text-[10px] text-amber-800/60 font-medium leading-tight">
+                                                    {matchBreakdown.experience?.message || "Experience matches role requirements."}
+                                                </p>
+                                            </div>
+
+                                            <div className="p-6 space-y-3">
+                                                <div className="flex items-center justify-between">
+                                                    <p className="text-[10px] font-bold uppercase text-amber-600/70 tracking-widest">Logistics Alignment</p>
+                                                    <MapPin size={14} className="text-amber-500" />
+                                                </div>
+                                                <div className="flex items-center gap-1.5">
+                                                    {matchBreakdown.location?.passed ? (
+                                                        <CheckCircle size={14} className="text-emerald-500" />
+                                                    ) : (
+                                                        <AlertCircle size={14} className="text-amber-500" />
+                                                    )}
+                                                    <span className="text-xs font-bold text-amber-900/80">
+                                                        {matchBreakdown.job_type?.passed && matchBreakdown.location?.passed ? "ALIGNED" : "PARTIAL"}
+                                                    </span>
+                                                </div>
+                                                <p className="text-[10px] text-amber-800/60 font-medium leading-tight">
+                                                    {matchBreakdown.location?.message || "Location and Job Type align with listing."}
+                                                </p>
+                                            </div>
+
+                                            <div className="p-6 space-y-3">
+                                                <div className="flex items-center justify-between">
+                                                    <p className="text-[10px] font-bold uppercase text-amber-600/70 tracking-widest">Overall Score</p>
+                                                    <ShieldCheck size={14} className="text-amber-500" />
+                                                </div>
+                                                <h4 className="text-2xl font-black text-amber-600">{Math.round((application.match_score || 0))}%</h4>
+                                                <p className="text-[10px] text-amber-800/60 font-medium leading-tight">Composite score from all vetting vectors.</p>
+                                            </div>
+                                        </div>
+
+                                        {matchBreakdown.skills?.missing?.length > 0 && (
+                                            <div className="p-6 bg-amber-500/[0.03]">
+                                                <p className="text-[10px] font-bold uppercase text-amber-700 tracking-widest mb-3 flex items-center gap-2">
+                                                    <Info size={12} /> Improvement Areas (Missing Skills)
+                                                </p>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {matchBreakdown.skills.missing.map((skill: string) => (
+                                                        <span key={skill} className="px-3 py-1 bg-white border border-amber-100 text-amber-700 text-[10px] font-bold rounded-full shadow-sm">
+                                                            {skill}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </section>
                         )}
+
+                        {/* Vetting Insights */}
 
                         {/* Placement & Contract Details (New Feature) */}
                         {(application.status === 'offered' || application.status === 'hired') && (
@@ -565,21 +637,17 @@ const EmployerApplicationDetails = () => {
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label>Date</Label>
-                                <Input
-                                    type="date"
-                                    className="dark:[color-scheme:dark]"
-                                    min={new Date().toISOString().split('T')[0]}
-                                    value={interviewData.date}
-                                    onChange={(e) => setInterviewData({ ...interviewData, date: e.target.value })}
+                                <DatePicker
+                                    date={interviewData.date}
+                                    setDate={(date) => setInterviewData({ ...interviewData, date })}
+                                    minDate={new Date()}
                                 />
                             </div>
                             <div className="space-y-2">
                                 <Label>Time</Label>
-                                <Input
-                                    type="time"
-                                    className="dark:[color-scheme:dark]"
-                                    value={interviewData.time}
-                                    onChange={(e) => setInterviewData({ ...interviewData, time: e.target.value })}
+                                <TimePicker
+                                    time={interviewData.time}
+                                    setTime={(time) => setInterviewData({ ...interviewData, time })}
                                 />
                             </div>
                         </div>

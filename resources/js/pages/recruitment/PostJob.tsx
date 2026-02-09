@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import axios from "axios";
 import { format } from "date-fns";
-import { Loader2, ArrowLeft, Image as ImageIcon, AlertCircle, Plus, Trash2 } from "lucide-react";
+import { Loader2, ArrowLeft, Image as ImageIcon, AlertCircle, Plus, Trash2, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 // Contexts
@@ -118,6 +118,7 @@ const PostJob = () => {
     const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
     const [quickAddType, setQuickAddType] = useState<'categories' | 'benefits' | 'skills' | null>(null);
     const [loadedJob, setLoadedJob] = useState<any>(null);
+    const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
 
     const { isDirty, setIsDirty } = useUnsavedChangesContext();
 
@@ -324,14 +325,20 @@ const PostJob = () => {
             const url = isEditMode && id ? `/jobs/${id}` : '/jobs';
             await axios.post(url, formData, config);
 
+            // Clear dirty state before showing dialog or redirecting
+            setIsDirty(false);
+
+            // If employer submits A NEW job as ACTIVE, show pending review dialog
+            if (!isAdmin && !isEditMode && status === 'active') {
+                setIsSuccessDialogOpen(true);
+                return;
+            }
+
             const successMessage = isEditMode
                 ? "Job updated successfully!"
                 : (status === 'draft' ? "Job saved as draft!" : "Job posted successfully!");
 
             toast.success(successMessage);
-
-            // Clear dirty state before redirecting to allow safe navigation
-            setIsDirty(false);
 
             // Navigate back to appropriate page
             const redirectPath = isAdmin
@@ -1042,6 +1049,32 @@ const PostJob = () => {
                     </form>
                 </Form>
             </div>
+
+            {/* Success Dialog for Employers */}
+            <Dialog open={isSuccessDialogOpen} onOpenChange={setIsSuccessDialogOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader className="flex flex-col items-center justify-center text-center space-y-4">
+                        <div className="h-16 w-16 bg-green-100 rounded-full flex items-center justify-center">
+                            <CheckCircle2 className="h-10 w-10 text-green-600" />
+                        </div>
+                        <div className="space-y-2">
+                            <DialogTitle className="text-2xl font-bold">Submission Received!</DialogTitle>
+                            <DialogDescription className="text-base">
+                                Your job post has been successfully submitted and is now <span className="font-semibold text-foreground">pending review</span>.
+                                Our team will moderate it shortly, and you will be notified via email once it's live on the platform.
+                            </DialogDescription>
+                        </div>
+                    </DialogHeader>
+                    <DialogFooter className="sm:justify-center mt-4">
+                        <Button
+                            className="w-full sm:w-auto px-12 h-11 rounded-xl shadow-lg shadow-primary/20"
+                            onClick={() => navigate("/dashboard/recruitment/employer/manage")}
+                        >
+                            Go to Management
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             {/* Quick Add Dialog (Admin only) */}
             {isAdmin && (

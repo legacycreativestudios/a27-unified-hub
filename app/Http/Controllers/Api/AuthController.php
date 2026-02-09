@@ -431,16 +431,16 @@ class AuthController extends Controller
             // Individual onboarding steps
             $steps = [
                 'basic_info' => [
-                    'label' => 'Basic Information',
-                    'description' => 'Phone and Location',
-                    'completed' => !empty($profile?->phone) && !empty($profile?->city),
+                    'label' => 'Personal Details',
+                    'description' => 'Phone, City, and State',
+                    'completed' => !empty($profile?->phone) && !empty($profile?->city) && !empty($profile?->state),
                     'required' => true,
                 ],
                 'profile_bio' => [
-                    'label' => 'About You',
-                    'description' => 'Bio',
-                    'completed' => !empty($profile?->bio),
-                    'required' => false,
+                    'label' => 'Professional Summary',
+                    'description' => 'A brief overview of your background',
+                    'completed' => !empty($profile?->bio) && strlen($profile->bio) >= 20,
+                    'required' => true,
                 ],
                 'cv_upload' => [
                     'label' => 'Resume / CV',

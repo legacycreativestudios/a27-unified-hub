@@ -840,4 +840,56 @@ class JobController extends Controller
 
         return response()->json(['message' => 'Internal notes updated successfully']);
     }
+
+    /**
+     * Invite a candidate to apply for a job
+     */
+    public function inviteCandidate(Request $request, \App\Models\User $user): JsonResponse
+    {
+        $employer = $request->user();
+        $jobId = $request->input('job_id');
+        
+        $job = JobListing::findOrFail($jobId);
+        
+        // Verify ownership
+        $this->authorize('update', $job);
+        
+        // Check if already invited
+        $existing = \App\Models\JobInvitation::where('job_id', $jobId)
+            ->where('candidate_id', $user->id)
+            ->where('status', 'pending')
+            ->first();
+            
+        if ($existing) {
+            return response()->json(['message' => 'Candidate has already been invited to this job'], 400);
+        }
+
+        // Persist Invitation
+        \App\Models\JobInvitation::create([
+            'job_id' => $job->id,
+            'employer_id' => $employer->id,
+            'candidate_id' => $user->id,
+            'status' => 'pending'
+        ]);
+        
+        // Send Notification
+        $user->notifyNow(new \App\Notifications\SystemNotification(
+            'Job Invitation',
+            "{$employer->company_name} invited you to apply for '{$job->title}'",
+            'success',
+            "/dashboard/recruitment/invitations",
+            'briefcase',
+            'jobs'
+        ));
+        
+        // Log Activity
+        $this->logActivity('candidate_invited', $job, [
+            'candidate_id' => $user->id,
+            'candidate_name' => $user->name
+        ]);
+
+        return response()->json([
+            'message' => 'Invitation sent successfully'
+        ]);
+    }
 }

@@ -37,7 +37,8 @@ class SettingController extends Controller
             }
         } else {
             // Fetch ALL settings from both tables
-            $settings = Setting::all()->merge(RecruitmentSetting::all());
+            // Use concat instead of merge to avoid overwriting settings with overlapping IDs
+            $settings = Setting::all()->concat(RecruitmentSetting::all());
         }
 
         return response()->json([

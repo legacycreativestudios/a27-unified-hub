@@ -168,6 +168,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             { name: "Manage Jobs", href: "/dashboard/recruitment/employer/manage" },
             { name: "Post New Job", href: "/dashboard/recruitment/jobs/new" },
             { name: "Job Applications", href: "/dashboard/recruitment/employer/applications" },
+            { name: "Invitations", href: "/dashboard/recruitment/employer/invitations" },
             { name: "Interviews", href: "/dashboard/recruitment/employer/interviews" },
             { name: "Commissions", href: "/dashboard/recruitment/employer/commissions" },
             { name: "Company Profile", href: "/dashboard/profile" },
@@ -203,9 +204,10 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         subItems: [
           { name: "Overview", href: "/dashboard/recruitment" },
           { name: "My Applications", href: "/dashboard/recruitment/applications" },
+          { name: "Invitations", href: "/dashboard/recruitment/invitations" },
           { name: "Saved Jobs", href: "/dashboard/recruitment/saved" },
           { name: "Interviews", href: "/dashboard/recruitment/interviews" },
-          { name: "CV Builder", href: "/dashboard/recruitment/cv" },
+          { name: "CV Builder", href: "/dashboard/profile?tab=resume" },
         ]
       },
 

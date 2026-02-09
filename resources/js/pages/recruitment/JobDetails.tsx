@@ -397,9 +397,9 @@ const JobDetails = () => {
     }
 
     return (
-        <BoxedLayout>
+        <BoxedLayout alignPadding>
             <Navbar />
-            <div className="container mx-auto py-12 px-4">
+            <div className="py-12">
                 {/* Back Button */}
                 <Button variant="ghost" className="mb-4 pl-0" onClick={() => navigate("/jobs")}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
@@ -434,14 +434,14 @@ const JobDetails = () => {
                             </div>
 
                             <div className="flex flex-wrap gap-6 text-sm text-muted-foreground pt-4">
-                                <span className="flex items-center gap-1.5">
-                                    <MapPin size={18} /> {job.location || [job.city, job.state].filter(Boolean).join(', ') || 'Remote'}
+                                <span className="flex items-center gap-1.5 text-muted-foreground dark:text-muted-foreground/80">
+                                    <MapPin size={18} className="text-muted-foreground dark:text-primary/70" /> {job.location || [job.city, job.state].filter(Boolean).join(', ') || 'Remote'}
                                 </span>
-                                <span className="flex items-center gap-1.5">
-                                    <Clock size={18} /> Posted {job.created_at ? format(new Date(job.created_at), 'MMM d, yyyy') : 'N/A'}
+                                <span className="flex items-center gap-1.5 text-muted-foreground dark:text-muted-foreground/80">
+                                    <Clock size={18} className="text-muted-foreground dark:text-primary/70" /> Posted {job.created_at ? format(new Date(job.created_at), 'MMM d, yyyy') : 'N/A'}
                                 </span>
                                 <span className="flex items-center gap-1.5 text-foreground font-semibold">
-                                    <Banknote size={18} className="text-primary" />
+                                    <Banknote size={18} className="text-primary dark:text-primary-foreground/90" />
                                     {formatSalary(job.salary_min, job.salary_max)}
                                 </span>
                             </div>
@@ -562,7 +562,7 @@ const JobDetails = () => {
                                                             <Label>Resume/CV</Label>
                                                             <div className="p-3 border rounded-md bg-muted/50 text-sm flex items-center justify-between">
                                                                 <span>Using your default digital CV</span>
-                                                                <Link to={`/dashboard/recruitment/cv?redirect=${encodeURIComponent(window.location.pathname + '?action=apply')}`} className="text-primary text-xs hover:underline">
+                                                                <Link to={`/dashboard/profile?tab=resume&redirect=${encodeURIComponent(window.location.pathname + '?action=apply')}`} className="text-primary text-xs hover:underline">
                                                                     Edit CV
                                                                 </Link>
                                                             </div>

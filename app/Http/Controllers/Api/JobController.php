@@ -85,6 +85,18 @@ class JobController extends Controller
         $jobs->getCollection()->transform(function ($job) use ($user) {
             $isOwnerOrAdmin = $user && ($user->id === $job->employer_id || $user->isAdmin());
             
+            // Attach application status for authenticated users
+            if ($user) {
+                 $application = \App\Models\JobApplication::where('applicant_id', $user->id)
+                    ->where('job_id', $job->id)
+                    ->select('id', 'status')
+                    ->first();
+                 
+                 if ($application) {
+                     $job->setRelation('current_application', $application);
+                 }
+            }
+
             if (!$isOwnerOrAdmin && $job->employer) {
                 // Check if we should reveal for detailed view? No, this is list view.
                 // Consistent privacy:
@@ -150,7 +162,10 @@ class JobController extends Controller
         ]);
 
         if ($user = $request->user()) {
-            $job->current_application = $job->applications()->where('applicant_id', $user->id)->first();
+            $application = $job->applications()->where('applicant_id', $user->id)->first();
+            if ($application) {
+                $job->setRelation('current_application', $application);
+            }
         }
 
         // Suspended Check - Only Admin/Owner sees raw data, others see limited "Notice"
@@ -216,6 +231,7 @@ class JobController extends Controller
         $poolSize = \App\Models\RecruitmentSetting::getValue('discovery_pool_size_employer', 50);
         $enableTitleDiscovery = \App\Models\RecruitmentSetting::getValue('discovery_enable_title_keywords', true);
         $enableCVDiscovery = \App\Models\RecruitmentSetting::getValue('discovery_enable_cv_search', true);
+        $minScore = \App\Models\RecruitmentSetting::getValue('discovery_min_score', 50);
 
         // 1. Extract Keywords from Job (Mirroring recommended() logic)
         $criteria = $job->screening_criteria ?? [];
@@ -296,7 +312,10 @@ class JobController extends Controller
                 'skill_match_percent' => $analysis['skill_match_percent'] ?? 0,
                 'flags' => $analysis['flags'] ?? [],
             ];
-        })->sortByDesc('score')->values();
+        })
+        ->filter(fn($match) => $match['score'] >= $minScore)
+        ->sortByDesc('score')
+        ->values();
 
         return response()->json($matches);
     }
@@ -357,27 +376,31 @@ class JobController extends Controller
         $validated = $request->validated();
 
         return DB::transaction(function () use ($request, $user, $validated, $isActive) {
-            // Create job listing
-            $job = JobListing::create([
+            // Prepare job data
+            $jobData = [
                 'employer_id' => $user->id,
                 'title' => $validated['title'],
-                'excerpt' => $validated['excerpt'] ?? null,
-                'description' => $validated['description'] ?? null,
-                'requirements' => $validated['requirements'] ?? null,
-                'salary_min' => $validated['salary_min'] ?? null,
-                'salary_max' => $validated['salary_max'] ?? null,
-                'location' => $validated['location'] ?? null,
-                'city' => $validated['city'] ?? null,
-                'state' => $validated['state'] ?? null,
-                'job_type' => $validated['job_type'] ?? null,
-                'experience_level' => $validated['experience_level'] ?? null,
-                'is_featured' => $user->isAdmin() && $request->input('is_featured'), // Only admins can feature for now
+                'is_featured' => (bool) ($user->isAdmin() && $request->input('is_featured')),
                 'status' => ($isActive && $user->isAdmin()) ? 'active' : ($isActive ? 'pending' : 'draft'),
                 'published_at' => $isActive ? now() : null,
                 'expires_at' => $isActive ? ($validated['expires_at'] ?? now()->addDays(30)) : null,
-                'screening_criteria' => $validated['screening_criteria'] ?? null,
-                'screening_questions' => $validated['screening_questions'] ?? null,
-            ]);
+            ];
+
+            // Map optional fields from validated data
+            $optionalFields = [
+                'excerpt', 'description', 'requirements', 'salary_min', 'salary_max',
+                'location', 'city', 'state', 'job_type', 'experience_level',
+                'screening_criteria', 'screening_questions'
+            ];
+
+            foreach ($optionalFields as $field) {
+                if (isset($validated[$field])) {
+                    $jobData[$field] = $validated[$field];
+                }
+            }
+
+            // Create job listing
+            $job = JobListing::create($jobData);
 
             // Handle Image
             if ($request->hasFile('featured_image')) {
@@ -851,7 +874,13 @@ class JobController extends Controller
         
         $job = JobListing::findOrFail($jobId);
         
-        // Verify ownership
+        // Verify Individual Ownership (Strict)
+        // Even if Admin/Staff, you must be the personal poster of the job to invite candidates
+        if ($job->employer_id !== $employer->id) {
+            return response()->json(['message' => 'You can only invite candidates to jobs you personally posted.'], 403);
+        }
+        
+        // Verify ownership (Moderation/Existence)
         $this->authorize('update', $job);
         
         // Check if already invited

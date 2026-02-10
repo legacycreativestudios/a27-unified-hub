@@ -50,7 +50,7 @@ class BookingConfirmed extends Notification implements ShouldBroadcast, ShouldQu
             ->greeting('Hello ' . $notifiable->name . ',')
             ->line("Your booking for {$this->serviceName} has been confirmed for {$date}.")
             ->line("Address: {$this->booking->address}, {$this->booking->city}, {$this->booking->state}")
-            ->action('View Booking Details', url("/dashboard/{$this->module}/" . ($this->module === 'cleaning' ? 'my-bookings' : 'my-projects')))
+            ->action('View Booking Details', url("/dashboard/{$this->module}"))
             ->line('Thank you for choosing our services!');
     }
 
@@ -67,7 +67,7 @@ class BookingConfirmed extends Notification implements ShouldBroadcast, ShouldQu
             'title' => "{$moduleLabel} Confirmed",
             'message' => "Your {$this->serviceName} is set for {$date}.",
             'type' => 'success',
-            'link' => "/dashboard/{$this->module}/" . ($this->module === 'cleaning' ? 'my-bookings' : 'my-projects'),
+            'link' => "/dashboard/{$this->module}",
             'icon' => $this->module === 'cleaning' ? 'calendar' : 'palette',
             'module' => $this->module,
             'booking_id' => $this->booking->id,

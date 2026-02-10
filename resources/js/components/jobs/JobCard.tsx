@@ -235,9 +235,22 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
                             <img src={`/storage/${job.employer.avatar.replace(/^\/?storage\//, '')}`} className="w-6 h-6 rounded-full object-cover border border-border" alt="" />
                         )}
 
-                        {/* View Details Button for List View */}
+                        {/* Application Status Badge - Grid View Footer */}
+                        {job.current_application && !isList && (
+                            <Badge variant={job.current_application.status === 'rejected' ? "destructive" : "secondary"} className="h-6 px-2 text-[10px] ml-auto">
+                                {job.current_application.status === 'rejected' ? 'Rejected' : 'Applied'}
+                            </Badge>
+                        )}
+
+                        {/* View Details / Status for List View */}
                         {isList && (
                             <div className="flex items-center gap-2">
+                                {job.current_application && (
+                                    <Badge variant={job.current_application.status === 'rejected' ? "destructive" : "secondary"} className="h-7 px-2 mr-2">
+                                        {job.current_application.status === 'rejected' ? 'Rejected' : 'Applied'}
+                                    </Badge>
+                                )}
+
                                 {hasImage && job.employer?.avatar && (
                                     <img src={`/storage/${job.employer.avatar.replace(/^\/?storage\//, '')}`} className="w-6 h-6 rounded-full object-cover border border-border mr-2 hidden md:block" alt="" />
                                 )}

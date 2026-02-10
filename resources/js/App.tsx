@@ -33,6 +33,7 @@ const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const Recruitment = lazy(() => import("./pages/services/Recruitment"));
 const Jobs = lazy(() => import("./pages/Jobs"));
 const RecruitmentSearchResults = lazy(() => import("./pages/recruitment/RecruitmentSearchResults"));
+const CandidateCommissions = lazy(() => import("./pages/recruitment/CandidateCommissions"));
 const JobDetails = lazy(() => import("./pages/recruitment/JobDetails"));
 const RealEstate = lazy(() => import("./pages/services/RealEstate"));
 const PublicProperties = lazy(() => import("./pages/services/real-estate/PublicProperties"));
@@ -129,6 +130,7 @@ import { UnsavedChangesProvider } from "@/contexts/UnsavedChangesContext";
 
 
 import OfflineListener from "@/components/OfflineListener";
+import CookieConsent from "@/components/CookieConsent";
 
 const queryClient = new QueryClient();
 
@@ -142,8 +144,9 @@ const App = () => (
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
-                <BrowserRouter>
+                <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                   <ScrollToTop />
+                  <CookieConsent />
                   <Suspense fallback={<LoadingSpinner />}>
                     <Routes>
                       {/* Public Pages */}
@@ -200,6 +203,7 @@ const App = () => (
                         <Route path="/dashboard/recruitment/interviews" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><MyInterviews /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/jobs/recommended" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><RecommendedFeed /></FeatureGate>} />
                         <Route path="/dashboard/recruitment/saved" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><SavedJobs /></FeatureGate>} />
+                        <Route path="/dashboard/recruitment/commissions" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment" useDashboardLayout={true}><CandidateCommissions /></FeatureGate>} />
 
                         {/* Announcements */}
                         <Route path="/dashboard/announcements" element={<AnnouncementMailbox />} />

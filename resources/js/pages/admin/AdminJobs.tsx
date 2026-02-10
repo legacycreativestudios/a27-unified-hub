@@ -44,6 +44,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { Job } from "@/hooks/useJobs";
 import { useConfirm } from "@/hooks/useConfirm";
+import DataTablePagination from "@/components/dashboard/DataTablePagination";
 
 const AdminJobs = () => {
     const navigate = useNavigate();
@@ -54,7 +55,9 @@ const AdminJobs = () => {
     const [typeFilter, setTypeFilter] = useState("all");
     const [ownedFilter, setOwnedFilter] = useState(false);
     const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(20);
     const [totalPages, setTotalPages] = useState(1);
+    const [paginationData, setPaginationData] = useState({ total: 0, from: 0, to: 0 });
     const { confirm } = useConfirm();
 
     const [isFiltersOpen, setIsFiltersOpen] = useState(false);
@@ -68,10 +71,16 @@ const AdminJobs = () => {
             if (typeFilter !== 'all') params.append('job_type', typeFilter);
             if (ownedFilter) params.append('owned_by_me', 'true');
             params.append('page', page.toString());
+            params.append('per_page', perPage.toString());
 
             const { data } = await axios.get(`/admin/jobs?${params.toString()}`);
             setJobs(data.data);
             setTotalPages(data.last_page);
+            setPaginationData({
+                total: data.total,
+                from: data.from,
+                to: data.to
+            });
         } catch (error) {
             console.error(error);
             toast.error("Failed to fetch jobs");
@@ -84,7 +93,7 @@ const AdminJobs = () => {
 
     useEffect(() => {
         fetchJobs();
-    }, [page, search, statusFilter, typeFilter, ownedFilter]);
+    }, [page, search, statusFilter, typeFilter, ownedFilter, perPage]);
 
     // Debounce search
     useEffect(() => {
@@ -606,30 +615,20 @@ const AdminJobs = () => {
                     )}
                 </div>
 
-                {/* Pagination */}
-                <div className="flex justify-between items-center">
-                    <div className="text-sm text-muted-foreground">
-                        Page {page} of {totalPages}
-                    </div>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page === 1}
-                            onClick={() => setPage(p => p - 1)}
-                        >
-                            Previous
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page === totalPages}
-                            onClick={() => setPage(p => p + 1)}
-                        >
-                            Next
-                        </Button>
-                    </div>
-                </div>
+                {/* Unified Pagination */}
+                <DataTablePagination
+                    total={paginationData.total}
+                    from={paginationData.from}
+                    to={paginationData.to}
+                    currentPage={page}
+                    lastPage={totalPages}
+                    perPage={perPage}
+                    onPageChange={setPage}
+                    onPerPageChange={(v) => {
+                        setPerPage(v);
+                        setPage(1);
+                    }}
+                />
             </div>
         </DashboardLayout >
     );

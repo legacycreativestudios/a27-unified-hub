@@ -3,23 +3,23 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="supported-color-schemes" content="light dark" />
     <title>{{ config('app.name') }}</title>
     <style>
+        /* Base Styles */
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             background-color: #f8fafc;
-            color: #333333;
+            color: #334155;
             margin: 0;
             padding: 0;
             width: 100% !important;
             line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
         }
         
         .wrapper {
             background-color: #f8fafc;
-            padding: 30px 15px;
+            padding: 20px 0;
             width: 100%;
         }
 
@@ -28,46 +28,123 @@
             margin: 0 auto;
             max-width: 600px;
             padding: 0;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.08);
+            border-radius: 8px;
             overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e2e8f0;
         }
 
-        .header {
-            text-align: center;
-            padding: 30px 20px;
-            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-        }
-
-        .header img.logo {
-            max-height: 50px;
-            width: auto;
-            margin-bottom: 10px;
-        }
-
-        .header h1 {
+        /* Top Navigation Bar */
+        .top-nav {
+            background-color: #1e293b;
+            padding: 16px 24px;
             color: #ffffff;
-            font-size: 24px;
-            margin: 0;
-            font-weight: 600;
+            border-bottom: 4px solid #D4AF37; /* Gold Accent */
+        }
+        
+        .top-nav table {
+            width: 100%;
+        }
+        
+        .top-nav .app-logo {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+        
+        .top-nav a {
+            color: #ffffff;
+            text-decoration: none;
         }
 
+        /* Hero Header Section */
+        .hero {
+            background: linear-gradient(135deg, #73003e 0%, #4a0028 100%); /* Project Plum Gradient */
+            padding: 48px 24px;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        .hero-icon-container {
+            background-color: rgba(255, 255, 255, 0.15);
+            width: 72px;
+            height: 72px;
+            border-radius: 20px;
+            margin: 0 auto 24px;
+            display: table;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .hero-icon-inner {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: center;
+            font-size: 32px;
+        }
+        
+        .hero-icon-inner img {
+            width: 36px;
+            height: 36px;
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            margin: 0 0 8px 0;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: #ffffff;
+        }
+
+        .hero .date {
+            font-size: 14px;
+            color: #e2e8f0;
+            font-weight: 500;
+        }
+
+        /* Main Body Content */
         .body {
-            padding: 30px 25px;
+            padding: 40px 32px;
+            background-color: #ffffff;
         }
 
         .body p {
-            margin: 0 0 16px 0;
-            color: #374151;
+            margin: 0 0 20px 0;
+            color: #475569;
+            font-size: 16px;
+            line-height: 1.7;
         }
 
-        .footer {
+        .body strong {
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        /* Action Button */
+        .button-container {
             text-align: center;
-            font-size: 12px;
+            margin: 32px 0;
+        }
+
+        .button {
+            display: inline-block;
+            background-color: #73003e;
+            color: #ffffff !important;
+            padding: 14px 32px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 16px;
+            box-shadow: 0 4px 6px -1px rgba(115, 0, 62, 0.2);
+        }
+
+        /* Footer Section */
+        .footer {
+            padding: 32px;
+            text-align: center;
+            font-size: 14px;
             color: #64748b;
-            padding: 25px;
-            border-top: 1px solid #e2e8f0;
             background-color: #f8fafc;
+            border-top: 1px solid #e2e8f0;
         }
 
         .footer p {
@@ -75,144 +152,84 @@
         }
 
         .footer a {
-            color: #64748b;
-            text-decoration: underline;
-        }
-
-        .footer a:hover {
-            color: #2563eb;
-        }
-
-        .social-links {
-            margin: 15px 0;
-        }
-
-        .social-links a {
-            display: inline-block;
-            margin: 0 8px;
-            color: #64748b;
-            text-decoration: none;
-            font-size: 13px;
-        }
-
-        .social-links a:hover {
-            color: #2563eb;
-        }
-
-        a {
-            color: #2563eb;
-            text-decoration: none;
-        }
-        
-        .button {
-            display: inline-block;
-            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-            color: #ffffff !important;
-            padding: 14px 28px;
-            border-radius: 8px;
+            color: #73003e;
             text-decoration: none;
             font-weight: 600;
-            font-size: 15px;
-            margin: 20px 0;
-            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
-            transition: all 0.2s ease;
         }
 
-        .button:hover {
-            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
-            box-shadow: 0 4px 8px rgba(37, 99, 235, 0.4);
+        .footer .bottom-links {
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid #e2e8f0;
         }
 
-        .divider {
-            height: 1px;
-            background-color: #e2e8f0;
-            margin: 20px 0;
-        }
-
-        .unsubscribe-text {
-            font-size: 11px;
-            color: #94a3b8;
-            margin-top: 15px;
-        }
-
+        /* Responsive */
         @media only screen and (max-width: 600px) {
+            .wrapper {
+                padding: 0 !important;
+            }
             .content {
-                margin: 0 10px;
+                width: 100% !important;
+                border-radius: 0 !important;
+                border: none !important;
             }
             .body {
-                padding: 20px 15px;
+                padding: 32px 20px !important;
             }
-            .header {
-                padding: 20px 15px;
-            }
-            .footer {
-                padding: 20px 15px;
-            }
-        }
-
-        @media (prefers-color-scheme: dark) {
-            body, .wrapper {
-                background-color: #0f172a !important;
-                color: #e2e8f0 !important;
-            }
-            .content {
-                background-color: #1e293b !important;
-                box-shadow: 0 4px 6px rgba(0,0,0,0.3) !important;
-            }
-            .body p {
-                color: #e2e8f0 !important;
-            }
-            .footer {
-                background-color: #0f172a !important;
-                border-top-color: #334155 !important;
-            }
-            .footer p, .footer a, .social-links a {
-                color: #94a3b8 !important;
-            }
-            .divider {
-                background-color: #334155 !important;
+            .hero h1 {
+                font-size: 26px !important;
             }
         }
     </style>
 </head>
 <body>
+    @php
+        $siteName = \App\Models\Setting::where('key', 'site_name')->value('value') ?? config('app.name');
+        $supportEmail = \App\Models\Setting::where('key', 'support_email')->value('value') ?? 'support@a27unifiedhub.com';
+    @endphp
     <div class="wrapper">
         <div class="content">
-            <div class="header">
-                @php
-                    $logoUrl = \App\Models\Setting::where('key', 'site_logo_light')->value('value');
-                    $siteName = \App\Models\Setting::where('key', 'site_name')->value('value') ?? config('app.name');
-                @endphp
-                @if($logoUrl)
-                    <img src="{{ $logoUrl }}" alt="{{ $siteName }}" class="logo">
-                @endif
-                <h1>{{ $siteName }}</h1>
+            <!-- Top Nav -->
+            <div class="top-nav">
+                <table>
+                    <tr>
+                        <td class="app-logo">
+                            {{ $siteName }}
+                        </td>
+                        <td style="text-align: right; font-size: 12px; color: #cbd5e1;">
+                            <a href="{{ url('/') }}" style="color: #cbd5e1;">Visit Site</a>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Hero Section -->
+            <div class="hero">
+                <div class="hero-icon-container">
+                    <div class="hero-icon-inner">
+                        @yield('hero-icon')
+                    </div>
+                </div>
+                <h1>@yield('hero-title')</h1>
+                <div class="date">{{ date('j M, Y') }}</div>
             </div>
             
+            <!-- Body Section -->
             <div class="body">
                 @yield('content')
             </div>
 
+            <!-- Footer Section -->
             <div class="footer">
-                @php
-                    $supportEmail = \App\Models\Setting::where('key', 'support_email')->value('value');
-                @endphp
-                
-                <div class="social-links">
-                    {{-- Add social links here when configured in settings --}}
-                    {{-- Example: <a href="#">Facebook</a> | <a href="#">LinkedIn</a> | <a href="#">Twitter</a> --}}
+                <p>Regards,</p>
+                <p><strong>The {{ $siteName }} Team</strong></p>
+
+                <div class="bottom-links">
+                    Questions? Reach out via <a href="mailto:{{ $supportEmail }}">Support</a> or visit our <a href="{{ url('/help') }}">Help Center</a>.
                 </div>
-
-                <p>&copy; {{ date('Y') }} {{ $siteName }}. All rights reserved.</p>
-                
-                @if($supportEmail)
-                    <p>Questions? Contact us at <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a></p>
-                @endif
-
-                <p class="unsubscribe-text">
-                    You're receiving this email because you have an account with us.
-                    {{-- <a href="#">Manage email preferences</a> | <a href="#">Unsubscribe</a> --}}
-                </p>
+                <div style="margin-top: 20px; font-size: 11px; color: #94a3b8;">
+                    &copy; {{ date('Y') }} {{ $siteName }}. All rights reserved.
+                </div>
             </div>
         </div>
     </div>

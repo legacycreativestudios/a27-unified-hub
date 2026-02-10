@@ -50,14 +50,23 @@ class InterviewScheduled extends Notification implements ShouldBroadcast, Should
             ? "An interview has been scheduled for the {$jobTitle} position."
             : "The interview details for the {$jobTitle} position have been updated.";
 
+        $locationLabel = $this->interview->type === 'video' ? 'Meeting Link' : 'Location';
+        $locationValue = $this->interview->type === 'video' 
+            ? ($this->interview->meeting_link ?? $this->interview->location) 
+            : $this->interview->location;
+
+        $url = $notifiable->isCompany() 
+            ? url("/dashboard/recruitment/employer/interviews")
+            : url("/dashboard/recruitment/interviews");
+
         return (new MailMessage)
             ->subject($title)
             ->greeting('Hello ' . $notifiable->name . ',')
             ->line($message)
             ->line("Date: {$date}")
             ->line("Type: " . ucfirst($this->interview->type))
-            ->line("Location/Link: {$this->interview->location}")
-            ->action('View Interview Details', url("/dashboard/recruitment/interviews"))
+            ->line("{$locationLabel}: {$locationValue}")
+            ->action('View Interview Details', $url)
             ->line('Please be punctual and prepared. Good luck!');
     }
 
@@ -74,12 +83,16 @@ class InterviewScheduled extends Notification implements ShouldBroadcast, Should
             ? "Interview for {$jobTitle} is set for {$date}."
             : "Interview for {$jobTitle} has been updated.";
 
+        $link = $notifiable->isCompany()
+            ? "/dashboard/recruitment/employer/interviews"
+            : "/dashboard/recruitment/interviews";
+
         return [
             'id' => $this->id,
             'title' => $title,
             'message' => $message,
             'type' => $this->type === 'scheduled' ? 'info' : 'warning',
-            'link' => "/dashboard/recruitment/interviews",
+            'link' => $link,
             'icon' => 'calendar',
             'module' => 'recruitment',
             'interview_id' => $this->interview->id,

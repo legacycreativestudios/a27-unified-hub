@@ -1,14 +1,14 @@
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Eye, EyeOff, ArrowRight } from "lucide-react";
+import { Eye, EyeOff, Mail, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import Logo from "@/components/layout/Logo";
-import BoxedLayout from "@/components/layout/BoxedLayout";
+import AuthLayout from "@/components/layout/AuthLayout";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { cn } from "@/lib/utils";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -54,127 +54,150 @@ const Login = () => {
   };
 
   return (
-    <BoxedLayout>
-      <div className="min-h-screen flex">
-        {/* Left Panel - Form */}
-        <div className="flex-1 flex items-center justify-center p-6 md:p-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="w-full max-w-md"
+    <AuthLayout
+      title="Welcome back"
+      subtitle={
+        <span>
+          Don't have an account?{" "}
+          <Link
+            to={`/register${searchParams.toString() ? `?${searchParams.toString()}` : ''}`}
+            className="dark:text-gold text-plum-light hover:text-gold font-semibold transition-colors"
           >
-            <div className="mb-10">
-              <Logo size="md" />
-            </div>
+            Sign up
+          </Link>
+        </span>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
+        {/* Email Input */}
+        <AuthInput
+          id="email"
+          label="Email"
+          type="email"
+          placeholder="you@example.com"
+          value={formData.email}
+          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+          required
+          icon={<Mail size={18} />}
+        />
 
-            <h1 className="font-heading text-3xl font-bold mb-2">Welcome back</h1>
-            <p className="text-muted-foreground mb-8">
-              Sign in to access your unified dashboard
-            </p>
+        {/* Password Input */}
+        <AuthInput
+          id="password"
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          placeholder="Enter your password"
+          value={formData.password}
+          onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+          required
+          icon={
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="hover:text-white transition-colors"
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          }
+          extra={
+            <Link
+              to="/forgot-password"
+              className="text-[10px] dark:text-white/30 text-plum-light hover:text-gold transition-colors mt-1 block w-fit font-medium"
+            >
+              Forgot password?
+            </Link>
+          }
+        />
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  required
-                  className="h-12 bg-secondary border-border focus:border-primary"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <Link
-                    to="/forgot-password"
-                    className="text-sm text-primary hover:underline"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    required
-                    className="h-12 bg-secondary border-border focus:border-primary pr-12"
+        <div className="flex items-center gap-4 pt-4">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => navigate("/")}
+            className="flex-1 h-12 rounded-xl dark:bg-white/5 bg-black/5 dark:text-white/60 text-black/60 border-none transition-all hover:bg-black/10 hover:text-black dark:hover:bg-white/10 dark:hover:text-white font-bold text-xs uppercase tracking-wider"
+          >
+            Back
+          </Button>
+          <Button
+            type="submit"
+            disabled={isLoading}
+            className="flex-[2] h-12 rounded-xl dark:bg-gold bg-plum hover:bg-gold text-white font-bold shadow-lg dark:shadow-gold/20 shadow-plum/10 border-none transition-all group relative overflow-hidden"
+          >
+            <AnimatePresence mode="wait">
+              {isLoading ? (
+                <motion.div
+                  key="loading"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="flex items-center gap-2"
+                >
+                  <motion.div
+                    animate={{ scale: [1, 1.2, 1] }}
+                    transition={{ repeat: Infinity, duration: 1.5 }}
+                    className="w-2 h-2 rounded-full dark:bg-white bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                  </button>
-                </div>
-              </div>
-
-              <Button
-                type="submit"
-                variant="premium"
-                size="lg"
-                className="w-full"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <span className="flex items-center gap-2">
-                    <span className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                    Signing in...
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    Sign In
-                    <ArrowRight size={18} />
-                  </span>
-                )}
-              </Button>
-            </form>
-
-
-
-            <p className="text-center mt-6 text-muted-foreground">
-              Don't have an account?{" "}
-              <Link to={`/register${searchParams.toString() ? `?${searchParams.toString()}` : ''}`} className="text-primary hover:underline font-medium">
-                Create one
-              </Link>
-            </p>
-          </motion.div>
+                  <span>Signing In...</span>
+                </motion.div>
+              ) : (
+                <motion.span
+                  key="normal"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="flex items-center gap-2"
+                >
+                  Sign In
+                  <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </Button>
         </div>
+      </form>
+    </AuthLayout>
+  );
+};
 
-        {/* Right Panel - Branding */}
-        <div className="hidden lg:flex flex-1 items-center justify-center bg-gradient-to-br from-secondary via-card to-background p-10 relative overflow-hidden">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjIwIiBjeT0iMjAiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wMykiLz48L2c+PC9zdmc+')] opacity-50" />
-          <div className="absolute top-1/4 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
-          <div className="absolute bottom-1/4 left-0 w-80 h-80 bg-gold/5 rounded-full blur-3xl" />
+interface AuthInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  icon?: React.ReactNode;
+  extra?: React.ReactNode;
+}
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
-            className="relative text-center max-w-lg"
-          >
-            <div className="w-24 h-24 mx-auto mb-8 rounded-2xl bg-gradient-to-br from-gold to-gold-dark flex items-center justify-center">
-              <span className="font-heading text-4xl font-bold text-primary-foreground">A</span>
-            </div>
-            <h2 className="font-heading text-3xl font-bold mb-4">
-              One Platform,<br />
-              <span className="gradient-text">Infinite Possibilities</span>
-            </h2>
-            <p className="text-muted-foreground">
-              Access recruitment, real estate, cleaning, and interior design
-              services — all from your personalized dashboard.
-            </p>
-          </motion.div>
+const AuthInput = ({ label, id, icon, extra, className, ...props }: AuthInputProps) => {
+  const [isFocused, setIsFocused] = useState(false);
+
+  return (
+    <div className="group/input">
+      <div className={cn(
+        "relative flex items-center gap-4 py-3 transition-all duration-300 border-b-2",
+        isFocused
+          ? "dark:border-gold border-plum-light"
+          : "dark:border-white/10 border-black/10 hover:dark:border-white/20 hover:border-black/20"
+      )}>
+        <Label
+          htmlFor={id}
+          className={cn(
+            "text-[10px] font-bold tracking-[0.15em] uppercase transition-all duration-300 w-24 shrink-0",
+            isFocused ? "dark:text-gold text-plum-light" : "dark:text-white/40 text-black/40"
+          )}
+        >
+          {label}
+        </Label>
+        <div className="relative flex-1 flex items-center gap-3">
+          <Input
+            id={id}
+            className="flex-1 h-9 p-0 border-none bg-transparent focus-visible:ring-0 text-sm font-bold dark:text-white text-black placeholder:dark:text-white/10 placeholder:text-black/20"
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            {...props}
+          />
+          {icon && <div className={cn("transition-colors duration-300 shrink-0", isFocused ? "dark:text-gold text-plum-light" : "dark:text-white/20 text-black/20")}>{icon}</div>}
         </div>
       </div>
-    </BoxedLayout>
+      {extra}
+    </div>
   );
 };
 

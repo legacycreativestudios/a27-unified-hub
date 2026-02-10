@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Loader2, Printer, LayoutTemplate, X, AlertCircle } from "lucide-react";
-import ModernTemplate from "@/components/resume-templates/ModernTemplate";
 import MinimalTemplate from "@/components/resume-templates/MinimalTemplate";
 import { useJobs, JobApplication } from "@/hooks/useJobs";
 import { useAuth } from "@/contexts/AuthContext";
@@ -18,13 +17,7 @@ const ApplicationCVPreview = () => {
     const [application, setApplication] = useState<JobApplication | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [template, setTemplate] = useState<'modern' | 'minimal'>('modern');
-
-    useEffect(() => {
-        if (isEmployer) {
-            setTemplate('minimal');
-        }
-    }, [isEmployer]);
+    const [template, setTemplate] = useState<'minimal'>('minimal');
 
     // Auto-scaling logic for mobile
     const [scale, setScale] = useState(1);
@@ -36,11 +29,12 @@ const ApplicationCVPreview = () => {
             setLoading(true);
             try {
                 const data = await getApplication(Number(id));
-                if (data) {
-                    if (!data.resume && !data.resume_snapshot) {
+                if (data && data.application) {
+                    const app = data.application;
+                    if (!app.resume && !app.resume_snapshot) {
                         setError("This candidate did not provide a digital resume (no builder data found).");
                     }
-                    setApplication(data);
+                    setApplication(app);
                 } else {
                     setError("Application not found or you don't have permission to view it.");
                 }
@@ -183,37 +177,6 @@ const ApplicationCVPreview = () => {
                 </div>
             )}
 
-            {!isEmployer && (
-                <div className="space-y-4">
-                    <h4 className="font-semibold flex items-center gap-2 text-slate-900">
-                        <LayoutTemplate className="h-4 w-4" />
-                        Select Template
-                    </h4>
-                    <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
-                        <div
-                            className={`cursor-pointer border-2 rounded-lg p-3 hover:border-gold transition-colors ${template === 'modern' ? 'border-gold bg-gold/5' : 'border-slate-200 bg-white'}`}
-                            onClick={() => setTemplate('modern')}
-                        >
-                            <div className="h-20 bg-slate-900 w-full mb-2 rounded flex border border-slate-100">
-                                <div className="w-1/3 h-full bg-slate-800 border-r border-slate-700"></div>
-                            </div>
-                            <span className={`font-medium text-sm ${template === 'modern' ? 'text-slate-900' : 'text-slate-600'}`}>Modern Dark</span>
-                        </div>
-                        <div
-                            className={`cursor-pointer border-2 rounded-lg p-3 hover:border-gold transition-colors ${template === 'minimal' ? 'border-gold bg-gold/5' : 'border-slate-200 bg-white'}`}
-                            onClick={() => setTemplate('minimal')}
-                        >
-                            <div className="h-20 bg-white border w-full mb-2 rounded flex flex-col p-1 gap-1 border-slate-100">
-                                <div className="w-full h-2 bg-slate-200 mb-1"></div>
-                                <div className="w-3/4 h-1 bg-slate-100"></div>
-                                <div className="w-full h-1 bg-slate-100"></div>
-                            </div>
-                            <span className={`font-medium text-sm ${template === 'minimal' ? 'text-slate-900' : 'text-slate-600'}`}>Clean Minimal</span>
-                        </div>
-                    </div>
-                </div>
-            )}
-
             <Button size="lg" className="w-full font-bold" onClick={handlePrint}>
                 <Printer className="mr-2 h-4 w-4" />
                 Print / Save PDF
@@ -245,11 +208,7 @@ const ApplicationCVPreview = () => {
                         marginBottom: `-${(1 - scale) * 297}mm`
                     }}
                 >
-                    {template === 'modern' ? (
-                        <ModernTemplate data={resumeData} />
-                    ) : (
-                        <MinimalTemplate data={resumeData} />
-                    )}
+                    <MinimalTemplate data={resumeData} />
                 </div>
             </div>
 

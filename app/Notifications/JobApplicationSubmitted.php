@@ -50,11 +50,15 @@ class JobApplicationSubmitted extends Notification implements ShouldBroadcast, S
             ? "Thank you for applying for the {$this->job->title} position. We have received your application and will review it shortly."
             : "A new candidate has applied for your job posting: {$this->job->title}.";
 
+        $url = $this->recipientType === 'candidate'
+            ? url("/dashboard/recruitment/applications")
+            : url("/dashboard/recruitment/employer/applications/{$this->application->id}");
+
         return (new MailMessage)
             ->subject($title)
             ->greeting('Hello ' . $notifiable->name . ',')
             ->line($message)
-            ->action('View Application', url("/dashboard/recruitment/applications/{$this->application->id}"))
+            ->action('View Application', $url)
             ->line('Thank you for using our application!');
     }
 
@@ -71,12 +75,16 @@ class JobApplicationSubmitted extends Notification implements ShouldBroadcast, S
             ? "You applied for {$this->job->title}"
             : "New candidate for {$this->job->title}";
 
+        $link = $this->recipientType === 'candidate'
+            ? "/dashboard/recruitment/applications"
+            : "/dashboard/recruitment/employer/applications/{$this->application->id}";
+
         return [
             'id' => $this->id,
             'title' => $title,
             'message' => $message,
             'type' => 'success',
-            'link' => "/dashboard/recruitment/applications/{$this->application->id}",
+            'link' => $link,
             'icon' => 'briefcase',
             'module' => 'recruitment',
             'job_id' => $this->job->id,

@@ -49,7 +49,13 @@ const InterviewFeedbackModal = ({
         setSubmitting(true);
         try {
             const response = await axios.post(`/interviews/${interview.id}/feedback`, formData);
-            toast.success("Feedback submitted successfully");
+            const decision = formData.decision;
+            let successMsg = "Feedback submitted successfully";
+
+            if (decision === 'hire') successMsg = "Candidate recommended for hire! Proceeding to Offer flow.";
+            if (decision === 'reject') successMsg = "Candidate rejected. Rejection notice pre-filled.";
+
+            toast.success(successMsg);
             onSuccess(response.data.interview);
             onOpenChange(false);
         } catch (error: any) {

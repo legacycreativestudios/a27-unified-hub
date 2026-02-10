@@ -27,7 +27,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
 const AdminAccessControl = () => {
-    const { fetchAccessStats, fetchAccessSettings, updateAccessSetting, inviteUser } = useAdmin();
+    const { fetchAccessStats, fetchAccessSettings, updateAccessSetting, inviteUser, isLoading } = useAdmin();
     const [stats, setStats] = useState<any>(null);
     const [settings, setSettings] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -272,8 +272,10 @@ const AdminAccessControl = () => {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsInviteOpen(false)}>Cancel</Button>
-                        <Button onClick={handleInviteSubmit}>Send Invitation</Button>
+                        <Button variant="outline" onClick={() => setIsInviteOpen(false)} disabled={isLoading}>Cancel</Button>
+                        <Button onClick={handleInviteSubmit} disabled={isLoading}>
+                            {isLoading ? "Sending..." : "Send Invitation"}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

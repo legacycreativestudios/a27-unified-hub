@@ -39,6 +39,9 @@ class JobApplicationController extends Controller
             $vettingService = app(\App\Services\VettingService::class);
             $analysis = $vettingService->analyzeApplication($application->job, $application->resume);
             $matchBreakdown = $analysis['breakdown'] ?? null;
+            if ($matchBreakdown) {
+                $matchBreakdown['reasoning'] = $analysis['reasoning'] ?? null;
+            }
         }
 
             $user = $request->user();
@@ -97,10 +100,15 @@ class JobApplicationController extends Controller
     {
         $this->authorize('viewAny', [JobApplication::class, $job]);
 
-        $applications = $job->applications()
+        $query = $job->applications()
             ->with(['applicant', 'resume', 'interview'])
-            ->latest()
-            ->paginate(20);
+            ->latest();
+
+        if ($request->has('status') && $request->query('status') !== 'all') {
+            $query->where('status', $request->query('status'));
+        }
+
+        $applications = $query->paginate(20);
 
         $user = $request->user();
         if (!$user->isAdmin() && $user->role !== 'staff') {
@@ -166,8 +174,11 @@ class JobApplicationController extends Controller
         // Default to primary resume if not specified
         $resumeId = $validated['resume_id'] ?? $user->resumes()->where('is_primary', true)->value('id');
 
-        if (!$resumeId && !$validated['cover_letter']) {
-             return response()->json(['message' => 'Please provide a resume or cover letter'], 422);
+        if (!$resumeId) {
+             return response()->json([
+                 'message' => 'Please complete your digital CV before applying.',
+                 'action' => 'upload_cv'
+             ], 422);
         }
 
         $resume = $resumeId ? \App\Models\Resume::find($resumeId) : null;
@@ -232,8 +243,10 @@ class JobApplicationController extends Controller
         $validated = $request->validate([
             'status' => ['required', Rule::in(['pending', 'reviewed', 'shortlisted', 'interviewed', 'offered', 'hired', 'rejected'])],
             'notes' => ['nullable', 'string', 'max:500'],
+            'type' => ['required_if:status,interviewed', Rule::in(['phone', 'video', 'in-person'])],
             'scheduled_at' => ['required_if:status,interviewed', 'nullable', 'date'],
             'location' => ['nullable', 'string', 'max:255'],
+            'meeting_link' => ['nullable', 'url'],
             'offered_salary' => ['required_if:status,offered', 'nullable', 'numeric', 'min:0'],
         ]);
 
@@ -256,7 +269,9 @@ class JobApplicationController extends Controller
                     [
                         'scheduler_id' => $user->id,
                         'scheduled_at' => $validated['scheduled_at'],
-                        'location' => $validated['location'] ?? 'Online / Remote',
+                        'type' => $validated['type'] ?? 'video',
+                        'location' => $validated['location'],
+                        'meeting_link' => $validated['meeting_link'] ?? null,
                         'notes' => $validated['notes'],
                         'status' => 'scheduled'
                     ]
@@ -422,6 +437,10 @@ class JobApplicationController extends Controller
 
         // Match Breakdown Logic
         $matchBreakdown = null;
+        $score = 0;
+        $confidence = 0;
+        $reasoning = null;
+
         if ($jobId) {
             $job = \App\Models\JobListing::find($jobId);
             if ($job) {
@@ -430,8 +449,20 @@ class JobApplicationController extends Controller
                     $vettingService = app(\App\Services\VettingService::class);
                     $analysis = $vettingService->analyzeApplication($job, $primaryResume);
                     $matchBreakdown = $analysis['breakdown'] ?? null;
+                    $score = $analysis['score'] ?? 0;
+                    $confidence = $analysis['confidence'] ?? 0;
+                    $reasoning = $analysis['reasoning'] ?? null;
                 }
             }
+        }
+
+        // Check if employer has already invited this candidate for this specific job
+        $hasInvited = false;
+        if ($jobId) {
+            $hasInvited = \App\Models\JobInvitation::where('candidate_id', $user->id)
+                ->where('job_id', $jobId)
+                ->where('employer_id', $employer->id)
+                ->exists();
         }
 
         // Get application history with this specific employer
@@ -444,7 +475,12 @@ class JobApplicationController extends Controller
         return response()->json([
             'user' => $user,
             'applications' => $applications,
-            'match_breakdown' => $matchBreakdown
+            'match_breakdown' => $matchBreakdown,
+            'score' => $score,
+            'confidence' => $confidence,
+            'reasoning' => $reasoning,
+            'has_invited' => $hasInvited,
+        'is_job_owner' => $isJobOwner
         ]);
     }
 
@@ -504,6 +540,71 @@ class JobApplicationController extends Controller
     /**
      * Get all applications for all jobs owned by employer (or all for admin)
      */
+    public function bulkUpdateStatus(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'application_ids' => ['required', 'array'],
+            'application_ids.*' => ['exists:job_applications,id'],
+            'status' => ['required', Rule::in(['pending', 'reviewed', 'shortlisted', 'rejected', 'delete'])],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $ids = $validated['application_ids'];
+        $status = $validated['status'];
+
+        // Security check: Only allow actions on applications for jobs owned by the user
+        // Unless admin
+        if ($user->isAdmin() || $user->role === 'staff') {
+            $applications = JobApplication::whereIn('id', $ids);
+        } else {
+            $applications = JobApplication::whereIn('id', $ids)
+                ->whereHas('job', function ($query) use ($user) {
+                    $query->where('employer_id', $user->id);
+                });
+        }
+
+        $ownedJobIdsCount = $applications->count();
+
+        // If count mismatch, user tried to touch apps they don't own
+        if ($ownedJobIdsCount !== count($ids) && !$user->isAdmin() && $user->role !== 'staff') {
+             return response()->json(['message' => 'Unauthorized access to some applications'], 403);
+        }
+
+        $count = 0;
+        if ($status === 'delete') {
+            $count = $applications->delete();
+            $message = "Successfully deleted {$count} applications";
+        } else {
+            $count = $applications->update(['status' => $status]);
+            $message = "Successfully updated {$count} applications to '{$status}'";
+            
+            // Log Activity for each (optional but good for history)
+            foreach ($ids as $id) {
+                $app = JobApplication::find($id);
+                if ($app) {
+                    $this->logActivity('application_status_updated_bulk', $app, [
+                        'new_status' => $status
+                    ]);
+                    
+                    // Trigger Event (for notifications)
+                    event(new JobApplicationStatusChanged($app));
+                    
+                    // Notify Applicant (individual notifications)
+                    try {
+                        $app->applicant->notify(new ApplicationStatusChanged($app->job, $app, $status));
+                    } catch (\Throwable $e) {}
+                }
+            }
+        }
+
+        return response()->json([
+            'message' => $message,
+            'count' => $count
+        ]);
+    }
+
     public function allApplications(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -522,13 +623,35 @@ class JobApplicationController extends Controller
         }
 
         $status = $request->query('status');
+        $jobId = $request->query('job_id');
         
         if ($status && $status !== 'all') {
             $query->where('status', $status);
         }
 
+        if ($jobId) {
+            $query->where('job_id', $jobId);
+        }
+
         $applications = $query->paginate(20);
 
+        // PRIVACY: Redact Candidate Contact Info for Employers until Unlocked (Shortlisted/Interviewed)
+        if (!$user->isAdmin() && $user->role !== 'staff') {
+            $applications->getCollection()->transform(function ($app) {
+                if (in_array($app->status, ['pending', 'reviewed', 'withdrawn'])) {
+                     if ($app->applicant) {
+                        $app->applicant->email = '[Hidden until Shortlist]';
+                        $app->applicant->phone = '[Hidden until Shortlist]';
+                     }
+                     $app->cv_file = null;
+                     $app->resume = null;
+                     $app->cover_letter = $this->redactContent($app->cover_letter);
+                     $app->is_redacted = true;
+                }
+                return $app;
+            });
+        }
 
+        return response()->json($applications);
     }
 }

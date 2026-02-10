@@ -68,6 +68,20 @@ export const useNotifications = (pollingInterval = 60000) => { // Slower fallbac
         }
     };
 
+    // Delete all notifications
+    const deleteAllNotifications = async () => {
+        try {
+            // Optimistic update
+            setNotifications([]);
+            setUnreadCount(0);
+
+            await axios.delete('/notifications');
+        } catch (error) {
+            console.error('Failed to delete all notifications', error);
+            fetchNotifications();
+        }
+    };
+
     // Initial fetch, Polling Fallback, and WebSocket Listener
     useEffect(() => {
         if (user) {
@@ -103,6 +117,7 @@ export const useNotifications = (pollingInterval = 60000) => { // Slower fallbac
         isLoading,
         fetchNotifications,
         markAsRead,
-        markAllAsRead
+        markAllAsRead,
+        deleteAllNotifications
     };
 };

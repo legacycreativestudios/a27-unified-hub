@@ -52,11 +52,15 @@ class ViewingScheduled extends Notification implements ShouldBroadcast, ShouldQu
             ? "A user has requested a viewing for {$this->property->title} on {$date}."
             : "Your viewing for {$this->property->title} has been requested for {$date}.";
 
+        $url = $this->recipientType === 'agent'
+            ? url("/dashboard/admin/real-estate/inquiries")
+            : url("/dashboard/real-estate/inquiries");
+
         return (new MailMessage)
             ->subject($title)
             ->greeting('Hello ' . $notifiable->name . ',')
             ->line($message)
-            ->action('View Details', url("/dashboard/real-estate/inquiries"))
+            ->action('View Details', $url)
             ->line('Thank you for using our application!');
     }
 
@@ -68,12 +72,16 @@ class ViewingScheduled extends Notification implements ShouldBroadcast, ShouldQu
         $date = \Illuminate\Support\Carbon::parse($this->inquiry->viewing_date)->format('M d, Y');
         $title = $this->recipientType === 'agent' ? "Viewing Request" : "Viewing Scheduled";
         
+        $link = $this->recipientType === 'agent'
+            ? "/dashboard/admin/real-estate/inquiries"
+            : "/dashboard/real-estate/inquiries";
+
         return [
             'id' => $this->id,
             'title' => $title,
             'message' => "Viewing for {$this->property->title} on {$date}.",
             'type' => 'info',
-            'link' => "/dashboard/real-estate/inquiries",
+            'link' => $link,
             'icon' => 'calendar',
             'module' => 'real-estate',
             'property_id' => $this->property->id,

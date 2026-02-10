@@ -115,6 +115,14 @@ class RecruitmentSettingsSeeder extends Seeder
                 'description' => 'Include Work Experience and Education in matching search.',
             ],
             [
+                'key' => 'discovery_min_score',
+                'value' => '50',
+                'type' => 'integer',
+                'group' => 'discovery',
+                'label' => 'Minimum Match Score',
+                'description' => 'Candidates below this score will be hidden from Talent Match.',
+            ],
+            [
                 'key' => 'discovery_enable_title_keywords',
                 'value' => '1',
                 'type' => 'boolean',

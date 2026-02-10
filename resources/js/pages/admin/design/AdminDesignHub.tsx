@@ -26,7 +26,8 @@ import {
     Briefcase, // New import
     LayoutDashboard, // New import
     Sparkles, // New import
-    BookOpen // New import
+    BookOpen, // New import
+    Lock, // New import
 } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
 import MediaPickerModal from "@/components/media/MediaPickerModal";
@@ -77,6 +78,7 @@ const AdminDesignHub = () => {
     const { invalidateSettings } = useSettings('design');
     const { getSetting: getAccessSetting } = useSettings('access');
     const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
     const [activeTab, setActiveTab] = useState("navbar");
 
     // Access Check (Staff only allowed if setting is on)
@@ -96,6 +98,7 @@ const AdminDesignHub = () => {
     const [heroesConfig, setHeroesConfig] = useState<any>({});
     const [slidersConfig, setSlidersConfig] = useState<any>({});
     const [servicesConfig, setServicesConfig] = useState<any>([]);
+    const [authConfig, setAuthConfig] = useState<any>({ bgImage: "" });
 
     // Media Picker State
     const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
@@ -112,8 +115,9 @@ const AdminDesignHub = () => {
                 }
                 if (data.footer_config) setFooterConfig(data.footer_config);
                 if (data.heroes_config) setHeroesConfig(data.heroes_config);
-                if (data.sliders_config) setSlidersConfig(data.sliders_config);
+
                 if (data.services_config) setServicesConfig(data.services_config);
+                if (data.auth_config) setAuthConfig(data.auth_config);
             } catch (error) {
                 toast.error("Failed to load design configurations");
             } finally {
@@ -124,12 +128,15 @@ const AdminDesignHub = () => {
     }, []);
 
     const handleSave = async (key: string, value: any) => {
+        setIsSaving(true);
         try {
             await axios.post("/admin/design/config", { key, value });
             toast.success(`${key.replace('_', ' ')} updated successfully`);
             invalidateSettings();
         } catch (error) {
             toast.error("Failed to save changes");
+        } finally {
+            setIsSaving(false);
         }
     };
 
@@ -147,6 +154,13 @@ const AdminDesignHub = () => {
         }
 
         if (!activeMediaPage) return;
+
+        if (activeMediaPage === 'auth') {
+            setAuthConfig({ ...authConfig, bgImage: url });
+            setIsMediaPickerOpen(false);
+            setActiveMediaPage(null);
+            return;
+        }
 
         const newHeroes = { ...heroesConfig };
         if (newHeroes[activeMediaPage]) {
@@ -185,6 +199,7 @@ const AdminDesignHub = () => {
                         <TabsTrigger value="heroes" className="gap-2 shrink-0"><Layout size={16} /> Heroes</TabsTrigger>
                         <TabsTrigger value="sliders" className="gap-2 shrink-0"><ImageIcon size={16} /> Sliders</TabsTrigger>
                         <TabsTrigger value="services" className="gap-2 shrink-0"><Sparkles size={16} /> Services</TabsTrigger>
+                        <TabsTrigger value="auth" className="gap-2 shrink-0"><Lock size={16} /> Auth Pages</TabsTrigger>
                         <TabsTrigger value="routes" className="gap-2 shrink-0 border-l border-border/40 ml-2 pl-4"><BookOpen size={16} /> Route Reference</TabsTrigger>
                     </TabsList>
 
@@ -402,8 +417,9 @@ const AdminDesignHub = () => {
                                 </div>
 
                                 <div className="flex justify-end pt-4">
-                                    <Button className="gap-2 px-8" onClick={() => handleSave('nav_config', navConfig)}>
-                                        <Save size={16} /> Save Changes
+                                    <Button className="gap-2 px-8" onClick={() => handleSave('nav_config', navConfig)} disabled={isSaving}>
+                                        {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save size={16} />}
+                                        {isSaving ? "Saving..." : "Save Changes"}
                                     </Button>
                                 </div>
                             </CardContent>
@@ -453,8 +469,9 @@ const AdminDesignHub = () => {
                                 </div>
 
                                 <div className="flex justify-end pt-4">
-                                    <Button className="gap-2 px-8" onClick={() => handleSave('footer_config', footerConfig)}>
-                                        <Save size={16} /> Save Changes
+                                    <Button className="gap-2 px-8" onClick={() => handleSave('footer_config', footerConfig)} disabled={isSaving}>
+                                        {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save size={16} />}
+                                        {isSaving ? "Saving..." : "Save Changes"}
                                     </Button>
                                 </div>
                             </CardContent>
@@ -597,8 +614,9 @@ const AdminDesignHub = () => {
                                 </Card>
                             ))}
                             <div className="flex justify-end pt-4">
-                                <Button className="gap-2 px-8" onClick={() => handleSave('heroes_config', heroesConfig)}>
-                                    <Save size={16} /> Save All Hero Changes
+                                <Button className="gap-2 px-8" onClick={() => handleSave('heroes_config', heroesConfig)} disabled={isSaving}>
+                                    {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save size={16} />}
+                                    {isSaving ? "Saving..." : "Save All Hero Changes"}
                                 </Button>
                             </div>
                         </div>
@@ -874,8 +892,76 @@ const AdminDesignHub = () => {
                                 </div>
 
                                 <div className="flex justify-end pt-8 border-t border-border/40">
-                                    <Button className="gap-2 px-8" onClick={() => handleSave('sliders_config', slidersConfig)}>
-                                        <Save size={16} /> Save Slider Configurations
+                                    <Button className="gap-2 px-8" onClick={() => handleSave('sliders_config', slidersConfig)} disabled={isSaving}>
+                                        {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save size={16} />}
+                                        {isSaving ? "Saving..." : "Save Slider Configurations"}
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    {/* Auth Pages Editor */}
+                    <TabsContent value="auth" className="space-y-6">
+                        <Card className="border-border/40 shadow-none">
+                            <CardHeader>
+                                <CardTitle className="text-xl">Authentication Pages</CardTitle>
+                                <CardDescription>Customize the look of Login and Signup pages</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-6 px-3 sm:px-6">
+                                <div className="space-y-4">
+                                    <Label className="text-base font-semibold">Background Image</Label>
+                                    <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-8">
+                                        <div className="space-y-3">
+                                            <div
+                                                className="aspect-[9/16] md:aspect-video rounded-xl border-2 border-dashed border-border/60 bg-background/50 overflow-hidden cursor-pointer hover:border-primary/50 transition-colors flex items-center justify-center relative group/img"
+                                                onClick={() => {
+                                                    setActiveMediaPage('auth');
+                                                    setIsMediaPickerOpen(true);
+                                                }}
+                                            >
+                                                {authConfig.bgImage ? (
+                                                    <>
+                                                        <img src={authConfig.bgImage} className="w-full h-full object-cover" />
+                                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
+                                                            <RefreshCw className="text-white h-6 w-6" />
+                                                        </div>
+                                                    </>
+                                                ) : (
+                                                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                                        <ImageIcon size={24} />
+                                                        <span className="text-[10px]">Pick Image</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            {authConfig.bgImage && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="w-full text-destructive hover:text-destructive h-8 text-xs"
+                                                    onClick={() => setAuthConfig({ ...authConfig, bgImage: "" })}
+                                                >
+                                                    <Trash2 size={12} className="mr-2" /> Remove Image
+                                                </Button>
+                                            )}
+                                        </div>
+                                        <div className="space-y-4">
+                                            <div className="bg-secondary/10 p-4 rounded-lg border border-border/40 text-sm text-muted-foreground">
+                                                <p className="font-semibold mb-2">Preview Tips:</p>
+                                                <ul className="list-disc pl-4 space-y-1">
+                                                    <li>Use high-resolution images (at least 1920x1080)</li>
+                                                    <li>Darker images work better with the light text overlay</li>
+                                                    <li>The image will be covered by a semi-transparent gradient</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="flex justify-end pt-4 border-t border-border/40">
+                                    <Button className="gap-2 px-8" onClick={() => handleSave('auth_config', authConfig)} disabled={isSaving}>
+                                        {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save size={16} />}
+                                        {isSaving ? "Saving..." : "Save Changes"}
                                     </Button>
                                 </div>
                             </CardContent>
@@ -939,8 +1025,9 @@ const AdminDesignHub = () => {
                                 <Plus size={16} className="mr-2" /> Add Service Card
                             </Button>
                             <div className="flex justify-end pt-4">
-                                <Button className="gap-2 px-8" onClick={() => handleSave('services_config', servicesConfig)}>
-                                    <Save size={16} /> Save Changes
+                                <Button className="gap-2 px-8" onClick={() => handleSave('services_config', servicesConfig)} disabled={isSaving}>
+                                    {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save size={16} />}
+                                    {isSaving ? "Saving..." : "Save Changes"}
                                 </Button>
                             </div>
                         </div>

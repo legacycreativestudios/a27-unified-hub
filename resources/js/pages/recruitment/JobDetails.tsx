@@ -103,7 +103,7 @@ const JobDetails = () => {
             }
         };
         loadJob();
-    }, [identifier, getJob, navigate]);
+    }, [identifier, getJob, navigate, user]);
 
     // Fetch Resume for Eligibility Check
     useEffect(() => {
@@ -211,6 +211,13 @@ const JobDetails = () => {
         if (result.success) {
             toast.success("Application submitted successfully!");
             setSuccess(true);
+            // Update local state to reflect application immediately
+            if (job && result.application) {
+                setJob({
+                    ...job,
+                    current_application: result.application
+                });
+            }
         } else {
             if (result.action === 'upload_cv') {
                 toast.error("Please upload your CV explicitly before applying.");
@@ -289,33 +296,6 @@ const JobDetails = () => {
             );
         }
 
-        if (!user?.onboarding?.is_complete) {
-            return (
-                <Button size={size} className={className} variant="secondary" asChild>
-                    <Link to={`/dashboard/recruitment/cv?redirect=${encodeURIComponent(window.location.pathname + '?action=apply')}`}>
-                        Complete Profile to Apply
-                    </Link>
-                </Button>
-            );
-        }
-
-        if (user.account_type === 'company') {
-            return (
-                <Button size={size} className={className} variant="outline" disabled>
-                    Organizations Cannot Apply
-                </Button>
-            );
-        }
-
-        if (eligibilityErrors.length > 0) {
-            return (
-                <Button size={size} className={className} variant="destructive" disabled>
-                    <AlertTriangle className="mr-2 h-4 w-4" />
-                    Not Qualified
-                </Button>
-            );
-        }
-
         if (job.current_application) {
             if (job.current_application.status === 'rejected') {
                 return (
@@ -330,6 +310,19 @@ const JobDetails = () => {
                 </Button>
             );
         }
+
+        if (!user?.onboarding?.is_complete || !resume) {
+            return (
+                <Button size={size} className={className} variant="secondary" asChild>
+                    <Link to={`/dashboard/recruitment/cv?redirect=${encodeURIComponent(window.location.pathname + '?action=apply')}`}>
+                        {!resume ? "Create Digital CV to Apply" : "Complete Profile to Apply"}
+                    </Link>
+                </Button>
+            );
+        }
+
+        // Company and Eligibility checks removed as per request to allow easier applying
+
 
         if (job.status !== 'active') {
             return (

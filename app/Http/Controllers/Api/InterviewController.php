@@ -60,7 +60,8 @@ class InterviewController extends Controller
             'scheduled_at' => 'required|date|after:now',
             'duration_minutes' => 'integer|min:15|max:120',
             'type' => ['required', Rule::in(['phone', 'video', 'in-person'])],
-            'location' => 'required|string',
+            'location' => 'nullable|string',
+            'meeting_link' => 'nullable|url',
             'notes' => 'nullable|string',
         ]);
 
@@ -76,6 +77,11 @@ class InterviewController extends Controller
                 return response()->json(['message' => 'Unauthorized'], 403);
             }
         }
+        
+        // Enforce Logic: In-person needs location, Video needs link (encouraged)
+        if ($validated['type'] === 'in-person' && empty($validated['location'])) {
+             return response()->json(['message' => 'Physical location address is required for in-person interviews.'], 422);
+        }
 
         $interview = Interview::create([
             'job_application_id' => $application->id,
@@ -84,6 +90,7 @@ class InterviewController extends Controller
             'duration_minutes' => $validated['duration_minutes'] ?? 30,
             'type' => $validated['type'],
             'location' => $validated['location'],
+            'meeting_link' => $validated['meeting_link'] ?? null,
             'notes' => $validated['notes'],
             'status' => 'scheduled',
         ]);

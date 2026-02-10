@@ -28,7 +28,8 @@ class PublicSettingController extends Controller
             'enable_cleaning',
             'enable_real_estate',
             'enable_interior_design',
-            'enable_finance'
+            'enable_finance',
+            'auth_config'
         ];
 
         $settings = \App\Models\Setting::whereIn('key', $keys)->get();

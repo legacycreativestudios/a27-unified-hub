@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\ResumeController;
 use App\Http\Controllers\Api\RecruitmentDashboardController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\InterviewController;
+use App\Http\Controllers\Api\JobInvitationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -141,6 +142,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Commissions
     Route::get('/commissions', [App\Http\Controllers\Api\EmployerCommissionController::class, 'index']);
+    Route::get('/candidate/commissions', [App\Http\Controllers\Api\CandidateCommissionController::class, 'index']);
 
     // Invoices
     Route::prefix('invoices')->group(function () {
@@ -184,6 +186,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Invitations
     Route::prefix('invitations')->group(function () {
         Route::get('/', [JobInvitationController::class, 'index']);
+        Route::post('/', [JobInvitationController::class, 'store']); // New standard route
         Route::get('/{invitation}', [JobInvitationController::class, 'show']);
         Route::post('/{invitation}/accept', [JobInvitationController::class, 'accept']);
         Route::post('/{invitation}/reject', [JobInvitationController::class, 'reject']);
@@ -195,6 +198,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/stats', [JobApplicationController::class, 'stats']); // Employer stats
         Route::get('/recent', [JobApplicationController::class, 'recentApplications']); // Recent applications
         Route::get('/all', [JobApplicationController::class, 'allApplications']); 
+        Route::post('/bulk', [JobApplicationController::class, 'bulkUpdateStatus']); // Bulk update
         Route::get('/{application}', [JobApplicationController::class, 'show']); // View application
         Route::get('/{application}/cv', [JobApplicationController::class, 'downloadCv'])->name('api.applications.download-cv');
         Route::put('/{application}/status', [JobApplicationController::class, 'updateStatus']); // Update status
@@ -259,6 +263,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/real-estate/stats', [App\Http\Controllers\Api\RealEstateDashboardController::class, 'userStats']);
     });
 
+    // Shared Admin/Staff Job Management (Controller checks permissions)
+    Route::prefix('admin')->middleware(['auth:sanctum'])->group(function () {
+        Route::put('/jobs/bulk-status', [AdminController::class, 'bulkUpdateJobStatus']);
+        Route::post('/jobs/bulk-delete', [AdminController::class, 'bulkDeleteJobs']);
+        Route::get('/jobs', [AdminController::class, 'jobs']);
+        Route::get('/applications', [AdminController::class, 'jobApplications']);
+        Route::put('/jobs/{job}/status', [AdminController::class, 'updateJobStatus']);
+        Route::post('/jobs/{job}/toggle-featured', [AdminController::class, 'toggleFeatured']);
+        Route::get('/jobs/categories', [AdminController::class, 'categories']);
+    });
+
     // Staff Routes
     Route::prefix('staff')->group(function () {
         Route::get('/stats', [StaffController::class, 'stats']);
@@ -286,14 +301,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/design/config', [\App\Http\Controllers\Api\AdminDesignController::class, 'index']);
         Route::post('/design/config', [\App\Http\Controllers\Api\AdminDesignController::class, 'update']);
         
-        // Job management
-        Route::put('/jobs/bulk-status', [AdminController::class, 'bulkUpdateJobStatus']);
-        Route::post('/jobs/bulk-delete', [AdminController::class, 'bulkDeleteJobs']);
-        Route::get('/jobs', [AdminController::class, 'jobs']);
-        Route::get('/applications', [AdminController::class, 'jobApplications']);
-        Route::put('/jobs/{job}/status', [AdminController::class, 'updateJobStatus']);
-        Route::post('/jobs/{job}/toggle-featured', [AdminController::class, 'toggleFeatured']);
-        Route::get('/jobs/categories', [AdminController::class, 'categories']);
+        // Job management (Admin Only Operations) - MOVED TO SHARED
+        // Route::put('/jobs/bulk-status', [AdminController::class, 'bulkUpdateJobStatus']);
+        // Route::post('/jobs/bulk-delete', [AdminController::class, 'bulkDeleteJobs']);
         Route::post('/jobs/categories', [AdminController::class, 'storeCategory']);
 
         // User management
@@ -405,6 +415,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::put('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
     Route::put('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+    Route::delete('/notifications', [NotificationController::class, 'deleteAll']);
 
     // Announcements (User)
     Route::get('/announcements', [App\Http\Controllers\Api\AnnouncementController::class, 'index']);

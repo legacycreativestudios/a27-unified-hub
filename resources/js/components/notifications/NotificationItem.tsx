@@ -103,29 +103,39 @@ export const NotificationItem = ({ notification, onRead, onClose }: Notification
         <div
             onClick={handleClick}
             className={cn(
-                "group relative flex gap-4 p-4 hover:bg-muted/50 transition-colors cursor-pointer border-b border-border/40 last:border-0",
-                !notification.is_read && "bg-muted/20"
+                "group relative flex gap-4 p-4 sm:p-5 hover:bg-muted/50 transition-all duration-200 cursor-pointer border-b border-border/40 last:border-0",
+                !notification.is_read ? "bg-primary/[0.03]" : "bg-transparent"
             )}
         >
             {/* Unread Indicator Dot */}
             {!notification.is_read && (
-                <div className="absolute right-3 top-4 h-2 w-2 rounded-full bg-primary" />
+                <div className="absolute left-1.5 top-1/2 -translate-y-1/2 h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--primary),0.6)]" />
             )}
 
-            <div className={cn("h-10 w-10 shrink-0 rounded-full flex items-center justify-center", colors)}>
-                <Icon size={20} />
+            <div className={cn(
+                "h-12 w-12 shrink-0 rounded-2xl flex items-center justify-center transition-transform duration-200 group-hover:scale-110",
+                colors
+            )}>
+                <Icon size={22} strokeWidth={1.5} />
             </div>
 
-            <div className="flex-1 space-y-1">
-                <p className={cn("text-sm font-medium leading-none", !notification.is_read ? "text-foreground" : "text-muted-foreground")}>
-                    {notification.title}
-                </p>
-                <p className="text-xs text-muted-foreground line-clamp-2">
+            <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                    <p className={cn(
+                        "text-sm font-semibold leading-none truncate",
+                        !notification.is_read ? "text-foreground" : "text-muted-foreground"
+                    )}>
+                        {notification.title}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground whitespace-nowrap">
+                        {formatDistanceToNow(new Date(notification.timestamp || notification.created_at), { addSuffix: true })}
+                    </p>
+                </div>
+                <p className={cn(
+                    "text-xs leading-relaxed line-clamp-2",
+                    !notification.is_read ? "text-muted-foreground" : "text-muted-foreground/70"
+                )}>
                     {notification.message}
-                </p>
-                <p className="text-[10px] text-muted-foreground pt-1">
-                    {/* Fallback parsing if needed, but date-fns usually handles ISO strings well */}
-                    {formatDistanceToNow(new Date(notification.timestamp || notification.created_at), { addSuffix: true })}
                 </p>
             </div>
         </div>

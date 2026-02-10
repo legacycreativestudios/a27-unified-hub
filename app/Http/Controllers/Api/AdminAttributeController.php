@@ -64,14 +64,23 @@ class AdminAttributeController extends Controller
             'type' => 'sometimes|string', // For skills
         ]);
 
-        $item = $model::create([
+        $data = [
             'name' => $validated['name'],
             'slug' => Str::slug($validated['name']),
-            'description' => $validated['description'] ?? null,
-            'icon' => $validated['icon'] ?? null,
-            'type' => $validated['type'] ?? null,
             'is_active' => true,
-        ]);
+        ];
+
+        if (isset($validated['description'])) {
+            $data['description'] = $validated['description'];
+        }
+        if (isset($validated['icon'])) {
+            $data['icon'] = $validated['icon'];
+        }
+        if (isset($validated['type'])) {
+            $data['type'] = $validated['type'];
+        }
+
+        $item = $model::create($data);
 
         return response()->json($item, 201);
     }
@@ -92,13 +101,22 @@ class AdminAttributeController extends Controller
             'type' => 'sometimes|string',
         ]);
 
-        $item->update([
+        $data = [
             'name' => $validated['name'],
             'slug' => Str::slug($validated['name']),
-            'description' => $validated['description'] ?? null,
-            'icon' => $validated['icon'] ?? null,
-            'type' => $validated['type'] ?? null,
-        ]);
+        ];
+
+        if (isset($validated['description'])) {
+            $data['description'] = $validated['description'];
+        }
+        if (isset($validated['icon'])) {
+            $data['icon'] = $validated['icon'];
+        }
+        if (isset($validated['type'])) {
+            $data['type'] = $validated['type'];
+        }
+
+        $item->update($data);
 
         return response()->json($item);
     }

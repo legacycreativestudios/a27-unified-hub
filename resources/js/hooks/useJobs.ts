@@ -106,9 +106,11 @@ export interface JobApplication {
         id: number;
         scheduled_at: string;
         duration_minutes: number;
-        type: 'video' | 'phone' | 'in-person';
-        location?: string;
+        type: 'phone' | 'video' | 'in-person';
+        location: string;
+        meeting_link?: string;
         notes?: string;
+        status: 'scheduled' | 'completed' | 'cancelled' | 'no_show';
         feedback?: {
             rating: number;
             feedback: string;

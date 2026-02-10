@@ -55,18 +55,16 @@ class SystemNotification extends Notification implements ShouldBroadcast, Should
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = (new MailMessage)
+        return (new MailMessage)
             ->subject($this->title)
-            ->greeting('Hello ' . $notifiable->name . ',')
-            ->line($this->message);
-
-        if ($this->link) {
-            $mail->action('View Details', $this->link);
-        } else {
-            $mail->action('Go to Dashboard', url('/dashboard'));
-        }
-
-        return $mail->line('Thank you for using our application!');
+            ->markdown('emails.generic', [
+                'subject' => $this->title,
+                'greeting' => 'Hello ' . $notifiable->name . ',',
+                'introLines' => [$this->message],
+                'actionText' => $this->link ? 'View Details' : 'Go to Dashboard',
+                'actionUrl' => $this->link ? url($this->link) : url('/dashboard'),
+                'outroLines' => ['Thank you for being part of our community!']
+            ]);
     }
 
     /**

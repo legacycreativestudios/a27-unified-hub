@@ -183,13 +183,35 @@ class RecruitmentDashboardController extends Controller
         // Merge and take 3 total
         $upcomingInterviews = $scheduledInterviews->concat($pendingInterviews)->take(3);
 
+        // 5. Job Invitations
+        $invitationsCount = \App\Models\JobInvitation::where('candidate_id', $user->id)
+            ->where('status', 'pending')
+            ->count();
+            
+        $recentInvitations = \App\Models\JobInvitation::with(['job:id,slug,title,employer_id', 'employer:id,name,company_name,avatar'])
+            ->where('candidate_id', $user->id)
+            ->where('status', 'pending')
+            ->orderByDesc('created_at')
+            ->take(5)
+            ->get();
+
+        // 6. Outstanding Fees
+        $outstandingFees = JobApplication::where('applicant_id', $user->id)
+            ->whereIn('status', ['hired', 'offered'])
+            ->whereNotNull('commission_amount')
+            ->sum('commission_amount');
+
         return response()->json([
             'profile_completeness' => $completeness,
             'missing_sections' => $missingSections,
-            'kpis' => $kpis,
+            'kpis' => array_merge($kpis, [
+                'invitations_count' => $invitationsCount
+            ]),
             'recent_applications' => $recentApplications,
             'upcoming_interviews' => $upcomingInterviews,
+            'recent_invitations' => $recentInvitations,
             'primary_resume' => $resume,
+            'outstanding_fees' => $outstandingFees,
         ]);
     }
 }

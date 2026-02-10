@@ -42,11 +42,33 @@ const InvitationStatusBadge = ({ status }: { status: string }) => {
 const CandidateInvitations = () => {
     const { fetchInvitations, acceptInvitation, rejectInvitation, isLoading } = useJobs();
     const [invitations, setInvitations] = React.useState<JobInvitation[]>([]);
+    const [error, setError] = React.useState<string | null>(null);
 
     const handleRefresh = async () => {
-        const data = await fetchInvitations();
-        if (data && data.data) {
-            setInvitations(data.data);
+        setError(null);
+        try {
+            const result = await fetchInvitations();
+            console.log("Invitations API response:", result);
+
+            if (!result) {
+                setError("No response from server");
+                return;
+            }
+
+            // Handle both Laravel paginated response and direct array
+            let invitationData: JobInvitation[] = [];
+            if (result.data && Array.isArray(result.data)) {
+                invitationData = result.data;
+            } else if (Array.isArray(result)) {
+                invitationData = result;
+            } else {
+                console.warn("Unexpected invitations data format:", result);
+            }
+
+            setInvitations(invitationData);
+        } catch (err: any) {
+            console.error("Error refreshing invitations:", err);
+            setError(err.message || "Failed to load invitations");
         }
     };
 
@@ -76,7 +98,7 @@ const CandidateInvitations = () => {
 
     return (
         <CandidateLayout>
-            <div className="space-y-6 max-w-4xl mx-auto">
+            <div className="space-y-6 max-w-4xl mx-auto font-body">
                 <div className="flex items-center justify-between mb-2">
                     <div>
                         <h1 className="text-2xl font-bold font-heading flex items-center gap-2">
@@ -86,6 +108,16 @@ const CandidateInvitations = () => {
                         <p className="text-muted-foreground text-sm">Review jobs you've been invited to apply for</p>
                     </div>
                 </div>
+
+                {error && (
+                    <Card className="border-destructive/20 bg-destructive/5 text-destructive p-4 flex items-center gap-3">
+                        <XCircle className="h-5 w-5" />
+                        <p className="text-sm font-medium">{error}</p>
+                        <Button variant="outline" size="sm" onClick={handleRefresh} className="ml-auto h-8 hover:bg-destructive/10 border-destructive/20">
+                            Try Again
+                        </Button>
+                    </Card>
+                )}
 
                 {isLoading ? (
                     <div className="flex flex-col items-center justify-center py-12 space-y-4">
@@ -98,8 +130,8 @@ const CandidateInvitations = () => {
                             <div className="bg-amber-500/5 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <Sparkles className="h-8 w-8 text-amber-500" />
                             </div>
-                            <h3 className="text-lg font-bold mb-1">No invitations yet</h3>
-                            <p className="text-muted-foreground text-sm mb-6 max-w-sm mx-auto">
+                            <h3 className="text-lg font-bold mb-1 font-heading">No invitations yet</h3>
+                            <p className="text-muted-foreground text-sm mb-6 max-w-sm mx-auto font-body">
                                 Employers who value your skills will send you invitations here. Keep your profile updated to increase your visibility!
                             </p>
                             <Button asChild size="sm" className="rounded-full px-6">
@@ -131,14 +163,14 @@ const CandidateInvitations = () => {
 
                                                 <div>
                                                     <div className="flex items-center gap-2 mb-1">
-                                                        <h3 className="font-bold text-base hover:text-primary transition-colors line-clamp-1">
+                                                        <h3 className="font-bold text-base hover:text-primary transition-colors line-clamp-1 font-heading">
                                                             <Link to={`/jobs/${invite.job?.slug || invite.job_id}`}>
                                                                 {invite.job?.title}
                                                             </Link>
                                                         </h3>
                                                     </div>
 
-                                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground font-body">
                                                         <span className="flex items-center gap-1 font-medium text-foreground/70">
                                                             <Building2 size={12} />
                                                             {invite.employer?.company_name}

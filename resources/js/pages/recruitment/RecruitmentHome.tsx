@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
     Calendar, CheckCircle, Clock,
-    FileText, ChevronRight, Search, AlertCircle, Banknote
+    FileText, ChevronRight, Search, AlertCircle, Banknote, MailOpen
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -98,20 +98,39 @@ const RecruitmentHome = () => {
     return (
         <DashboardLayout>
             <div className="space-y-8 pb-8">
-                <Alert className="bg-blue-50/50 border-blue-200 text-blue-900 dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-200 transition-all">
-                    <div className="flex items-center justify-between cursor-pointer select-none" onClick={() => setIsCommissionNoticeOpen(!isCommissionNoticeOpen)}>
-                        <div className="flex items-center gap-2">
-                            <Banknote className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                            <AlertTitle className="text-blue-800 font-semibold dark:text-blue-200 mb-0">Important Commission Notice</AlertTitle>
+                {/* Dynamic Commission Notice */}
+                {(stats.outstanding_fees > 0 || isCommissionNoticeOpen) && (
+                    <Alert className={`${stats.outstanding_fees > 0 ? 'bg-orange-50/50 border-orange-200 text-orange-900 dark:bg-orange-950/20 dark:border-orange-900/50 dark:text-orange-200' : 'bg-blue-50/50 border-blue-200 text-blue-900 dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-200'} transition-all`}>
+                        <div className="flex items-center justify-between cursor-pointer select-none" onClick={() => setIsCommissionNoticeOpen(!isCommissionNoticeOpen)}>
+                            <div className="flex items-center gap-2">
+                                <Banknote className={`h-4 w-4 ${stats.outstanding_fees > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-blue-600 dark:text-blue-400'}`} />
+                                <AlertTitle className={`${stats.outstanding_fees > 0 ? 'text-orange-800 dark:text-orange-200' : 'text-blue-800 dark:text-blue-200'} font-semibold mb-0`}>
+                                    {stats.outstanding_fees > 0 ? 'Action Required: Outstanding Placement Fees' : 'Important Commission Notice'}
+                                </AlertTitle>
+                            </div>
+                            <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${stats.outstanding_fees > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-blue-600 dark:text-blue-400'} ${isCommissionNoticeOpen ? 'rotate-90' : ''}`} />
                         </div>
-                        <ChevronRight className={`h-4 w-4 transition-transform duration-200 text-blue-600 dark:text-blue-400 ${isCommissionNoticeOpen ? 'rotate-90' : ''}`} />
-                    </div>
-                    {isCommissionNoticeOpen && (
-                        <AlertDescription className="text-blue-700/90 mt-2 pl-6 dark:text-blue-300/90 text-sm">
-                            Please be aware that A27 Recruitment Consultants charges a commission of <span className="font-bold">50% of your first month's salary</span> upon successful job placement.
-                        </AlertDescription>
-                    )}
-                </Alert>
+                        {isCommissionNoticeOpen && (
+                            <div className="mt-2 pl-6">
+                                <AlertDescription className={`${stats.outstanding_fees > 0 ? 'text-orange-700/90 dark:text-orange-300/90' : 'text-blue-700/90 dark:text-blue-300/90'} text-sm mb-3`}>
+                                    {stats.outstanding_fees > 0 ? (
+                                        <>
+                                            You have outstanding placement fees totaling <span className="font-bold">{new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(stats.outstanding_fees)}</span>.
+                                            Please review your invoices to avoid service interruption.
+                                        </>
+                                    ) : (
+                                        <>Please be aware that A27 Recruitment Consultants charges a commission of <span className="font-bold">50% of your first month's salary</span> upon successful job placement.</>
+                                    )}
+                                </AlertDescription>
+                                {stats.outstanding_fees > 0 && (
+                                    <Button size="sm" variant={stats.outstanding_fees > 0 ? "default" : "outline"} className={stats.outstanding_fees > 0 ? "bg-orange-600 hover:bg-orange-700 text-white border-0" : ""} asChild>
+                                        <Link to="/dashboard/recruitment/commissions">View Fees & Pay</Link>
+                                    </Button>
+                                )}
+                            </div>
+                        )}
+                    </Alert>
+                )}
 
 
                 {/* Header */}
@@ -137,7 +156,7 @@ const RecruitmentHome = () => {
                 </div>
 
                 {/* KPIs */}
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full">
                         <CardContent className="p-6 flex flex-col gap-4">
                             <div className="p-2.5 rounded-full bg-blue-100 dark:bg-blue-900/40 w-fit">
@@ -146,6 +165,25 @@ const RecruitmentHome = () => {
                             <div className="space-y-1">
                                 <p className="text-sm font-medium text-muted-foreground">Applications Sent</p>
                                 <div className="text-2xl font-bold">{stats.kpis?.applications_sent || 0}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full relative overflow-hidden group">
+                        {stats.kpis?.invitations_count > 0 && (
+                            <div className="absolute top-0 right-0 w-12 h-12 bg-orange-500/10 rotate-45 translate-x-6 -translate-y-6 group-hover:bg-orange-500/20 transition-colors" />
+                        )}
+                        <CardContent className="p-6 flex flex-col gap-4">
+                            <div className="p-2.5 rounded-full bg-orange-100 dark:bg-orange-900/40 w-fit">
+                                <MailOpen className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-muted-foreground">Job Invitations</p>
+                                <div className="flex items-center gap-2">
+                                    <div className="text-2xl font-bold">{stats.kpis?.invitations_count || 0}</div>
+                                    {stats.kpis?.invitations_count > 0 && (
+                                        <Badge className="bg-orange-500 hover:bg-orange-600 animate-pulse">New</Badge>
+                                    )}
+                                </div>
                             </div>
                         </CardContent>
                     </Card>
@@ -289,6 +327,56 @@ const RecruitmentHome = () => {
                             </div>
                         )}
                     </div>
+
+                    {/* Pending Invitations List */}
+                    {stats.recent_invitations?.length > 0 && (
+                        <div className="space-y-4 lg:col-span-2">
+                            <div className="flex items-center justify-between border-b pb-2">
+                                <h2 className="text-xl font-bold flex items-center gap-2">
+                                    Pending Invitations
+                                    <Badge className="bg-orange-500">{stats.recent_invitations.length}</Badge>
+                                </h2>
+                                <Button variant="link" asChild className="p-0 h-auto">
+                                    <Link to="/dashboard/recruitment/invitations">View All <ChevronRight className="h-4 w-4 ml-1" /></Link>
+                                </Button>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {stats.recent_invitations.map((invitation: any) => (
+                                    <div key={invitation.id} className="group relative bg-orange-500/5 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/20 rounded-xl p-4 hover:shadow-md transition-all">
+                                        <div className="flex gap-4">
+                                            <Avatar className="h-12 w-12 rounded-lg border-2 border-orange-200 dark:border-orange-500/30">
+                                                <AvatarImage src={`/storage/${invitation.employer?.avatar}`} />
+                                                <AvatarFallback className="rounded-lg bg-orange-100 text-orange-700">
+                                                    {invitation.employer?.company_name?.[0]}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-start justify-between">
+                                                    <div>
+                                                        <h4 className="font-bold text-orange-950 dark:text-orange-100 truncate pr-2">
+                                                            {invitation.job?.title}
+                                                        </h4>
+                                                        <p className="text-sm text-orange-800/70 dark:text-orange-300/70 truncate">
+                                                            {invitation.employer?.company_name}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div className="mt-4 flex items-center justify-between">
+                                                    <span className="text-[10px] text-orange-600/60 dark:text-orange-400/60 uppercase font-bold">
+                                                        Received {format(new Date(invitation.created_at), 'MMM d, yyyy')}
+                                                    </span>
+                                                    <Button size="sm" className="bg-orange-600 hover:bg-orange-700 text-white h-8 px-3 rounded-lg text-xs" asChild>
+                                                        <Link to="/dashboard/recruitment/invitations">Review Invitation</Link>
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
 
                 </div>

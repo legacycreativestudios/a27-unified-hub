@@ -17,6 +17,7 @@ class Interview extends Model
         'duration_minutes',
         'type',
         'location',
+        'meeting_link',
         'notes',
         'status',
         'reminder_sent_at',

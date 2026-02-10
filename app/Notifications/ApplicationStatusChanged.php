@@ -53,18 +53,22 @@ class ApplicationStatusChanged extends Notification implements ShouldBroadcast, 
 
         $label = $statusLabels[$this->status] ?? "status has been updated to {$this->status}";
         $subject = "Application Update: {$this->job->title}";
-
-        $mail = (new MailMessage)
-            ->subject($subject)
-            ->greeting('Hello ' . $notifiable->name . ',')
-            ->line("Your application for the position of {$this->job->title} {$label}.");
+        $message = "Your application for the position of <strong>{$this->job->title}</strong> {$label}.";
 
         if ($this->status === 'shortlisted' || $this->status === 'offered') {
-            $mail->line("Please log in to your dashboard to see the next steps.");
+            $message .= "<br><br>Please log in to your dashboard to see the next steps.";
         }
 
-        return $mail->action('View Application', url("/dashboard/recruitment/applications/{$this->application->id}"))
-            ->line('Thank you for using our application!');
+        return (new MailMessage)
+            ->subject($subject)
+            ->view('emails.application-status', [
+                'candidateName' => $notifiable->name,
+                'jobTitle' => $this->job->title,
+                'companyName' => $this->job->employer->company_name ?? $this->job->employer->name,
+                'status' => $this->status,
+                'message' => $message,
+                'url' => url("/dashboard/recruitment/applications")
+            ]);
     }
 
     /**
@@ -104,7 +108,7 @@ class ApplicationStatusChanged extends Notification implements ShouldBroadcast, 
             'title' => $titles[$this->status] ?? 'Application Update',
             'message' => $messages[$this->status] ?? "Your application status for {$this->job->title} has been updated.",
             'type' => $types[$this->status] ?? 'info',
-            'link' => "/dashboard/recruitment/applications/{$this->application->id}",
+            'link' => "/dashboard/recruitment/applications",
             'icon' => $this->status === 'rejected' ? 'user-x' : 'briefcase',
             'module' => 'recruitment',
             'status' => $this->status,

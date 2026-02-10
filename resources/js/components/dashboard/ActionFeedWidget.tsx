@@ -10,7 +10,10 @@ import {
     AlertCircle,
     CheckCircle2,
     Info,
-    LucideIcon
+    LucideIcon,
+    CreditCard,
+    UserPlus,
+    AlertTriangle
 } from "lucide-react";
 import { PendingAction } from "@/hooks/useDashboardData";
 import { Button } from "@/components/ui/button";
@@ -31,6 +34,9 @@ const getIcon = (iconName: string): LucideIcon => {
         case 'palette': return Palette;
         case 'alert': return AlertCircle;
         case 'check': return CheckCircle2;
+        case 'credit-card': return CreditCard;
+        case 'user-plus': return UserPlus;
+        case 'alert-triangle': return AlertTriangle;
         default: return Info;
     }
 };

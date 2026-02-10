@@ -269,11 +269,9 @@ class AdminController extends Controller
         }
 
         // Filter by ownership (My Jobs' Applications)
-        if ($request->filled('owned_by_me') && $request->boolean('owned_by_me')) {
-            $query->whereHas('job', function($q) use ($request) {
-                $q->where('employer_id', $request->user()->id);
-            });
-        }
+    if ($request->filled('owned_by_me') && $request->boolean('owned_by_me')) {
+        $query->where('employer_id', $user->id);
+    }
 
         $applications = $query->orderByDesc('created_at')
             ->paginate($request->get('per_page', 20));
@@ -851,7 +849,8 @@ class AdminController extends Controller
             'password' => Hash::make($password),
             'role' => $validated['role'],
             'account_type' => $validated['account_type'],
-            'is_active' => true,
+            'is_active' => false,
+            'verification_status' => 'pending',
             // 'email_verified_at' => now(), // Do not auto-verify invited users. They verify by setting password.
         ]);
 

@@ -39,6 +39,8 @@ class AdminRecruitmentSettingsController extends Controller
 
         foreach ($inputs['settings'] as $item) {
             RecruitmentSetting::where('key', $item['key'])->update(['value' => $item['value']]);
+            // Clear cache for this key
+            \Illuminate\Support\Facades\Cache::forget("recruitment_setting_{$item['key']}");
         }
 
         return response()->json([

@@ -1,14 +1,21 @@
-<x-mail::message>
-# {{ $title }}
+@extends('emails.layouts.master')
 
-Hello {{ $name }},
+@section('hero-icon')
+    <div style="font-size: 32px; line-height: 72px;">📰</div>
+@endsection
 
-{!! $content !!}
+@section('hero-title', $title ?? 'Newsletter')
 
-<x-mail::button :url="config('app.url') . '/dashboard/announcements'">
-View in Dashboard
-</x-mail::button>
+@section('content')
+    <p>Hello <strong>{{ $name }}</strong>,</p>
+    
+    <div>
+        {!! $content !!}
+    </div>
 
-Thanks,<br>
-{{ config('app.name') }}
-</x-mail::message>
+    <div class="button-container">
+        <a href="{{ config('app.url') . '/dashboard/announcements' }}" class="button">View in Dashboard</a>
+    </div>
+
+    <p>Thank you for staying connected with us!</p>
+@endsection

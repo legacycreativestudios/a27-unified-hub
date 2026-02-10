@@ -50,11 +50,15 @@ class PropertyInquiryReceived extends Notification implements ShouldBroadcast, S
             ? "A user is interested in your property: {$this->property->title}. Message: {$this->inquiry->message}"
             : "Your inquiry about {$this->property->title} has been received. The agent will contact you shortly.";
 
+        $url = $this->recipientType === 'agent'
+            ? url("/dashboard/admin/real-estate/inquiries")
+            : url("/dashboard/real-estate/inquiries");
+
         return (new MailMessage)
             ->subject($title)
             ->greeting('Hello ' . $notifiable->name . ',')
             ->line($message)
-            ->action('View Inquiry', url("/dashboard/real-estate/inquiries"))
+            ->action('View Inquiry', $url)
             ->line('Thank you for using our application!');
     }
 
@@ -68,12 +72,16 @@ class PropertyInquiryReceived extends Notification implements ShouldBroadcast, S
             ? "A user inquired about {$this->property->title}"
             : "Your inquiry about {$this->property->title} was sent.";
 
+        $link = $this->recipientType === 'agent'
+            ? "/dashboard/admin/real-estate/inquiries"
+            : "/dashboard/real-estate/inquiries";
+
         return [
             'id' => $this->id,
             'title' => $title,
             'message' => $message,
             'type' => 'info',
-            'link' => "/dashboard/real-estate/inquiries",
+            'link' => $link,
             'icon' => 'home',
             'module' => 'real-estate',
             'property_id' => $this->property->id,

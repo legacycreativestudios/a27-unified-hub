@@ -1,8 +1,14 @@
 @extends('emails.layouts.master')
 
+@section('hero-icon')
+    <div style="font-size: 32px; line-height: 72px;">🔔</div>
+@endsection
+
+@section('hero-title', $subject ?? 'Notification')
+
 @section('content')
     @if(!empty($greeting))
-        <p>{{ $greeting }}</p>
+        <p><strong>{{ $greeting }}</strong></p>
     @else
         <p>Hello,</p>
     @endif
@@ -12,7 +18,7 @@
     @endforeach
 
     @if(!empty($actionText) && !empty($actionUrl))
-        <div style="text-align: center;">
+        <div class="button-container">
             <a href="{{ $actionUrl }}" class="button">{{ $actionText }}</a>
         </div>
     @endif

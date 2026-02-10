@@ -62,14 +62,14 @@ const EmployerInvitations = () => {
 
     return (
         <DashboardLayout>
-            <div className="max-w-6xl mx-auto space-y-8 p-6 pb-20">
+            <div className="max-w-6xl mx-auto space-y-8 p-6 pb-20 font-body">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 italic">
+                        <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 italic font-heading">
                             Sent Invitations
-                            <span className="text-[10px] bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full font-black tracking-widest uppercase not-italic">Beta</span>
+                            <span className="text-[10px] bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full font-black tracking-widest uppercase not-italic font-body">Beta</span>
                         </h1>
-                        <p className="text-muted-foreground font-medium">Track and manage invitations sent to potential candidates</p>
+                        <p className="text-muted-foreground font-medium font-body">Track and manage invitations sent to potential candidates</p>
                     </div>
                 </div>
 
@@ -100,8 +100,8 @@ const EmployerInvitations = () => {
                                 <div className="bg-primary/5 p-6 rounded-3xl mb-6">
                                     <Sparkles className="h-10 w-10 text-primary opacity-40" />
                                 </div>
-                                <h3 className="text-xl font-black mb-2 tracking-tight">No invitations found</h3>
-                                <p className="text-muted-foreground max-w-sm mb-8 font-medium">
+                                <h3 className="text-xl font-black mb-2 tracking-tight font-heading">No invitations found</h3>
+                                <p className="text-muted-foreground max-w-sm mb-8 font-medium font-body">
                                     Try adjusting your search or send new invitations to candidates from the Talent Match tab.
                                 </p>
                             </div>
@@ -124,21 +124,21 @@ const EmployerInvitations = () => {
                                                     <div className="flex items-center gap-4">
                                                         <Avatar className="h-10 w-10 border-2 border-primary/10 group-hover:border-primary/30 transition-all shadow-sm">
                                                             <AvatarImage src={invite.candidate?.avatar} />
-                                                            <AvatarFallback className="bg-primary/5 text-primary text-[10px] font-black uppercase">
+                                                            <AvatarFallback className="bg-primary/5 text-primary text-[10px] font-black uppercase font-body">
                                                                 {invite.candidate?.name.substring(0, 2)}
                                                             </AvatarFallback>
                                                         </Avatar>
                                                         <div>
-                                                            <p className="font-black text-sm tracking-tight">{invite.candidate?.name}</p>
-                                                            <p className="text-[10px] font-bold text-muted-foreground/70 uppercase tracking-widest leading-none mt-1">
+                                                            <p className="font-black text-sm tracking-tight font-heading">{invite.candidate?.name}</p>
+                                                            <p className="text-[10px] font-bold text-muted-foreground/70 uppercase tracking-widest leading-none mt-1 font-body">
                                                                 Candidate • Local
                                                             </p>
                                                         </div>
                                                     </div>
                                                 </TableCell>
-                                                <TableCell className="py-5">
+                                                <TableCell className="py-5 font-body">
                                                     <div>
-                                                        <p className="font-bold text-sm leading-tight text-foreground/90 group-hover:text-primary transition-colors">
+                                                        <p className="font-bold text-sm leading-tight text-foreground/90 group-hover:text-primary transition-colors font-heading">
                                                             {invite.job?.title}
                                                         </p>
                                                         <div className="flex items-center gap-2 mt-1.5 opacity-60">

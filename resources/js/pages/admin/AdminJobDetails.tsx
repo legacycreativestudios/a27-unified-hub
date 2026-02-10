@@ -16,7 +16,23 @@ import {
     TrendingUp,
     Sparkles,
     Loader2,
+    Search,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Calendar } from "@/components/ui/calendar";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { isSameDay } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -46,6 +62,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { CandidateProfileDialog } from "@/components/recruitment/CandidateProfileDialog";
 
 declare global {
     interface Window {
@@ -67,7 +84,18 @@ const AdminJobDetails = () => {
     const [matchesLoading, setMatchesLoading] = useState(false);
     const [processing, setProcessing] = useState(false);
     const [note, setNote] = useState("");
+
+    // Filter State
+    const [statusFilter, setStatusFilter] = useState("all");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [dateFilter, setDateFilter] = useState<Date | undefined>(undefined);
+
     const { confirm } = useConfirm();
+
+    // Profile Popup State
+    const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+    const [selectedCandidateId, setSelectedCandidateId] = useState<number | string | null>(null);
+    const [selectedCandidateName, setSelectedCandidateName] = useState("");
 
     useEffect(() => {
         const fetchData = async () => {
@@ -206,6 +234,21 @@ const AdminJobDetails = () => {
     }
 
     if (!job) return null;
+
+    const filteredApplications = applications.filter(app => {
+        // Search Filter
+        const matchesSearch = searchQuery === "" ||
+            app.applicant?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            app.applicant?.email?.toLowerCase().includes(searchQuery.toLowerCase());
+
+        // Date Filter
+        const matchesDate = !dateFilter || isSameDay(new Date(app.created_at), dateFilter);
+
+        // Status Filter
+        const matchesStatus = statusFilter === 'all' || app.status === statusFilter;
+
+        return matchesSearch && matchesDate && matchesStatus;
+    });
 
     return (
         <DashboardLayout>
@@ -476,60 +519,135 @@ const AdminJobDetails = () => {
                                 <div className="p-8 md:p-10 border-b bg-muted/5 flex flex-col md:flex-row md:items-center justify-between gap-6">
                                     <div>
                                         <h3 className="text-2xl font-extrabold tracking-tight">Active Applicants</h3>
-                                        <p className="text-sm text-muted-foreground font-medium mt-1">Found {applications.length || 0} candidates for this position.</p>
+                                        <p className="text-sm text-muted-foreground font-medium mt-1">Found {filteredApplications.length} candidates for this position.</p>
+                                    </div>
+                                    <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                                        <div className="relative w-full md:w-64">
+                                            <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                            <Input
+                                                placeholder="Search candidates..."
+                                                className="pl-9 h-11 rounded-xl bg-background border-muted-foreground/20"
+                                                value={searchQuery}
+                                                onChange={(e) => setSearchQuery(e.target.value)}
+                                            />
+                                        </div>
+
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <Button
+                                                    variant={"outline"}
+                                                    className={cn(
+                                                        "w-full md:w-[180px] h-11 justify-start text-left font-normal rounded-xl border-muted-foreground/20",
+                                                        !dateFilter && "text-muted-foreground"
+                                                    )}
+                                                >
+                                                    <div className="flex items-center gap-2">
+                                                        <Clock className="h-4 w-4" />
+                                                        {dateFilter ? format(dateFilter, "MMM d, yyyy") : <span>Filter by date</span>}
+                                                    </div>
+                                                </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0" align="start">
+                                                <Calendar
+                                                    mode="single"
+                                                    selected={dateFilter}
+                                                    onSelect={setDateFilter}
+                                                    initialFocus
+                                                />
+                                                {dateFilter && (
+                                                    <div className="p-2 border-t">
+                                                        <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => setDateFilter(undefined)}>Clear Date</Button>
+                                                    </div>
+                                                )}
+                                            </PopoverContent>
+                                        </Popover>
+
+                                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                                            <SelectTrigger className="w-full md:w-[180px] h-11 rounded-xl bg-background border-muted-foreground/20 font-bold text-xs">
+                                                <SelectValue placeholder="All Statuses" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">All Applicants</SelectItem>
+                                                <SelectItem value="pending">Pending</SelectItem>
+                                                <SelectItem value="reviewed">Reviewed</SelectItem>
+                                                <SelectItem value="shortlisted">Shortlisted</SelectItem>
+                                                <SelectItem value="interviewed">Interviewed</SelectItem>
+                                                <SelectItem value="offered">Offered</SelectItem>
+                                                <SelectItem value="hired">Hired</SelectItem>
+                                                <SelectItem value="rejected">Rejected</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                 </div>
-                                <div className="p-2 overflow-x-auto">
-                                    {applications.length === 0 ? (
-                                        <div className="text-center py-24 text-muted-foreground">No candidates tracked yet.</div>
+                                <div className="p-0">
+                                    {filteredApplications.length === 0 ? (
+                                        <div className="text-center py-24 text-muted-foreground">
+                                            {searchQuery || dateFilter || statusFilter !== 'all' ? 'No candidates match your filters.' : 'No candidates tracked yet.'}
+                                        </div>
                                     ) : (
-                                        <Table>
+                                        <Table className="hidden md:table">
                                             <TableHeader>
                                                 <TableRow className="hover:bg-transparent border-none">
-                                                    <TableHead className="pl-8 py-6 font-bold uppercase text-[10px] tracking-widest">Candidate</TableHead>
-                                                    <TableHead className="py-6 font-bold uppercase text-[10px] tracking-widest">Progress</TableHead>
-                                                    <TableHead className="hidden sm:table-cell py-6 font-bold uppercase text-[10px] tracking-widest">Fit Score</TableHead>
-                                                    <TableHead className="hidden md:table-cell py-6 font-bold uppercase text-[10px] tracking-widest text-right">Applied On</TableHead>
-                                                    <TableHead className="pr-8 py-6 text-right font-bold uppercase text-[10px] tracking-widest">Action</TableHead>
+                                                    <TableHead className="pl-6 py-3 font-extrabold uppercase text-[10px] tracking-widest text-muted-foreground/70">Candidate</TableHead>
+                                                    <TableHead className="py-3 font-extrabold uppercase text-[10px] tracking-widest text-muted-foreground/70">Progress</TableHead>
+                                                    <TableHead className="py-3 font-extrabold uppercase text-[10px] tracking-widest text-muted-foreground/70">Fit Score</TableHead>
+                                                    <TableHead className="hidden md:table-cell py-3 font-extrabold uppercase text-[10px] tracking-widest text-right text-muted-foreground/70">Applied On</TableHead>
+                                                    <TableHead className="pr-6 py-3 text-right font-extrabold uppercase text-[10px] tracking-widest text-muted-foreground/70">Action</TableHead>
                                                 </TableRow>
                                             </TableHeader>
-                                            <TableBody className="border-t">
-                                                {applications.map((app: any) => (
+                                            <TableBody className="border-t border-border/40">
+                                                {filteredApplications.map((app: any) => (
                                                     <TableRow key={app.id} className="group transition-all hover:bg-muted/20 border-border/40">
-                                                        <TableCell className="pl-8 py-6">
-                                                            <div className="flex items-center gap-4">
-                                                                <Avatar className="h-11 w-11 border-2 border-background">
+                                                        <TableCell className="pl-6 py-2.5">
+                                                            <div className="flex items-center gap-3">
+                                                                <Avatar className="h-8 w-8 border-2 border-background">
                                                                     <AvatarImage src={`/storage/${app.applicant?.avatar?.replace(/^\/?storage\//, '')}`} />
-                                                                    <AvatarFallback className="font-bold bg-primary/20 text-primary">{app.applicant?.name?.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                                    <AvatarFallback className="font-extrabold text-[10px] bg-primary/10 text-primary">{app.applicant?.name?.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                                 </Avatar>
                                                                 <div className="min-w-0">
-                                                                    <div className="font-bold text-base tracking-tight truncate">{app.applicant?.name}</div>
-                                                                    <div className="text-xs text-muted-foreground truncate hidden sm:block font-medium">{app.applicant?.email}</div>
+                                                                    <div
+                                                                        className="font-extrabold text-sm tracking-tight truncate cursor-pointer hover:text-primary transition-colors"
+                                                                        onClick={() => {
+                                                                            setSelectedCandidateId(app.applicant_id);
+                                                                            setSelectedCandidateName(app.applicant?.name);
+                                                                            setProfileDialogOpen(true);
+                                                                        }}
+                                                                    >
+                                                                        {app.applicant?.name}
+                                                                    </div>
+                                                                    <div className="text-[10px] text-muted-foreground truncate hidden sm:block font-medium">{app.applicant?.email}</div>
                                                                 </div>
                                                             </div>
                                                         </TableCell>
-                                                        <TableCell>
-                                                            <Badge variant="outline" className="capitalize rounded-full px-4 py-1 font-bold text-[10px] tracking-widest border-primary/20 bg-primary/5 text-primary">
+                                                        <TableCell className="py-2.5">
+                                                            <Badge variant="outline" className="capitalize rounded-full px-2.5 py-0.5 font-bold text-[9px] tracking-widest border-primary/20 bg-primary/5 text-primary">
                                                                 {app.status}
                                                             </Badge>
                                                         </TableCell>
-                                                        <TableCell className="hidden sm:table-cell">
-                                                            <div className="flex items-center gap-3">
-                                                                <div className="w-24 h-2 bg-muted rounded-full overflow-hidden border p-[1px]">
-                                                                    <div className="bg-primary h-full rounded-full transition-all duration-1000" style={{ width: `${app.match_score || 0}%` }} />
+                                                        <TableCell className="py-2.5">
+                                                            <div className="flex items-center gap-2">
+                                                                <div className="w-14 h-1.5 bg-muted rounded-full overflow-hidden border p-[1px]">
+                                                                    <div className={cn("h-full rounded-full transition-all duration-1000", (app.match_score || 0) > 70 ? "bg-emerald-500" : "bg-amber-500")} style={{ width: `${app.match_score || 0}%` }} />
                                                                 </div>
-                                                                <span className="text-xs font-extrabold italic">{app.match_score || 0}%</span>
+                                                                <span className="text-[10px] font-extrabold italic">{Math.round(app.match_score || 0)}%</span>
                                                             </div>
                                                         </TableCell>
-                                                        <TableCell className="text-sm font-extrabold hidden md:table-cell text-right text-muted-foreground">
+                                                        <TableCell className="py-2.5 text-[11px] font-extrabold hidden md:table-cell text-right text-muted-foreground whitespace-nowrap">
                                                             {format(new Date(app.created_at), 'MMM d, yyyy')}
                                                         </TableCell>
-                                                        <TableCell className="pr-8 text-right">
+                                                        <TableCell className="pr-6 py-2.5 text-right">
                                                             <div className="flex items-center justify-end gap-2">
-                                                                <Button variant="secondary" size="sm" asChild className="rounded-full px-6 font-extrabold text-[10px] uppercase tracking-widest h-9 border">
-                                                                    <Link to={`/dashboard/admin/jobs/applications/${app.id}`}>
-                                                                        Audit Profile
-                                                                    </Link>
+                                                                <Button
+                                                                    variant="secondary"
+                                                                    size="sm"
+                                                                    className="rounded-full px-4 font-extrabold text-[9px] uppercase tracking-widest h-7 border hover:bg-background hover:border-primary/50 transition-colors"
+                                                                    onClick={() => {
+                                                                        setSelectedCandidateId(app.applicant_id);
+                                                                        setSelectedCandidateName(app.applicant?.name);
+                                                                        setProfileDialogOpen(true);
+                                                                    }}
+                                                                >
+                                                                    Audit
                                                                 </Button>
                                                             </div>
                                                         </TableCell>
@@ -537,6 +655,64 @@ const AdminJobDetails = () => {
                                                 ))}
                                             </TableBody>
                                         </Table>
+                                    )}
+
+                                    {/* Mobile Cards View */}
+                                    {filteredApplications.length > 0 && (
+                                        <div className="md:hidden divide-y divide-border/40">
+                                            {filteredApplications.map((app: any) => (
+                                                <div key={app.id} className="p-3 space-y-3">
+                                                    <div className="flex items-center justify-between">
+                                                        <div className="flex items-center gap-3">
+                                                            <Avatar className="h-9 w-9 border-2 border-background shadow-sm">
+                                                                <AvatarImage src={`/storage/${app.applicant?.avatar?.replace(/^\/?storage\//, '')}`} />
+                                                                <AvatarFallback className="font-extrabold text-xs bg-primary/10 text-primary">{app.applicant?.name?.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                            </Avatar>
+                                                            <div className="min-w-0">
+                                                                <div
+                                                                    className="font-extrabold text-sm tracking-tight truncate cursor-pointer hover:text-primary transition-colors"
+                                                                    onClick={() => {
+                                                                        setSelectedCandidateId(app.applicant_id);
+                                                                        setSelectedCandidateName(app.applicant?.name);
+                                                                        setProfileDialogOpen(true);
+                                                                    }}
+                                                                >
+                                                                    {app.applicant?.name}
+                                                                </div>
+                                                                <div className="text-[10px] text-muted-foreground font-medium">{format(new Date(app.created_at), 'MMM d, yyyy')}</div>
+                                                            </div>
+                                                        </div>
+                                                        <Badge variant="outline" className="capitalize rounded-full px-2.5 py-0 text-[10px] font-bold tracking-widest border-primary/20 bg-primary/5 text-primary">
+                                                            {app.status}
+                                                        </Badge>
+                                                    </div>
+
+                                                    <div className="flex items-center justify-between bg-muted/30 rounded-lg p-2.5 border border-border/40">
+                                                        <div className="flex flex-col gap-1">
+                                                            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Fit Score</span>
+                                                            <div className="flex items-center gap-2">
+                                                                <div className="w-16 h-1.5 bg-background rounded-full overflow-hidden border p-[1px]">
+                                                                    <div className={cn("h-full rounded-full transition-all duration-1000", (app.match_score || 0) > 70 ? "bg-emerald-500" : "bg-amber-500")} style={{ width: `${app.match_score || 0}%` }} />
+                                                                </div>
+                                                                <span className="text-[10px] font-extrabold italic">{Math.round(app.match_score || 0)}%</span>
+                                                            </div>
+                                                        </div>
+                                                        <Button
+                                                            variant="secondary"
+                                                            size="sm"
+                                                            className="rounded-full px-4 font-bold text-[10px] uppercase tracking-widest h-7 shadow-sm"
+                                                            onClick={() => {
+                                                                setSelectedCandidateId(app.applicant_id);
+                                                                setSelectedCandidateName(app.applicant?.name);
+                                                                setProfileDialogOpen(true);
+                                                            }}
+                                                        >
+                                                            Audit
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
                                     )}
                                 </div>
                             </div>
@@ -574,7 +750,7 @@ const AdminJobDetails = () => {
                                                 <TableRow className="hover:bg-transparent border-none">
                                                     <TableHead className="pl-8 py-6 font-bold uppercase text-[10px] tracking-widest">Matched Talent</TableHead>
                                                     <TableHead className="hidden sm:table-cell py-6 font-bold uppercase text-[10px] tracking-widest">Alignment Radar</TableHead>
-                                                    <TableHead className="py-6 font-bold uppercase text-[10px] tracking-widest">Velocity</TableHead>
+                                                    <TableHead className="py-6 font-bold uppercase text-[10px] tracking-widest">Skill Match</TableHead>
                                                     <TableHead className="hidden md:table-cell py-6 font-bold uppercase text-[10px] tracking-widest">Status</TableHead>
                                                     <TableHead className="pr-8 py-6 text-right font-bold uppercase text-[10px] tracking-widest">Action</TableHead>
                                                 </TableRow>
@@ -589,7 +765,16 @@ const AdminJobDetails = () => {
                                                                     <AvatarFallback className="font-bold bg-amber-500/10 text-amber-600">{m.user?.name?.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                                 </Avatar>
                                                                 <div className="min-w-0">
-                                                                    <div className="font-bold text-base tracking-tight truncate">{m.user?.name}</div>
+                                                                    <div
+                                                                        className="font-bold text-base tracking-tight truncate cursor-pointer hover:text-primary transition-colors"
+                                                                        onClick={() => {
+                                                                            setSelectedCandidateId(m.user?.id);
+                                                                            setSelectedCandidateName(m.user?.name);
+                                                                            setProfileDialogOpen(true);
+                                                                        }}
+                                                                    >
+                                                                        {m.user?.name}
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </TableCell>
@@ -603,7 +788,7 @@ const AdminJobDetails = () => {
                                                                     <div
                                                                         className={cn(
                                                                             "h-full rounded-full transition-all duration-1500",
-                                                                            (m.score || 0) > 70 ? "bg-emerald-500" : (m.score || 0) > 40 ? "bg-amber-500" : "bg-destructive"
+                                                                            (m.score || 0) >= 80 ? "bg-emerald-500" : ((m.score || 0) >= 60 ? "bg-emerald-400" : ((m.score || 0) >= 40 ? "bg-amber-500" : "bg-destructive"))
                                                                         )}
                                                                         style={{ width: `${m.score || 0}%` }}
                                                                     />
@@ -617,15 +802,28 @@ const AdminJobDetails = () => {
                                                             </div>
                                                         </TableCell>
                                                         <TableCell className="hidden md:table-cell">
-                                                            <Badge variant="outline" className="text-emerald-700 bg-emerald-50 border-emerald-200 text-[10px] font-extrabold uppercase rounded-full px-3 py-1">
-                                                                ✓ Primed for Role
+                                                            <Badge variant="outline" className={cn(
+                                                                "text-[10px] font-extrabold uppercase rounded-full px-3 py-1 border",
+                                                                (m.score || 0) >= 80 ? "text-emerald-700 bg-emerald-50 border-emerald-200" :
+                                                                    ((m.score || 0) >= 60 ? "text-teal-700 bg-teal-50 border-teal-200" :
+                                                                        ((m.score || 0) >= 40 ? "text-amber-700 bg-amber-50 border-amber-200" : "text-rose-700 bg-rose-50 border-rose-200"))
+                                                            )}>
+                                                                {(m.score || 0) >= 80 ? '✓ Top Match' :
+                                                                    ((m.score || 0) >= 60 ? 'Strong Candidate' :
+                                                                        ((m.score || 0) >= 40 ? 'Potential Match' : 'Weak Match'))}
                                                             </Badge>
                                                         </TableCell>
                                                         <TableCell className="pr-8 text-right">
-                                                            <Button size="sm" className="rounded-full px-7 font-bold text-[10px] uppercase tracking-widest bg-primary hover:bg-primary/90 h-10 border border-primary/20" asChild>
-                                                                <Link to={`/dashboard/admin/users/${m.user?.id}?job_id=${id}`}>
-                                                                    Audit
-                                                                </Link>
+                                                            <Button
+                                                                size="sm"
+                                                                className="rounded-full px-7 font-bold text-[10px] uppercase tracking-widest bg-primary hover:bg-primary/90 h-10 border border-primary/20"
+                                                                onClick={() => {
+                                                                    setSelectedCandidateId(m.user?.id);
+                                                                    setSelectedCandidateName(m.user?.name);
+                                                                    setProfileDialogOpen(true);
+                                                                }}
+                                                            >
+                                                                Audit
                                                             </Button>
                                                         </TableCell>
                                                     </TableRow>
@@ -638,6 +836,13 @@ const AdminJobDetails = () => {
                         </TabsContent>
                     </>
                 </Tabs >
+                <CandidateProfileDialog
+                    open={profileDialogOpen}
+                    onOpenChange={setProfileDialogOpen}
+                    candidateId={selectedCandidateId}
+                    jobId={id ?? null}
+                    candidateName={selectedCandidateName}
+                />
             </div >
         </DashboardLayout >
     );

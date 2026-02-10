@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
-    Search, Loader2, Briefcase, ChevronLeft, ChevronRight, Star, LayoutGrid, List, Filter, MapPin
+    Search, Loader2, Briefcase, ChevronLeft, ChevronRight, Star, LayoutGrid, List, Filter, MapPin, ChevronDown
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -143,96 +143,192 @@ const Jobs = () => {
                     </div>
 
                     {/* Single Row Search & Filters Bar */}
-                    <div id="search" className="bg-card/50 backdrop-blur-sm border border-border rounded-2xl p-1.5 md:p-2 mb-10 shadow-sm">
-                        <div className="flex flex-col md:flex-row items-stretch md:items-center gap-1.5 md:gap-2">
-                            {/* Search & Location Group */}
-                            <div className="flex-1 flex flex-col md:flex-row items-stretch md:items-center gap-px md:gap-2 bg-secondary/20 md:bg-transparent rounded-xl overflow-hidden md:overflow-visible">
-                                {/* Search Input */}
-                                <div className="flex-1 flex items-center px-4 h-16 md:h-12 bg-secondary/40 md:rounded-xl group focus-within:bg-secondary/60 transition-colors">
-                                    <Search className="w-5 h-5 text-muted-foreground mr-3 flex-shrink-0" />
-                                    <Input
-                                        placeholder="Search jobs by title..."
-                                        value={searchTerm}
-                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                        onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                                        className="border-0 bg-transparent shadow-none focus-visible:ring-0 h-full text-base p-0 w-full"
-                                    />
+                    <div id="search" className="mb-10">
+                        {/* Mobile View */}
+                        <div className="lg:hidden bg-background border border-border rounded-[2rem] p-6 shadow-xl shadow-gold/10 space-y-6">
+                            <div className="space-y-4">
+                                {/* Industry (Category) */}
+                                <div className="space-y-2">
+                                    <div className="flex items-center gap-3 px-1">
+                                        <Briefcase className="w-5 h-5 text-plum" />
+                                        <Select value={selectedCategory} onValueChange={(val) => { setSelectedCategory(val); setCurrentPage(1); }}>
+                                            <SelectTrigger className="border-0 bg-transparent shadow-none focus:ring-0 h-auto p-0 text-base font-medium text-muted-foreground w-full justify-between">
+                                                <SelectValue placeholder="Industry" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {categories.map((cat: JobCategory) => (
+                                                    <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="h-px bg-gold/10" />
                                 </div>
 
-                                <div className="hidden md:block w-px h-8 bg-border/50 mx-1" />
-                                <div className="block md:hidden h-px bg-border/10 mx-4" />
+                                {/* Location */}
+                                <div className="space-y-2">
+                                    <div className="flex items-center gap-3 px-1">
+                                        <MapPin className="w-5 h-5 text-plum" />
+                                        <div className="flex-1 flex items-center justify-between">
+                                            <Input
+                                                placeholder="Location"
+                                                value={locationTerm}
+                                                onChange={(e) => setLocationTerm(e.target.value)}
+                                                className="border-0 bg-transparent shadow-none focus-visible:ring-0 h-auto p-0 text-base font-medium text-muted-foreground w-full"
+                                            />
+                                            <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                                        </div>
+                                    </div>
+                                    <div className="h-px bg-gold/10" />
+                                </div>
 
-                                {/* Location Input */}
-                                <div className="flex-1 flex items-center px-4 h-16 md:h-12 bg-secondary/40 md:rounded-xl group focus-within:bg-secondary/60 transition-colors">
-                                    <MapPin className="w-5 h-5 text-muted-foreground mr-3 flex-shrink-0" />
-                                    <Input
-                                        placeholder="Location..."
-                                        value={locationTerm}
-                                        onChange={(e) => setLocationTerm(e.target.value)}
-                                        onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                                        className="border-0 bg-transparent shadow-none focus-visible:ring-0 h-full text-base p-0 w-full"
-                                    />
+                                {/* Keyword */}
+                                <div className="space-y-2">
+                                    <div className="flex items-center gap-3 px-1">
+                                        <LayoutGrid className="w-5 h-5 text-plum" />
+                                        <Input
+                                            placeholder="Your keyword..."
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                            className="border-0 bg-transparent shadow-none focus-visible:ring-0 h-auto p-0 text-base font-medium text-muted-foreground w-full"
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="hidden lg:block w-px h-8 bg-border/50 mx-1" />
-
-                            {/* Filters Section - Integrated into single row on desktop */}
-                            <div className={`${showMobileFilters ? 'flex' : 'hidden lg:flex'} flex-col md:flex-row items-stretch md:items-center gap-1.5 md:gap-2`}>
-                                <Select value={selectedCategory} onValueChange={(val) => { setSelectedCategory(val); setCurrentPage(1); }}>
-                                    <SelectTrigger className="w-full md:w-auto md:min-w-[130px] bg-secondary/30 border-0 h-10 md:h-12 rounded-xl text-sm px-4">
-                                        <SelectValue placeholder="Category" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {categories.map((cat: JobCategory) => (
-                                            <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-
-                                <Select value={selectedType} onValueChange={(val) => { setSelectedType(val); setCurrentPage(1); }}>
-                                    <SelectTrigger className="w-full md:w-auto md:min-w-[120px] bg-secondary/30 border-0 h-10 md:h-12 rounded-xl text-sm px-4">
-                                        <SelectValue placeholder="Job Type" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {jobTypes.map((type) => (
-                                            <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-
-                                <Select value={selectedLevel} onValueChange={(val) => { setSelectedLevel(val); setCurrentPage(1); }}>
-                                    <SelectTrigger className="w-full md:w-auto md:min-w-[130px] bg-secondary/30 border-0 h-10 md:h-12 rounded-xl text-sm px-4">
-                                        <SelectValue placeholder="Experience" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {experienceLevels.map((level) => (
-                                            <SelectItem key={level.value} value={level.value}>{level.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-
-                                {(selectedCategory || selectedType || selectedLevel) && (
-                                    <Button variant="ghost" size="sm" className="h-10 md:h-12 px-3 text-xs text-muted-foreground hover:text-primary transition-colors" onClick={handleClearFilters}>
-                                        Clear
-                                    </Button>
-                                )}
-                            </div>
-
-                            {/* Mobile Filter Toggle & Search Button */}
-                            <div className="flex items-center gap-2 h-12">
+                            <div className="flex gap-3 pt-2">
                                 <Button
-                                    variant="outline"
-                                    className="flex-1 lg:hidden h-full rounded-xl bg-secondary/20 border-border/50 font-medium"
-                                    onClick={() => setShowMobileFilters(!showMobileFilters)}
+                                    onClick={handleSearch}
+                                    className="flex-1 h-14 bg-plum hover:bg-plum/90 text-white rounded-2xl font-bold flex items-center justify-center gap-2"
                                 >
-                                    <Filter size={18} className="mr-2" />
-                                    <span>Filters</span>
-                                </Button>
-                                <Button onClick={handleSearch} variant="default" className="flex-1 md:flex-none h-full px-8 rounded-xl font-semibold shadow-lg shadow-primary/10 transition-all hover:scale-[1.02] active:scale-[0.98]">
-                                    <Search size={18} className="mr-2" />
+                                    <Search size={20} />
                                     <span>Search</span>
                                 </Button>
+                                <Button
+                                    variant="lux"
+                                    onClick={() => setShowMobileFilters(!showMobileFilters)}
+                                    className="flex-1 h-14 rounded-2xl"
+                                >
+                                    Advanced Filter
+                                </Button>
+                            </div>
+
+                            {/* Mobile Additional Filters (Expandable) */}
+                            {showMobileFilters && (
+                                <motion.div
+                                    initial={{ opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: 'auto' }}
+                                    className="pt-4 space-y-4 border-t border-border/50"
+                                >
+                                    <Select value={selectedType} onValueChange={(val) => { setSelectedType(val); setCurrentPage(1); }}>
+                                        <SelectTrigger className="w-full bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
+                                            <SelectValue placeholder="Job Type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {jobTypes.map((type) => (
+                                                <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+
+                                    <Select value={selectedLevel} onValueChange={(val) => { setSelectedLevel(val); setCurrentPage(1); }}>
+                                        <SelectTrigger className="w-full bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
+                                            <SelectValue placeholder="Experience" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {experienceLevels.map((level) => (
+                                                <SelectItem key={level.value} value={level.value}>{level.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+
+                                    {(selectedCategory || selectedType || selectedLevel || searchTerm || locationTerm) && (
+                                        <Button
+                                            variant="ghost"
+                                            className="w-full text-muted-foreground hover:text-primary"
+                                            onClick={handleClearFilters}
+                                        >
+                                            Clear All Filters
+                                        </Button>
+                                    )}
+                                </motion.div>
+                            )}
+                        </div>
+
+                        {/* Desktop View */}
+                        <div className="hidden lg:block bg-card/50 backdrop-blur-sm border border-border rounded-2xl p-2 shadow-sm">
+                            <div className="flex items-center gap-2">
+                                {/* Search & Location Group */}
+                                <div className="flex-1 flex items-center gap-2">
+                                    {/* Search Input */}
+                                    <div className="flex-1 flex items-center px-4 h-12 bg-secondary/40 rounded-xl group focus-within:bg-secondary/60 transition-colors">
+                                        <Search className="w-5 h-5 text-muted-foreground mr-3 flex-shrink-0" />
+                                        <Input
+                                            placeholder="Search jobs by title..."
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                                            className="border-0 bg-transparent shadow-none focus-visible:ring-0 h-full text-base p-0 w-full"
+                                        />
+                                    </div>
+
+                                    <div className="w-px h-8 bg-border/50 mx-1" />
+
+                                    {/* Location Input */}
+                                    <div className="flex-1 flex items-center px-4 h-12 bg-secondary/40 rounded-xl group focus-within:bg-secondary/60 transition-colors">
+                                        <MapPin className="w-5 h-5 text-muted-foreground mr-3 flex-shrink-0" />
+                                        <Input
+                                            placeholder="Location..."
+                                            value={locationTerm}
+                                            onChange={(e) => setLocationTerm(e.target.value)}
+                                            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                                            className="border-0 bg-transparent shadow-none focus-visible:ring-0 h-full text-base p-0 w-full"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="w-px h-8 bg-border/50 mx-1" />
+
+                                {/* Filters Section */}
+                                <div className="flex items-center gap-2">
+                                    <Select value={selectedCategory} onValueChange={(val) => { setSelectedCategory(val); setCurrentPage(1); }}>
+                                        <SelectTrigger className="min-w-[130px] bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
+                                            <SelectValue placeholder="Category" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {categories.map((cat: JobCategory) => (
+                                                <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+
+                                    <Select value={selectedType} onValueChange={(val) => { setSelectedType(val); setCurrentPage(1); }}>
+                                        <SelectTrigger className="min-w-[120px] bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
+                                            <SelectValue placeholder="Job Type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {jobTypes.map((type) => (
+                                                <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+
+                                    <Select value={selectedLevel} onValueChange={(val) => { setSelectedLevel(val); setCurrentPage(1); }}>
+                                        <SelectTrigger className="min-w-[130px] bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
+                                            <SelectValue placeholder="Experience" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {experienceLevels.map((level) => (
+                                                <SelectItem key={level.value} value={level.value}>{level.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+
+                                    <Button onClick={handleSearch} variant="default" className="h-12 px-8 rounded-xl font-semibold shadow-lg shadow-primary/10 transition-all hover:scale-[1.02] active:scale-[0.98]">
+                                        <Search size={18} className="mr-2" />
+                                        <span>Search</span>
+                                    </Button>
+                                </div>
                             </div>
                         </div>
                     </div>

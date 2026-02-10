@@ -42,6 +42,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import axios from "axios";
 import { KanbanBoard, Candidate, PipelineStage } from "@/components/recruitment/KanbanBoard";
+import { CandidateProfileDialog } from "@/components/recruitment/CandidateProfileDialog";
 
 const CandidateApplications = () => {
     const navigate = useNavigate();
@@ -100,6 +101,17 @@ const CandidateApplications = () => {
         notes: ""
     });
     const [isScheduling, setIsScheduling] = useState(false);
+
+    // Profile Dialog State
+    const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+    const [selectedCandidateId, setSelectedCandidateId] = useState<number | null>(null);
+    const [selectedJobId, setSelectedJobId] = useState<number | null>(null);
+
+    const openProfile = (candidateId: number, jobId?: number) => {
+        setSelectedCandidateId(candidateId);
+        if (jobId) setSelectedJobId(jobId);
+        setProfileDialogOpen(true);
+    };
 
 
 
@@ -358,22 +370,22 @@ const CandidateApplications = () => {
                                         </div>
                                         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
                                             {(activeTab === 'all' || activeTab === 'pending' || activeTab === 'reviewed') && (
-                                                <Button size="sm" variant="outline" className="h-8 border-green-200 text-green-600 bg-green-50/50 hover:bg-green-50" onClick={() => handleBulkAction('shortlisted')}>
+                                                <Button size="sm" variant="outline" className="h-8 border-green-200 text-green-600 bg-green-50/50 hover:bg-green-50 dark:border-green-800 dark:text-green-400 dark:bg-green-900/20 dark:hover:bg-green-900/30" onClick={() => handleBulkAction('shortlisted')}>
                                                     <CheckCircle className="mr-2 h-3.5 w-3.5" /> Bulk Shortlist
                                                 </Button>
                                             )}
                                             {(activeTab === 'all' || activeTab === 'shortlisted') && (
-                                                <Button size="sm" variant="outline" className="h-8 border-purple-200 text-purple-600 bg-purple-50/50 hover:bg-purple-50" onClick={() => handleBulkAction('interviewed')}>
+                                                <Button size="sm" variant="outline" className="h-8 border-purple-200 text-purple-600 bg-purple-50/50 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-400 dark:bg-purple-900/20 dark:hover:bg-purple-900/30" onClick={() => handleBulkAction('interviewed')}>
                                                     <Calendar className="mr-2 h-3.5 w-3.5" /> Bulk Interview
                                                 </Button>
                                             )}
                                             {activeTab === 'interviewed' && (
-                                                <div className="flex items-center gap-1 p-1 bg-blue-50/50 border border-blue-100 rounded text-[10px] text-blue-600 font-medium">
+                                                <div className="flex items-center gap-1 p-1 bg-blue-50/50 border border-blue-100 rounded text-[10px] text-blue-600 font-medium dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-400">
                                                     <Briefcase className="h-3 w-3" /> Go to Details to make offers
                                                 </div>
                                             )}
                                             {(activeTab !== 'hired' && activeTab !== 'offered') && (
-                                                <Button size="sm" variant="outline" className="h-8 border-red-200 text-red-600 bg-red-50/50 hover:bg-red-50" onClick={() => handleBulkAction('rejected')}>
+                                                <Button size="sm" variant="outline" className="h-8 border-red-200 text-red-600 bg-red-50/50 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:bg-red-900/20 dark:hover:bg-red-900/30" onClick={() => handleBulkAction('rejected')}>
                                                     <Ban className="mr-2 h-3.5 w-3.5" /> Bulk Reject
                                                 </Button>
                                             )}
@@ -422,7 +434,15 @@ const CandidateApplications = () => {
                                                                 <AvatarFallback className="bg-primary/5 text-primary text-xs">{app.applicant?.name?.charAt(0)}</AvatarFallback>
                                                             </Avatar>
                                                             <div>
-                                                                <div className="font-medium">{app.applicant?.name}</div>
+                                                                <button
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        openProfile(app.applicant_id, app.job_id);
+                                                                    }}
+                                                                    className="font-medium hover:text-primary transition-colors text-left"
+                                                                >
+                                                                    {app.applicant?.name}
+                                                                </button>
                                                                 <div className="text-xs text-muted-foreground hidden sm:block">{app.applicant?.email}</div>
                                                             </div>
                                                         </div>
@@ -655,7 +675,17 @@ const CandidateApplications = () => {
                                                     <StatusBadge status={app.status || 'pending'} />
                                                 </div>
                                             </div>
-                                            <CardTitle className="text-base mt-2">{app.applicant?.name}</CardTitle>
+                                            <CardTitle className="text-base mt-2">
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        openProfile(app.applicant_id, app.job_id);
+                                                    }}
+                                                    className="hover:text-primary transition-colors text-left"
+                                                >
+                                                    {app.applicant?.name}
+                                                </button>
+                                            </CardTitle>
                                             <CardDescription className="text-xs truncate">{app.job?.title}</CardDescription>
                                             {app.vetting_notes && app.vetting_notes.length > 0 && (
                                                 <div className="mt-2 text-[10px] text-amber-600 bg-amber-50 rounded px-2 py-1 border border-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800/50 truncate">
@@ -784,6 +814,14 @@ const CandidateApplications = () => {
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
+
+                {/* Candidate Profile Popup */}
+                <CandidateProfileDialog
+                    open={profileDialogOpen}
+                    onOpenChange={setProfileDialogOpen}
+                    candidateId={selectedCandidateId}
+                    jobId={selectedJobId}
+                />
             </div>
         </DashboardLayout>
     );

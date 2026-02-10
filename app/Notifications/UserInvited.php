@@ -41,12 +41,19 @@ class UserInvited extends Notification implements ShouldQueue, ShouldBroadcast
     {
         return (new MailMessage)
             ->subject('Invitation to A27 Unified Hub')
-            ->greeting('Hello ' . $notifiable->name . ',')
-            ->line('You have been invited to join the A27 Unified Hub.')
-            ->line('An account has been created for you. Please click the button below to set your password and access your account.')
-            ->action('Set Password & Login', $this->resetUrl)
-            ->line('This invitation link will expire in 60 minutes.')
-            ->line('If you did not expect this invitation, no further action is required.');
+            ->view('emails.generic', [
+                'greeting' => 'Hello ' . $notifiable->name . ',',
+                'introLines' => [
+                    'You have been invited to join the <strong>A27 Unified Hub</strong>.',
+                    'An account has been created for you. Please click the button below to set your password and access your account.'
+                ],
+                'actionText' => 'Set Password & Login',
+                'actionUrl' => $this->resetUrl,
+                'outroLines' => [
+                    'This invitation link will expire in 60 minutes.',
+                    'If you did not expect this invitation, no further action is required.'
+                ]
+            ]);
     }
 
     /**

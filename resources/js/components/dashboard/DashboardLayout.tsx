@@ -207,6 +207,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           { name: "Invitations", href: "/dashboard/recruitment/invitations" },
           { name: "Saved Jobs", href: "/dashboard/recruitment/saved" },
           { name: "Interviews", href: "/dashboard/recruitment/interviews" },
+          { name: "Placement Fees", href: "/dashboard/recruitment/commissions" },
           { name: "CV Builder", href: "/dashboard/profile?tab=resume" },
         ]
       },

@@ -43,9 +43,9 @@ class VettingService
         $score += $skillPoints;
         
         if ($skillResult['score'] < 50) { 
-            $missingCount = count($skillResult['missing']);
+            $missingCount = count($skillResult['missing_must'] ?? []);
             if ($missingCount > 0) {
-                $missingStr = implode(', ', array_slice($skillResult['missing'], 0, 5));
+                $missingStr = implode(', ', array_slice($skillResult['missing_must'], 0, 5));
                 $flags[] = "Skills Gap: Missing " . $missingStr . ($missingCount > 5 ? "..." : "");
             }
         }
@@ -74,43 +74,151 @@ class VettingService
             $flags[] = $locResult['message'];
         }
 
+        // 6. Generate Narrative Reasoning
+        $reasoning = $this->generateReasoning($score, $skillResult, $eduResult, $expResult, $typeResult, $locResult);
+        
+        // 7. Calculate Confidence Score (Data completeness)
+        $confidence = $this->calculateConfidence($resume);
+
         return [
             'score' => round($score),
             'flags' => $flags,
+            'reasoning' => $reasoning,
+            'confidence' => $confidence,
             'skill_match_percent' => $skillResult['percent'],
             'breakdown' => [
                 'education' => [
                     'score' => $eduResult['passed'] ? $wEdu : 0,
                     'max' => $wEdu,
                     'passed' => $eduResult['passed'],
-                    'message' => $eduResult['message'] ?? ''
+                    'status' => $eduResult['status'] ?? ($eduResult['passed'] ? 'match' : 'gap'),
+                    'message' => $eduResult['message'] ?? '',
+                    'required' => $eduResult['required'] ?? 'N/A',
+                    'provided' => $eduResult['provided'] ?? 'N/A',
+                    'summary' => $eduResult['passed'] 
+                        ? "Candidate meets or exceeds the education requirements (" . ($eduResult['provided'] ?? 'Verified') . ")."
+                        : ($eduResult['message'] ?? "Education level mismatch.")
                 ],
                 'skills' => [
                     'score' => round($skillPoints, 1),
                     'max' => $wSkill,
                     'percent' => $skillResult['percent'],
-                    'missing' => $skillResult['missing'] ?? []
+                    'status' => $skillResult['status'] ?? ($skillResult['percent'] >= 80 ? 'match' : ($skillResult['percent'] >= 50 ? 'gap' : 'gap')), 
+                    'must_have' => [
+                        'matched' => $skillResult['matches_must'] ?? [],
+                        'missing' => $skillResult['missing_must'] ?? []
+                    ],
+                    'nice_to_have' => [
+                        'matched' => $skillResult['matches_nice'] ?? [],
+                        'missing' => $skillResult['missing_nice'] ?? []
+                    ],
+                    'summary' => $skillResult['percent'] >= 80 
+                        ? "Strong technical alignment with " . count($skillResult['matches_must'] ?? []) . " critical skills verified."
+                        : (count($skillResult['missing_must'] ?? []) > 0 
+                            ? "Gap detected in critical skills: " . implode(', ', array_slice($skillResult['missing_must'], 0, 2)) 
+                            : "Partial match with secondary requirements.")
                 ],
                 'experience' => [
                     'score' => $expResult['passed'] ? $wExp : 0,
                     'max' => $wExp,
                     'passed' => $expResult['passed'],
-                    'message' => $expResult['message'] ?? ''
+                    'status' => $expResult['status'] ?? ($expResult['passed'] ? 'match' : 'gap'),
+                    'message' => $expResult['message'] ?? '',
+                    'required' => $expResult['required'] ?? 'N/A',
+                    'provided' => $expResult['provided'] ?? 'N/A',
+                    'summary' => $expResult['passed']
+                        ? "Tenure follows the target profile for this level (" . ($expResult['provided'] ?? 'Verified') . ")."
+                        : ($expResult['message'] ?? "Experience level mismatch.")
                 ],
                 'job_type' => [
                     'score' => $typeResult['passed'] ? $wType : 0,
                     'max' => $wType,
                     'passed' => $typeResult['passed'],
-                    'message' => $typeResult['message'] ?? ''
+                    'status' => $typeResult['status'] ?? ($typeResult['passed'] ? 'match' : 'gap'),
+                    'message' => $typeResult['message'] ?? '',
+                    'summary' => $typeResult['passed']
+                        ? "Working arrangement preferences are fully compatible."
+                        : "Candidate's preferences may conflict with this role."
                 ],
                 'location' => [
                     'score' => $locResult['passed'] ? $wLoc : 0,
                     'max' => $wLoc,
                     'passed' => $locResult['passed'],
-                    'message' => $locResult['message'] ?? ''
+                    'status' => $locResult['status'] ?? ($locResult['passed'] ? 'match' : 'gap'),
+                    'message' => $locResult['message'] ?? '',
+                    'summary' => $locResult['passed']
+                        ? "Logistical alignment verified (Location/Remote accessibility)."
+                        : "Geographic location mismatch identified."
                 ]
             ]
         ];
+    }
+
+    protected function generateReasoning($score, $skills, $edu, $exp, $type, $loc): string
+    {
+        // 1. Determine Strength Label
+        $strength = $score >= 80 ? "EXCEPTIONAL" : ($score >= 60 ? "STRONG" : (($score >= 40) ? "MODERATE" : "WEAK"));
+        
+        $narrative = [];
+        
+        // 2. Main Statement
+        if ($score >= 80) {
+            $narrative[] = "Candidate presents as an {$strength} match, aligning closely with the ideal profile.";
+        } elseif ($score >= 60) {
+            $narrative[] = "Candidate is a {$strength} match with a solid foundation, though some specific requirements may be partial.";
+        } else {
+            $narrative[] = "Candidate profile shows significant gaps against the core requirements.";
+        }
+
+        // 3. Highlight Blockers (Gaps) first
+        $gaps = [];
+        if (($skills['status'] ?? '') === 'gap') {
+            $missingCount = count($skills['missing_must'] ?? []);
+            if ($missingCount > 0) {
+                $topMissing = implode(', ', array_slice($skills['missing_must'], 0, 2));
+                $gaps[] = "missing {$missingCount} critical skill(s) ({$topMissing})";
+            } else {
+                $gaps[] = "skill alignment is below 50%";
+            }
+        }
+        
+        if (($edu['status'] ?? '') === 'gap') {
+             $gaps[] = "education level ({$edu['provided']}) falls short of {$edu['required']}";
+        }
+        
+        if (($exp['status'] ?? '') === 'gap') {
+             $gaps[] = "experience level is {$exp['provided']} vs {$exp['required']}";
+        }
+
+        if (($loc['status'] ?? '') === 'gap') {
+            $gaps[] = "location does not match";
+        }
+
+        if (count($gaps) > 0) {
+            $narrative[] = "Primary concerns include: " . implode('; ', $gaps) . ".";
+        } else {
+            // 4. Highlight Strengths if no major gaps
+            $strengths = [];
+            if (($skills['status'] ?? '') === 'match') $strengths[] = "strong technical proficiency";
+            if (($edu['status'] ?? '') === 'match') $strengths[] = "verified educational background";
+            if (($exp['status'] ?? '') === 'match') $strengths[] = "tenure at the desired level";
+            
+            if (count($strengths) > 0) {
+                $narrative[] = "Key assets: " . implode(', ', $strengths) . ".";
+            }
+        }
+
+        return implode(' ', $narrative);
+    }
+
+    protected function calculateConfidence($resume): int
+    {
+        $points = 0;
+        if (!empty($resume->bio)) $points += 25;
+        if (!empty($resume->skills)) $points += 25;
+        if ($resume->experience && count($resume->experience) > 0) $points += 25;
+        if ($resume->education && count($resume->education) > 0) $points += 25;
+        return $points;
     }
 
     protected function getWeight(string $key, int $default): int
@@ -140,11 +248,12 @@ class VettingService
         $preferred = array_map('strtolower', $preferred);
 
         if (in_array('any', $preferred) || in_array($jobType, $preferred)) {
-            return ['passed' => true, 'message' => ''];
+            return ['passed' => true, 'status' => 'match', 'message' => ''];
         }
 
         return [
             'passed' => false,
+            'status' => 'gap',
             'message' => "Job Type Mismatch: Candidate prefers " . implode('/', array_map('ucfirst', $preferred))
         ];
     }
@@ -153,7 +262,7 @@ class VettingService
     {
         // If job is remote, location doesn't matter
         if (stripos($job->job_type, 'remote') !== false || stripos($job->location, 'remote') !== false) {
-             return ['passed' => true, 'message' => ''];
+             return ['passed' => true, 'status' => 'match', 'message' => ''];
         }
 
         // Get candidate location from profile
@@ -162,7 +271,7 @@ class VettingService
 
         if (!$profile || !$profile->state) {
             // Cannot verify
-            return ['passed' => true, 'message' => ''];
+            return ['passed' => true, 'status' => 'skipped', 'message' => 'Profile location not set'];
         }
 
         // Compare States (Simple check)
@@ -183,13 +292,13 @@ class VettingService
     {
         // If job has no requirement, pass
         if (!$job->experience_level) {
-            return ['passed' => true, 'message' => ''];
+            return ['passed' => true, 'status' => 'skipped', 'message' => 'No experience requirement set'];
         }
 
         // Load cache if needed
         if (self::$experienceRanks === null) {
             try {
-                self::$experienceRanks = ExperienceLevel::pluck('rank', 'slug')->toArray();
+                self::$experienceRanks = ExperienceLevel::pluck('sort_order', 'slug')->toArray();
             } catch (\Throwable $e) {
                 self::$experienceRanks = [];
             }
@@ -202,11 +311,19 @@ class VettingService
         if ($userRank < $jobRank) {
             return [
                 'passed' => false, 
-                'message' => "Experience Mismatch: Job requires {$job->experience_level}"
+                'status' => 'gap',
+                'required' => ucfirst($job->experience_level),
+                'provided' => ucfirst($resume->experience_level),
+                'message' => "Experience Mismatch: Job requires {$job->experience_level}, Candidate is at {$resume->experience_level} level."
             ];
         }
 
-        return ['passed' => true, 'message' => ''];
+        return [
+            'passed' => true,
+            'status' => 'match',
+            'required' => ucfirst($job->experience_level),
+            'provided' => ucfirst($resume->experience_level)
+        ];
     }
 
     protected function checkEducation(JobListing $job, Resume $resume): array
@@ -214,12 +331,12 @@ class VettingService
         // Safely access education levels relation
         $requiredLevels = $job->educationLevels ?? collect([]);
         if ($requiredLevels->count() == 0) {
-            return ['passed' => true, 'message' => ''];
+            return ['passed' => true, 'status' => 'skipped', 'message' => 'No education requirement set'];
         }
 
         // Find minimum required rank
-        $minReqRank = $requiredLevels->min('rank');
-        $reqName = $requiredLevels->where('rank', $minReqRank)->first()->name ?? 'Required Level';
+        $minReqRank = $requiredLevels->min('sort_order');
+        $reqName = $requiredLevels->where('sort_order', $minReqRank)->first()->name ?? 'Required Level';
 
         // Get User Max Rank
         $userEdus = is_array($resume->education_level) ? $resume->education_level : [$resume->education_level];
@@ -227,7 +344,7 @@ class VettingService
 
         if (self::$educationRanks === null) {
             try {
-                self::$educationRanks = EducationLevel::pluck('rank', 'slug')->toArray();
+                self::$educationRanks = EducationLevel::pluck('sort_order', 'slug')->toArray();
             } catch (\Throwable $e) {
                 self::$educationRanks = [];
             }
@@ -239,13 +356,23 @@ class VettingService
         }
 
         if ($userMaxRank < $minReqRank) {
+            $userSlug = array_search($userMaxRank, self::$educationRanks) ?: 'N/A';
             return [
                 'passed' => false,
+                'status' => 'gap',
+                'required' => $reqName,
+                'provided' => ucfirst(str_replace('-', ' ', $userSlug)),
                 'message' => "Education Mismatch: Job requires at least {$reqName}"
             ];
         }
 
-        return ['passed' => true, 'message' => ''];
+        $userSlug = array_search($userMaxRank, self::$educationRanks) ?: 'Verified';
+        return [
+            'passed' => true,
+            'status' => 'match',
+            'required' => $reqName,
+            'provided' => ucfirst(str_replace('-', ' ', $userSlug))
+        ];
     }
     protected function checkSkills(JobListing $job, Resume $resume): array
     {
@@ -267,7 +394,9 @@ class VettingService
         $totalSkills = count($mustHave) + count($niceHave);
         
         if ($totalSkills === 0) {
-            return ['score' => 50, 'percent' => 100, 'missing' => []]; // No requirements
+        if ($totalSkills === 0) {
+            return ['score' => 50, 'percent' => 100, 'status' => 'skipped', 'missing' => []]; // No requirements
+        }
         }
 
         // User Skills
@@ -289,40 +418,45 @@ class VettingService
         };
 
         $matchesMust = 0;
+        $matchesMustList = [];
         $missingMust = [];
         foreach ($mustHave as $skill) {
-            if ($checkMatch($skill)) $matchesMust++;
-            else $missingMust[] = ucfirst($skill);
+            if ($checkMatch($skill)) {
+                $matchesMust++;
+                $matchesMustList[] = ucfirst($skill);
+            } else {
+                $missingMust[] = ucfirst($skill);
+            }
         }
 
         $matchesNice = 0;
+        $matchesNiceList = [];
+        $missingNiceList = [];
         foreach ($niceHave as $skill) {
-            if ($checkMatch($skill)) $matchesNice++;
-            // We don't track missing nice-to-have as critical flags
+            if ($checkMatch($skill)) {
+                $matchesNice++;
+                $matchesNiceList[] = ucfirst($skill);
+            } else {
+                $missingNiceList[] = ucfirst($skill);
+            }
         }
 
         // 3. Scoring & Enforcement
         $totalMatches = $matchesMust + $matchesNice;
         $percent = ($totalMatches / $totalSkills) * 100;
         
-        // Check Strict Mode
-        $strictMode = (bool)$this->getWeight('vetting_skills_strict_mode', 0);
-        
-        if ($strictMode && count($missingMust) > 0) {
-            return [
-                'score' => 0, 
-                'percent' => $percent, // Keep tracking percent for display
-                'missing' => $missingMust,
-                'failed_strict' => true // Internal flag
-            ];
-        }
-
-        // Score Calculation (Scale 0-50 based on logic, or just return percent and let main loop weight it)
-        // Main loop uses 'percent' to calculate points.
-        // We return score 0-50 for legacy callers or use percent.
+        // Score Calculation
         $score = ($percent / 100) * 50;
 
-        return ['score' => $score, 'percent' => $percent, 'missing' => $missingMust];
+        return [
+            'score' => $score, 
+            'percent' => $percent, 
+            'status' => $percent >= 80 ? 'match' : ($percent >= 50 ? 'gap' : 'gap'), // Simple threshold for status
+            'matches_must' => $matchesMustList,
+            'missing_must' => $missingMust,
+            'matches_nice' => $matchesNiceList,
+            'missing_nice' => $missingNiceList
+        ];
     }
 
     protected function normalizeList($list): array

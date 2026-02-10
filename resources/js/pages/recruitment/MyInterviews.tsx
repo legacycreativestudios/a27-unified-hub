@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import {
     Calendar, Clock, MapPin, Video, Phone, Building,
-    CalendarPlus, CheckCircle2, Star
+    CalendarPlus, CheckCircle2, Star, MailOpen
 } from "lucide-react";
 import axios from "axios";
 import { format, isSameDay, parseISO, isPast } from "date-fns";
@@ -27,6 +27,7 @@ const MyInterviews = () => {
     const [activeTab, setActiveTab] = useState("list");
     const [viewScope, setViewScope] = useState<'global' | 'mine'>('global');
     const [feedbackModal, setFeedbackModal] = useState({ open: false, interview: null as any });
+    const [invitationsCount, setInvitationsCount] = useState(0);
 
     const handleFeedbackSuccess = (updatedInterview: any) => {
         setInterviews(prev => prev.map(i => i.id === updatedInterview.id ? updatedInterview : i));
@@ -39,7 +40,14 @@ const MyInterviews = () => {
                 const { data } = await axios.get("/interviews", {
                     params: { scope: (isAdmin || isStaff) ? viewScope : undefined }
                 });
-                setInterviews(data.data || data);
+                const fetchedInterviews = data.data || data;
+                setInterviews(fetchedInterviews);
+
+                // If candidate and no interviews, check for invitations
+                if (!isCompany && !isAdmin && !isStaff && fetchedInterviews.length === 0) {
+                    const invRes = await axios.get("/invitations");
+                    setInvitationsCount(invRes.data.total || invRes.data.length || 0);
+                }
             } catch (error) {
                 console.error("Failed to fetch interviews", error);
             } finally {
@@ -48,7 +56,7 @@ const MyInterviews = () => {
         };
 
         fetchInterviews();
-    }, [viewScope]);
+    }, [viewScope, isCompany, isAdmin, isStaff]);
 
     const getTypeIcon = (type: string) => {
         switch (type) {
@@ -64,7 +72,13 @@ const MyInterviews = () => {
         const end = format(new Date(parseISO(interview.scheduled_at).getTime() + interview.duration_minutes * 60000), "yyyyMMdd'T'HHmmss'Z'");
         const title = encodeURIComponent(`Interview: ${interview.application?.job?.title || "Job Interview"}`);
         const details = encodeURIComponent(interview.notes || "");
-        const location = encodeURIComponent(interview.location || "");
+
+        // Use meeting link or location based on type
+        const locationValue = interview.type === 'video'
+            ? (interview.meeting_link || interview.location || "")
+            : (interview.location || "");
+
+        const location = encodeURIComponent(locationValue);
         return `https://www.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&details=${details}&location=${location}`;
     };
 
@@ -138,31 +152,57 @@ const MyInterviews = () => {
                 <Tabs value={activeTab} className="mt-0">
                     <TabsContent value="list" className="mt-0 outline-none">
                         {interviews.length === 0 ? (
-                            <Card className="text-center py-16 border-dashed bg-muted/30">
-                                <CardContent>
-                                    <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                                        <Calendar className="h-8 w-8 text-muted-foreground opacity-20" />
-                                    </div>
-                                    <h3 className="text-xl font-semibold">No interviews scheduled yet</h3>
-                                    <p className="text-muted-foreground max-w-xs mx-auto mt-2 text-sm sm:text-base">
-                                        {isAdmin
-                                            ? (viewScope === 'global'
-                                                ? "No interviews have been scheduled across the entire platform yet."
-                                                : "You haven't scheduled any personal interviews with candidates yet.")
-                                            : (isCompany
-                                                ? "You haven't scheduled any interviews yet. Visit the Applications page to invite candidates."
-                                                : "When an employer invites you for an interview, it will appear here.")
-                                        }
-                                    </p>
-                                    {(isCompany || isAdmin || isStaff) && (
-                                        <Button asChild variant="default" className="mt-6">
-                                            <Link to={(isAdmin || isStaff) ? "/dashboard/admin/jobs/applications" : "/dashboard/recruitment/employer/applications"}>
-                                                Go to Applications
-                                            </Link>
-                                        </Button>
-                                    )}
-                                </CardContent>
-                            </Card>
+                            <div className="space-y-6">
+                                {invitationsCount > 0 && (
+                                    <Card className="bg-orange-500/5 border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/20 overflow-hidden">
+                                        <CardContent className="p-6">
+                                            <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+                                                <div className="h-16 w-16 bg-orange-100 dark:bg-orange-900/40 rounded-full flex items-center justify-center shrink-0">
+                                                    <MailOpen className="h-8 w-8 text-orange-600 dark:text-orange-400" />
+                                                </div>
+                                                <div className="flex-1 space-y-2">
+                                                    <h3 className="text-xl font-bold text-orange-950 dark:text-orange-100">
+                                                        Looking for your job invitation?
+                                                    </h3>
+                                                    <p className="text-orange-800/80 dark:text-orange-300/80 max-w-lg">
+                                                        You have <span className="font-bold">{invitationsCount} pending job invitation{invitationsCount !== 1 ? 's' : ''}</span>.
+                                                        Job invitations are separate from scheduled interviews.
+                                                    </p>
+                                                    <Button asChild className="bg-orange-600 hover:bg-orange-700 text-white mt-2">
+                                                        <Link to="/dashboard/recruitment/invitations">View Invitations Now</Link>
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                )}
+
+                                <Card className="text-center py-16 border-dashed bg-muted/30">
+                                    <CardContent>
+                                        <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                                            <Calendar className="h-8 w-8 text-muted-foreground opacity-20" />
+                                        </div>
+                                        <h3 className="text-xl font-semibold">No interviews scheduled yet</h3>
+                                        <p className="text-muted-foreground max-w-xs mx-auto mt-2 text-sm sm:text-base">
+                                            {isAdmin
+                                                ? (viewScope === 'global'
+                                                    ? "No interviews have been scheduled across the entire platform yet."
+                                                    : "You haven't scheduled any personal interviews with candidates yet.")
+                                                : (isCompany
+                                                    ? "You haven't scheduled any interviews yet. Visit the Applications page to invite candidates."
+                                                    : "When an employer invites you for an interview (after you accept their initial invitation and apply), it will appear here.")
+                                            }
+                                        </p>
+                                        {(isCompany || isAdmin || isStaff) && (
+                                            <Button asChild variant="default" className="mt-6">
+                                                <Link to={(isAdmin || isStaff) ? "/dashboard/admin/jobs/applications" : "/dashboard/recruitment/employer/applications"}>
+                                                    Go to Applications
+                                                </Link>
+                                            </Button>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </div>
                         ) : (
                             <div className="space-y-4">
                                 {interviews.map((interview) => (
@@ -208,7 +248,7 @@ const MyInterviews = () => {
                                                             </span>
                                                             <span className="flex items-center gap-1 truncate max-w-[200px]">
                                                                 <MapPin className="h-3 w-3 shrink-0" />
-                                                                {interview.location || "N/A"}
+                                                                {interview.type === 'video' ? 'Online' : (interview.location || "N/A")}
                                                             </span>
                                                         </div>
                                                     </div>
@@ -227,16 +267,29 @@ const MyInterviews = () => {
                                                             Complete
                                                         </Button>
                                                     )}
-                                                    {interview.type === 'video' && interview.location && (
+                                                    {interview.type === 'video' && (interview.meeting_link || interview.location) && (
                                                         <Button
                                                             variant={isMeetingActive(interview.scheduled_at) ? "default" : "outline"}
                                                             size="sm"
                                                             className="h-8 px-3 text-[10px] font-bold shrink-0"
                                                             asChild
                                                         >
-                                                            <a href={interview.location} target="_blank" rel="noreferrer">
+                                                            <a href={interview.meeting_link || interview.location} target="_blank" rel="noreferrer">
                                                                 <Video className="mr-1.5 h-3 w-3" />
                                                                 {isMeetingActive(interview.scheduled_at) ? "Join" : "Link"}
+                                                            </a>
+                                                        </Button>
+                                                    )}
+                                                    {interview.type === 'in-person' && interview.location && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="h-8 px-3 text-[10px] font-bold shrink-0"
+                                                            asChild
+                                                        >
+                                                            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(interview.location)}`} target="_blank" rel="noreferrer">
+                                                                <MapPin className="mr-1.5 h-3 w-3" />
+                                                                Directions
                                                             </a>
                                                         </Button>
                                                     )}
@@ -349,9 +402,9 @@ const MyInterviews = () => {
                                                         </Badge>
                                                     </div>
                                                     <div className="flex gap-1.5 pt-1 border-t border-border/10 mt-2">
-                                                        {interview.type === 'video' && interview.location && (
+                                                        {interview.type === 'video' && (interview.meeting_link || interview.location) && (
                                                             <Button size="sm" className="h-7 text-[10px] font-bold px-2" asChild>
-                                                                <a href={interview.location} target="_blank" rel="noreferrer">Join</a>
+                                                                <a href={interview.meeting_link || interview.location} target="_blank" rel="noreferrer">Join</a>
                                                             </Button>
                                                         )}
                                                         <Button variant="outline" size="sm" className="h-7 text-[10px] font-bold px-2" asChild>

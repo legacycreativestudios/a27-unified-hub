@@ -1,18 +1,27 @@
 @extends('emails.layouts.master')
 
+@section('hero-icon')
+    <div style="font-size: 32px; line-height: 72px;">📋</div>
+@endsection
+
+@section('hero-title', 'Application Update')
+
 @section('content')
-    <p>Dear {{ $candidateName }},</p>
+    <p>Hello <strong>{{ $candidateName }}</strong>,</p>
     
-    <p>We are writing to update you on your application for the position of <strong>{{ $jobTitle }}</strong> at <strong>{{ $companyName }}</strong>.</p>
-    
-    <div style="background-color: #f1f5f9; padding: 15px; border-radius: 6px; margin: 20px 0; text-align: center;">
-        <p style="margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #64748b;">Current Status</p>
-        <h3 style="margin: 5px 0 0 0; color: #0f172a; font-size: 24px; text-transform: capitalize;">{{ str_replace('_', ' ', $status) }}</h3>
+    <p>There has been an update to your application for the position of <strong>{{ $jobTitle }}</strong> at <strong>{{ $companyName }}</strong>.</p>
+
+    <div style="background-color: #f8fafc; border-radius: 8px; padding: 24px; margin: 32px 0; border-left: 4px solid #73003e; border: 1px solid #e2e8f0;">
+        <p style="margin: 0; font-weight: 700; color: #1e293b; font-size: 18px;">Current Status: {{ ucfirst($status) }}</p>
     </div>
 
-    <p>Please log in to your dashboard to view more details.</p>
+    @if(!empty($message))
+        <p>{!! nl2br(e($message)) !!}</p>
+    @endif
 
-    <div style="text-align: center;">
-        <a href="{{ config('app.url') }}/dashboard" class="button">View Dashboard</a>
+    <div class="button-container">
+        <a href="{{ config('app.url') . '/dashboard/recruitment/applications' }}" class="button">Track Application</a>
     </div>
+
+    <p>We appreciate your interest in joining the team and will keep you posted on any further developments.</p>
 @endsection

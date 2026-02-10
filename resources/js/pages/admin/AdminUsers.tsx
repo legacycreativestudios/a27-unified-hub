@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
+import DataTablePagination from "@/components/dashboard/DataTablePagination";
 import { Input } from "@/components/ui/input";
 import {
     Table,
@@ -71,6 +72,7 @@ const AdminUsers = () => {
     } = useAdmin();
     const [searchTerm, setSearchTerm] = useState("");
     const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(20);
     const navigate = useNavigate();
 
     const [isFiltersOpen, setIsFiltersOpen] = useState(false);
@@ -132,7 +134,7 @@ const AdminUsers = () => {
             toast.success("User updated successfully");
             setIsEditOpen(false);
             setEditingUser(null);
-            fetchUsers({ search: searchTerm, page }); // Refresh list
+            fetchUsers({ search: searchTerm, page, per_page: perPage }); // Refresh list
         } else {
             toast.error(result.error || "Failed to update user");
         }
@@ -389,7 +391,7 @@ const AdminUsers = () => {
                                         // fetchUsers({ ...params, verification_status: val === 'all' ? undefined : val });
                                         // Need to refactor fetch logic to support state based params or pass directly
                                         // For now, simple hack:
-                                        fetchUsers({ search: searchTerm, page, verification_status: val === 'all' ? undefined : val });
+                                        fetchUsers({ search: searchTerm, page, per_page: perPage, verification_status: val === 'all' ? undefined : val });
                                     }}
                                 >
                                     <SelectTrigger>
@@ -520,10 +522,12 @@ const AdminUsers = () => {
                                                     className={
                                                         user.is_active
                                                             ? 'text-emerald-500 border-emerald-500/20 bg-emerald-500/10'
-                                                            : 'text-red-500 border-red-500/20 bg-red-500/10'
+                                                            : (user.verification_status === 'pending'
+                                                                ? 'text-amber-500 border-amber-500/20 bg-amber-500/10'
+                                                                : 'text-red-500 border-red-500/20 bg-red-500/10')
                                                     }
                                                 >
-                                                    {user.is_active ? 'Active' : 'Suspended'}
+                                                    {user.is_active ? 'Active' : (user.verification_status === 'pending' ? 'Pending Invite' : 'Suspended')}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="text-muted-foreground text-sm">
@@ -692,10 +696,12 @@ const AdminUsers = () => {
                                             className={
                                                 user.is_active
                                                     ? 'text-emerald-500 border-emerald-500/20 bg-emerald-500/10'
-                                                    : 'text-red-500 border-red-500/20 bg-red-500/10'
+                                                    : (user.verification_status === 'pending'
+                                                        ? 'text-amber-500 border-amber-500/20 bg-amber-500/10'
+                                                        : 'text-red-500 border-red-500/20 bg-red-500/10')
                                             }
                                         >
-                                            {user.is_active ? 'Active' : 'Suspended'}
+                                            {user.is_active ? 'Active' : (user.verification_status === 'pending' ? 'Pending Invite' : 'Suspended')}
                                         </Badge>
                                         <span className="text-xs text-muted-foreground ml-auto">
                                             {new Date(user.created_at).toLocaleDateString()}
@@ -706,31 +712,21 @@ const AdminUsers = () => {
                         )}
                     </div>
 
-                    {/* Pagination */}
-                    {usersPagination && usersPagination.lastPage > 1 && (
-                        <div className="flex items-center justify-center space-x-2 py-4 border-t">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setPage(prev => Math.max(prev - 1, 1))}
-                                disabled={page === 1}
-                            >
-                                <ChevronLeft size={16} className="mr-2" />
-                                Previous
-                            </Button>
-                            <span className="text-sm text-muted-foreground">
-                                Page {usersPagination.currentPage} of {usersPagination.lastPage}
-                            </span>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setPage(prev => Math.min(prev + 1, usersPagination.lastPage))}
-                                disabled={page === usersPagination.lastPage}
-                            >
-                                Next
-                                <ChevronRight size={16} className="ml-2" />
-                            </Button>
-                        </div>
+                    {/* Unified Pagination */}
+                    {usersPagination && (
+                        <DataTablePagination
+                            total={usersPagination.total}
+                            from={((page - 1) * perPage) + 1}
+                            to={Math.min(page * perPage, usersPagination.total)}
+                            currentPage={page}
+                            lastPage={usersPagination.lastPage}
+                            perPage={perPage}
+                            onPageChange={setPage}
+                            onPerPageChange={(v) => {
+                                setPerPage(v);
+                                setPage(1);
+                            }}
+                        />
                     )}
                 </div>
 
@@ -891,8 +887,10 @@ const AdminUsers = () => {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsInviteOpen(false)}>Cancel</Button>
-                        <Button onClick={handleInviteSubmit}>Send Invitation</Button>
+                        <Button variant="outline" onClick={() => setIsInviteOpen(false)} disabled={isLoading}>Cancel</Button>
+                        <Button onClick={handleInviteSubmit} disabled={isLoading}>
+                            {isLoading ? "Sending..." : "Send Invitation"}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

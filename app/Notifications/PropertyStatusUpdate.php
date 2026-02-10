@@ -55,7 +55,7 @@ class PropertyStatusUpdate extends Notification implements ShouldBroadcast, Shou
             ->subject($subject)
             ->greeting('Hello ' . $notifiable->name . ',')
             ->line("The property you were interested in, {$this->property->title}, {$label}.")
-            ->action('View Alternatives', url("/dashboard/real-estate/properties"))
+            ->action('View Alternatives', url("/dashboard/real-estate/browse"))
             ->line('Thank you for using our application!');
     }
 
@@ -76,7 +76,7 @@ class PropertyStatusUpdate extends Notification implements ShouldBroadcast, Shou
             'title' => $titles[$this->newStatus] ?? 'Property Update',
             'message' => "The status of {$this->property->title} is now " . ucfirst($this->newStatus) . ".",
             'type' => $this->newStatus === 'available' ? 'success' : 'info',
-            'link' => "/dashboard/real-estate/properties",
+            'link' => "/dashboard/real-estate/browse",
             'icon' => 'home',
             'module' => 'real-estate',
             'property_id' => $this->property->id,

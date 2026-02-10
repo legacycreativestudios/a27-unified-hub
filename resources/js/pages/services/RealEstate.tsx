@@ -30,7 +30,10 @@ const RealEstate = () => {
 
             <HeroSection
                 {...pageHero}
-                cta1={maintenanceMode && !isAdmin ? { text: "Service Paused", href: "#" } : pageHero?.cta1}
+                cta1={maintenanceMode && !isAdmin
+                    ? { text: "Service Paused", href: "#" }
+                    : { text: pageHero?.cta1?.text || "Explore Listings", href: "/real-estate/properties" }
+                }
             />
 
             {/* The Problem (Agitation) */}
@@ -76,7 +79,7 @@ const RealEstate = () => {
                             </p>
                         </div>
                         <Button variant="outline" className="h-12 px-8 border-border hover:bg-secondary rounded-xl" asChild>
-                            <Link to="/real-estate/listings">View All Holdings</Link>
+                            <Link to="/real-estate/properties">View All Holdings</Link>
                         </Button>
                     </div>
 
@@ -120,7 +123,7 @@ const RealEstate = () => {
                                         </div>
                                         <div className="flex gap-4 pt-4">
                                             <Button className="flex-1 h-11 rounded-lg" asChild>
-                                                <Link to={`/real-estate/listings/${item.slug}`}>Details</Link>
+                                                <Link to={`/real-estate/properties/${item.slug}`}>Details</Link>
                                             </Button>
                                         </div>
                                     </div>
@@ -130,7 +133,7 @@ const RealEstate = () => {
                             <div className="col-span-full py-12 text-center text-muted-foreground bg-secondary/30 rounded-2xl">
                                 <p>No featured properties available right now.</p>
                                 <Button variant="link" asChild>
-                                    <Link to="/real-estate/listings">Browse all listings</Link>
+                                    <Link to="/real-estate/properties">Browse all listings</Link>
                                 </Button>
                             </div>
                         )}

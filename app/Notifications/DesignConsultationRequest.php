@@ -46,7 +46,7 @@ class DesignConsultationRequest extends Notification implements ShouldBroadcast,
             ->line("A new design consultation has been requested by {$user->name}.")
             ->line("Preferred Date: {$date}")
             ->line("Style Preference: {$this->project->style_preference}")
-            ->action('View Project Details', url("/dashboard/staff/moderation/design/{$this->project->id}"))
+            ->action('View Details', url("/dashboard/staff"))
             ->line('Please review and assign a designer.');
     }
 
@@ -61,7 +61,7 @@ class DesignConsultationRequest extends Notification implements ShouldBroadcast,
             'title' => "New Consultation Request",
             'message' => "{$user->name} requested a design consultation.",
             'type' => 'info',
-            'link' => "/dashboard/staff/moderation",
+            'link' => "/dashboard/staff",
             'icon' => 'palette',
             'module' => 'design',
             'project_id' => $this->project->id,

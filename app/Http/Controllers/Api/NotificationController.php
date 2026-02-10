@@ -88,4 +88,16 @@ class NotificationController extends Controller
 
         return response()->json(['message' => 'All notifications marked as read']);
     }
+
+    /**
+     * Delete all notifications for the authenticated user.
+     */
+    public function deleteAll(Request $request)
+    {
+        Notification::where('notifiable_id', $request->user()->id)
+            ->where('notifiable_type', 'App\Models\User')
+            ->delete();
+
+        return response()->json(['message' => 'All notifications deleted']);
+    }
 }

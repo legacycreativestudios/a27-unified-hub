@@ -24,10 +24,14 @@ class LogEmailSending
             $trackingId = (string) \Illuminate\Support\Str::uuid() . '@' . request()->getHost();
             
             // Add custom header for tracking
-            $message->getHeaders()->addTextHeader('X-Unified-Hub-ID', $trackingId);
+            $headers = $message->getHeaders();
+            $headers->addTextHeader('X-Unified-Hub-ID', $trackingId);
             
-            // Also try to set Message-ID, though it might be overwritten
-            $message->getHeaders()->addIdHeader('Message-ID', $trackingId);
+            // Set Message-ID safely
+            if ($headers->has('Message-ID')) {
+                $headers->remove('Message-ID');
+            }
+            $headers->addIdHeader('Message-ID', $trackingId);
 
             \Illuminate\Support\Facades\Log::debug("LogEmailSending: Tracking ID [{$trackingId}]");
 

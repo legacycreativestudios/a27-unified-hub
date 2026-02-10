@@ -287,9 +287,18 @@ class AuthController extends Controller
             return response()->json(['message' => 'User not found.'], 404);
         }
 
-        $user->update([
+        // Activate user if they were invited (pending/unverified)
+        $updateData = [
             'password' => Hash::make($request->password),
-        ]);
+        ];
+
+        if ($user->verification_status !== 'verified') {
+            $updateData['is_active'] = true;
+            $updateData['verification_status'] = 'verified';
+            $updateData['email_verified_at'] = now();
+        }
+
+        $user->update($updateData);
 
         // Delete the token
         DB::table('password_reset_tokens')->where('email', $request->email)->delete();

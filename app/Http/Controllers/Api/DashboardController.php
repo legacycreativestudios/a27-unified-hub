@@ -10,6 +10,11 @@ use App\Models\JobApplication;
 use App\Models\JobListing;
 use App\Models\PropertyViewing;
 use App\Models\Notification;
+use App\Models\User;
+use App\Models\Property;
+use App\Models\PropertyInquiry;
+use App\Models\Invoice;
+use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -145,13 +150,13 @@ class DashboardController extends Controller
                 $modules['real_estate'] = [
                     'type' => 'admin',
                     'stats' => [
-                        'total_listings' => \App\Models\Property::count(),
-                        'pending_approvals' => \App\Models\Property::where('status', 'pending')->count(),
+                        'total_listings' => Property::count(),
+                        'pending_approvals' => Property::where('status', 'pending')->count(),
                     ]
                 ];
             } else {
                 $savedCount = $user->savedProperties()->count();
-                $activeViewings = \App\Models\PropertyViewing::where('user_id', $user->id)
+                $activeViewings = PropertyViewing::where('user_id', $user->id)
                     ->whereIn('status', ['pending', 'confirmed'])
                     ->count();
 
@@ -193,7 +198,7 @@ class DashboardController extends Controller
             if ($isAdmin) {
                 $revenue30d = 0;
                 try {
-                    $revenue30d = \App\Models\Invoice::where('status', 'paid')
+                    $revenue30d = Invoice::where('status', 'paid')
                         ->where('paid_at', '>=', now()->subDays(30))
                         ->sum('total');
                 } catch (\Throwable $e) { $revenue30d = 0; }
@@ -201,10 +206,10 @@ class DashboardController extends Controller
                 $adminStats = [
                     ['label' => 'Active Jobs', 'value' => JobListing::where('status', 'active')->count(), 'icon' => 'briefcase', 'color' => 'green'],
                     ['label' => 'Cleanings', 'value' => CleaningBooking::whereIn('status', ['pending', 'confirmed', 'in_progress'])->count(), 'icon' => 'sparkles', 'color' => 'cyan'],
-                    ['label' => 'Properties', 'value' => \App\Models\Property::where('status', 'available')->count(), 'icon' => 'home', 'color' => 'emerald'],
+                    ['label' => 'Properties', 'value' => Property::where('status', 'available')->count(), 'icon' => 'home', 'color' => 'emerald'],
                     ['label' => 'Projects', 'value' => DesignProject::whereNotIn('status', ['completed', 'cancelled'])->count(), 'icon' => 'palette', 'color' => 'pink'],
-                    ['label' => 'Total Users', 'value' => \App\Models\User::count(), 'icon' => 'users', 'color' => 'blue'],
-                    ['label' => 'New Today', 'value' => \App\Models\User::whereDate('created_at', today())->count(), 'icon' => 'trending-up', 'color' => 'purple'],
+                    ['label' => 'Total Users', 'value' => User::count(), 'icon' => 'users', 'color' => 'blue'],
+                    ['label' => 'New Today', 'value' => User::whereDate('created_at', today())->count(), 'icon' => 'trending-up', 'color' => 'purple'],
                     ['label' => 'Revenue (30d)', 'value' => $revenue30d, 'icon' => 'dollar-sign', 'color' => 'gold', 'format' => 'currency'],
                 ];
 
@@ -228,8 +233,8 @@ class DashboardController extends Controller
                     'real_estate' => [
                         'label' => 'Real Estate', 'icon' => 'home', 'color' => 'emerald',
                         'stats' => [
-                            ['label' => 'Listings', 'value' => \App\Models\Property::count()],
-                            ['label' => 'Pending', 'value' => \App\Models\Property::where('status', 'pending')->count()],
+                            ['label' => 'Listings', 'value' => Property::count()],
+                            ['label' => 'Pending', 'value' => Property::where('status', 'pending')->count()],
                             ['label' => 'Viewings', 'value' => PropertyViewing::count()],
                         ]
                     ],
@@ -307,31 +312,68 @@ class DashboardController extends Controller
                 ];
             }
         } else {
-            // Candidate Actions: Upcoming Interviews
-            $interviews = JobApplication::with('job', 'interview')
+            // Candidate Actions: Upcoming Interviews & Job Offers
+            $recruitmentActions = JobApplication::with('job', 'interview')
                 ->where('applicant_id', $user->id)
-                ->where('status', 'interviewed')
-                ->where('applicant_id', $user->id)
-                ->where('status', 'interviewed')
+                ->whereIn('status', ['interviewed', 'offered'])
                 ->get();
 
-            foreach ($interviews as $app) {
-                if (!$app->job || !$app->interview) continue;
+            foreach ($recruitmentActions as $app) {
+                if (!$app->job) continue;
 
-                $actions[] = [
-                    'id' => 'interview_' . $app->id,
-                    'module' => 'recruitment',
-                    'type' => 'interview',
-                    'title' => 'Interview Scheduled',
-                    'description' => "For {$app->job->title} at " . Carbon::parse($app->interview->scheduled_at)->format('M d, H:i'),
-                    'action_label' => 'View Details',
-                    'link' => '/dashboard/applications',
-                    'priority' => 'high',
-                    'icon' => 'video',
-                    'color' => 'blue',
-                    'created_at' => Carbon::parse($app->interview->created_at)->diffForHumans(),
-                ];
+                if ($app->status === 'offered') {
+                    $actions[] = [
+                        'id' => 'offer_' . $app->id,
+                        'module' => 'recruitment',
+                        'type' => 'offer',
+                        'title' => 'Job Offer Received',
+                        'description' => "You have received an offer for '{$app->job->title}'",
+                        'action_label' => 'View Offer',
+                        'link' => '/dashboard/applications/' . $app->id,
+                        'priority' => 'critical',
+                        'icon' => 'sparkles',
+                        'color' => 'emerald',
+                        'created_at' => $app->updated_at->diffForHumans(),
+                    ];
+                } elseif ($app->status === 'interviewed' && $app->interview) {
+                    $actions[] = [
+                        'id' => 'interview_' . $app->id,
+                        'module' => 'recruitment',
+                        'type' => 'interview',
+                        'title' => 'Interview Scheduled',
+                        'description' => "For {$app->job->title} at " . Carbon::parse($app->interview->scheduled_at)->format('M d, H:i'),
+                        'action_label' => 'View Details',
+                        'link' => '/dashboard/applications',
+                        'priority' => 'high',
+                        'icon' => 'video',
+                        'color' => 'blue',
+                        'created_at' => Carbon::parse($app->interview->created_at)->diffForHumans(),
+                    ];
+                }
             }
+        }
+
+        // 1.5 INVOICES (For both Employers and Candidates)
+        $unpaidInvoices = Invoice::where('user_id', $user->id)
+            ->where('status', 'pending')
+            ->orderBy('due_date', 'asc')
+            ->get();
+
+        foreach ($unpaidInvoices as $invoice) {
+            $isOverdue = $invoice->due_date && $invoice->due_date->isPast();
+            $actions[] = [
+                'id' => 'invoice_' . $invoice->id,
+                'module' => 'finance',
+                'type' => 'payment',
+                'title' => $isOverdue ? 'Overdue Invoice' : 'Unpaid Invoice',
+                'description' => "Invoice #{$invoice->invoice_number} for " . number_format($invoice->total, 2) . " " . (config('app.currency', 'NGN')) . " is " . ($isOverdue ? 'OVERDUE' : 'due on ' . $invoice->due_date->format('M d')),
+                'action_label' => 'Pay Now',
+                'link' => '/dashboard/billing/invoices/' . $invoice->id,
+                'priority' => $isOverdue ? 'critical' : 'high',
+                'icon' => 'credit-card',
+                'color' => $isOverdue ? 'red' : 'amber',
+                'created_at' => $invoice->created_at->diffForHumans(),
+            ];
         }
 
         // 2. CLEANING (Both user types can book cleaning)
@@ -559,10 +601,10 @@ class DashboardController extends Controller
     {
         return response()->json([
             'stats' => [
-                ['label' => 'Total Users', 'value' => \App\Models\User::count(), 'icon' => 'users', 'color' => 'blue'],
+                ['label' => 'Total Users', 'value' => User::count(), 'icon' => 'users', 'color' => 'blue'],
                 ['label' => 'Active Jobs', 'value' => JobListing::where('status', 'active')->count(), 'icon' => 'briefcase', 'color' => 'green'],
-                ['label' => 'New Today', 'value' => \App\Models\User::whereDate('created_at', today())->count(), 'icon' => 'trending-up', 'color' => 'purple'],
-                ['label' => 'Revenue (30d)', 'value' => \App\Models\Transaction::where('type', 'credit')->where('created_at', '>=', now()->subDays(30))->sum('amount'), 'icon' => 'dollar-sign', 'color' => 'gold', 'format' => 'currency'],
+                ['label' => 'New Today', 'value' => User::whereDate('created_at', today())->count(), 'icon' => 'trending-up', 'color' => 'purple'],
+                ['label' => 'Revenue (30d)', 'value' => Transaction::where('type', 'credit')->where('created_at', '>=', now()->subDays(30))->sum('amount'), 'icon' => 'dollar-sign', 'color' => 'gold', 'format' => 'currency'],
             ],
             'is_admin' => true,
             'notification_count' => 0,
@@ -575,7 +617,7 @@ class DashboardController extends Controller
     private function staffStats(): JsonResponse
     {
         $pendingJobs = JobListing::where('status', 'pending')->count();
-        $pendingProperties = \App\Models\Property::where('status', 'pending')->count();
+        $pendingProperties = Property::where('status', 'pending')->count();
 
         return response()->json([
             'stats' => [
@@ -621,7 +663,7 @@ class DashboardController extends Controller
         }
 
         // 2. Pending Properties
-        $propCount = \App\Models\Property::where('status', 'pending')->count();
+        $propCount = Property::where('status', 'pending')->count();
         if ($propCount > 0) {
             $pending[] = [
                 'id' => 'pending_properties',
@@ -635,7 +677,7 @@ class DashboardController extends Controller
                 'link' => '/dashboard/admin/properties?status=pending',
                 'priority' => 'critical',
                 'action_label' => 'Verify',
-                'created_at' => \App\Models\Property::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+                'created_at' => Property::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
             ];
         }
 
@@ -674,6 +716,46 @@ class DashboardController extends Controller
                 'priority' => 'high',
                 'action_label' => 'Assign Designer',
                 'created_at' => DesignProject::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+            ];
+        }
+
+        // 5. Upgrade Requests
+        $upgradeCount = User::where('verification_status', 'pending')->count();
+        if ($upgradeCount > 0) {
+            $pending[] = [
+                'id' => 'pending_upgrades',
+                'module' => 'admin',
+                'type' => 'verification',
+                'title' => 'Account Upgrade Requests',
+                'description' => "{$upgradeCount} users have requested upgrade to Company status.",
+                'count' => $upgradeCount,
+                'icon' => 'user-plus',
+                'color' => 'indigo',
+                'link' => '/dashboard/admin/users?verification_status=pending',
+                'priority' => 'medium',
+                'action_label' => 'Review Requests',
+                'created_at' => User::where('verification_status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+            ];
+        }
+
+        // 6. Overdue Invoices (Admin Oversight)
+        $overdueCount = Invoice::where('status', 'pending')
+            ->where('due_date', '<', now())
+            ->count();
+        if ($overdueCount > 0) {
+            $pending[] = [
+                'id' => 'overdue_invoices_admin',
+                'module' => 'finance',
+                'type' => 'oversight',
+                'title' => 'Overdue Invoices',
+                'description' => "{$overdueCount} invoices are currently past their due date.",
+                'count' => $overdueCount,
+                'icon' => 'alert-triangle',
+                'color' => 'red',
+                'link' => '/dashboard/admin/billing?status=overdue',
+                'priority' => 'high',
+                'action_label' => 'Manage Billing',
+                'created_at' => 'Summary',
             ];
         }
 

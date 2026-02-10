@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useConfirm } from "@/hooks/useConfirm";
 import axios from "axios";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,11 +20,18 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-    Collapsible,
-    CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { CheckCircle, Ban, Trash2, Filter, ChevronLeft, ChevronRight, XCircle, Calendar, ArrowLeft } from "lucide-react";
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { CheckCircle, Ban, Trash2, ChevronLeft, ChevronRight, XCircle, Calendar, ArrowLeft } from "lucide-react";
+import { format } from "date-fns";
 import { toast } from "sonner";
+import { Sparkles } from "lucide-react";
+import { CandidateProfileDialog } from "@/components/recruitment/CandidateProfileDialog";
+import DataTablePagination from "@/components/dashboard/DataTablePagination";
 
 interface Application {
     id: number;
@@ -58,15 +66,25 @@ interface Application {
 
 const AdminJobApplications = () => {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const jobId = searchParams.get('job');
     const { user } = useAuth();
+    const { confirm, prompt } = useConfirm();
     const [searchTerm, setSearchTerm] = useState("");
+    const [statusFilter, setStatusFilter] = useState("all");
     const [applications, setApplications] = useState<Application[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [ownedFilter, setOwnedFilter] = useState(false);
-    const [isFiltersOpen, setIsFiltersOpen] = useState(false);
     const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(20);
+    const [refreshTrigger, setRefreshTrigger] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
+    const [paginationData, setPaginationData] = useState({ total: 0, from: 0, to: 0 });
     const [selectedAppIds, setSelectedAppIds] = useState<number[]>([]);
+
+    // Profile Popup State
+    const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+    const [selectedApp, setSelectedApp] = useState<Application | null>(null);
 
     const filteredApplications = applications.filter(app =>
         app.applicant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -77,7 +95,7 @@ const AdminJobApplications = () => {
     const handleSelectAll = (checked: boolean) => {
         if (checked) {
             const ownableIds = filteredApplications
-                .filter(app => app.is_owner || app.job.employer.id === user?.id || ((user?.role === 'admin' || user?.role === 'staff') && app.job.employer.role === 'admin'))
+                .filter(app => app.job.employer.id === user?.id)
                 .map(app => app.id);
             setSelectedAppIds(ownableIds);
         } else {
@@ -94,9 +112,26 @@ const AdminJobApplications = () => {
     };
 
     const handleBulkAction = async (status: string) => {
-        // Mock bulk action for now or implement API
-        toast.info("Bulk action simulated: " + status);
-        setSelectedAppIds([]);
+        const confirmed = await confirm({
+            title: `Bulk ${status === 'delete' ? 'Delete' : 'Update'}`,
+            description: `Are you sure you want to ${status === 'delete' ? 'delete' : 'mark as ' + status} for these ${selectedAppIds.length} applications?`,
+            confirmText: status === 'delete' ? "Delete Forever" : "Update Status",
+            variant: status === 'delete' ? "destructive" : "default"
+        });
+
+        if (!confirmed) return;
+
+        try {
+            await axios.post('/applications/bulk', {
+                application_ids: selectedAppIds,
+                status
+            });
+            toast.success("Bulk action completed");
+            setSelectedAppIds([]);
+            setRefreshTrigger(prev => prev + 1);
+        } catch (error) {
+            toast.error("Bulk action failed");
+        }
     };
 
     const handleStatusChange = async (id: number, newStatus: string) => {
@@ -115,11 +150,19 @@ const AdminJobApplications = () => {
             try {
                 const params = new URLSearchParams();
                 if (ownedFilter) params.append('owned_by_me', 'true');
+                if (statusFilter !== 'all') params.append('status', statusFilter);
+                if (jobId) params.append('job_id', jobId);
                 params.append('page', page.toString());
+                params.append('per_page', perPage.toString());
 
                 const { data } = await axios.get(`/admin/applications?${params.toString()}`);
                 setApplications(data.data);
                 setTotalPages(data.last_page);
+                setPaginationData({
+                    total: data.total,
+                    from: data.from,
+                    to: data.to
+                });
             } catch (error) {
                 console.error("Failed to fetch applications", error);
             } finally {
@@ -128,7 +171,7 @@ const AdminJobApplications = () => {
         };
 
         fetchApplications();
-    }, [ownedFilter, page]);
+    }, [ownedFilter, page, statusFilter, perPage, jobId, refreshTrigger]);
 
 
     const getStatusVariant = (status: string) => {
@@ -155,40 +198,10 @@ const AdminJobApplications = () => {
                 <Tabs defaultValue={ownedFilter ? "mine" : "all"} onValueChange={(v) => setOwnedFilter(v === "mine")} className="w-full">
                     <TabsList className="bg-muted/50 p-1">
                         <TabsTrigger value="all" className="data-[state=active]:bg-background data-[state=active]:shadow-sm">All System Applications</TabsTrigger>
-                        <TabsTrigger value="mine" className="data-[state=active]:bg-background data-[state=active]:shadow-sm">My Jobs' Applications</TabsTrigger>
+                        <TabsTrigger value="mine" className="data-[state=active]:bg-background data-[state=active]:shadow-sm">Company Job Applications</TabsTrigger>
                     </TabsList>
                 </Tabs>
 
-                {/* Filters */}
-                <Collapsible
-                    open={isFiltersOpen}
-                    onOpenChange={setIsFiltersOpen}
-                    className="bg-card p-4 rounded-lg border space-y-4"
-                >
-                    <div className="flex items-center gap-2">
-                        <div className="relative flex-1">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                placeholder="Search applicant or job..."
-                                className="pl-8"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                        </div>
-                        <CollapsibleTrigger asChild className="md:hidden">
-                            <Button variant="outline" className="gap-2">
-                                <Filter className="h-4 w-4" />
-                                <span>Filters</span>
-                            </Button>
-                        </CollapsibleTrigger>
-
-                        {/* Desktop: Always Visible Filters */}
-                        <div className="hidden md:flex gap-4 items-center">
-                        </div>
-                    </div>
-
-                    {/* Mobile: Collapsible Filters */}
-                </Collapsible>
 
                 {/* Bulk Action Context Toolbar */}
                 {selectedAppIds.length > 0 && (
@@ -202,11 +215,11 @@ const AdminJobApplications = () => {
                             </Button>
                         </div>
                         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-                            <Button size="sm" variant="outline" className="h-8 border-green-200 text-green-600" onClick={() => handleBulkAction('shortlisted')}>
-                                <CheckCircle className="mr-2 h-3.5 w-3.5" /> Shortlist
+                            <Button size="sm" variant="outline" className="h-8 border-green-200 text-green-600 bg-green-50/50 hover:bg-green-50 dark:border-green-800 dark:text-green-400 dark:bg-green-900/20 dark:hover:bg-green-900/30" onClick={() => handleBulkAction('shortlisted')}>
+                                <CheckCircle className="mr-2 h-3.5 w-3.5" /> Bulk Shortlist
                             </Button>
-                            <Button size="sm" variant="outline" className="h-8 border-red-200 text-red-600" onClick={() => handleBulkAction('rejected')}>
-                                <Ban className="mr-2 h-3.5 w-3.5" /> Reject
+                            <Button size="sm" variant="outline" className="h-8 border-red-200 text-red-600 bg-red-50/50 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:bg-red-900/20 dark:hover:bg-red-900/30" onClick={() => handleBulkAction('rejected')}>
+                                <Ban className="mr-2 h-3.5 w-3.5" /> Bulk Reject
                             </Button>
                             <Button size="sm" variant="destructive" className="h-8" onClick={() => handleBulkAction('delete')}>
                                 <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
@@ -217,8 +230,8 @@ const AdminJobApplications = () => {
 
                 {/* Desktop Table */}
                 <div className="bg-card border rounded-xl hidden md:block">
-                    <div className="p-4 border-b">
-                        <div className="relative max-w-sm">
+                    <div className="p-4 border-b flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+                        <div className="relative max-w-sm w-full">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input
                                 placeholder="Search applicant or job..."
@@ -227,12 +240,30 @@ const AdminJobApplications = () => {
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
                         </div>
+                        <div className="flex items-center gap-4">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 hidden md:block">Filter by Status</p>
+                            <Select value={statusFilter} onValueChange={setStatusFilter}>
+                                <SelectTrigger className="w-full md:w-[180px] h-10 rounded-lg bg-background border-muted-foreground/20 font-bold text-xs">
+                                    <SelectValue placeholder="All Statuses" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Statuses</SelectItem>
+                                    <SelectItem value="pending">Pending</SelectItem>
+                                    <SelectItem value="reviewed">Reviewed</SelectItem>
+                                    <SelectItem value="shortlisted">Shortlisted</SelectItem>
+                                    <SelectItem value="interviewed">Interviewed</SelectItem>
+                                    <SelectItem value="offered">Offered</SelectItem>
+                                    <SelectItem value="hired">Hired</SelectItem>
+                                    <SelectItem value="rejected">Rejected</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
 
                     <Table>
                         <TableHeader>
-                            <TableRow>
-                                <TableHead className="w-[40px]">
+                            <TableRow className="hover:bg-transparent border-none">
+                                <TableHead className="w-[40px] py-3">
                                     <input
                                         type="checkbox"
                                         className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4"
@@ -240,12 +271,12 @@ const AdminJobApplications = () => {
                                         onChange={(e) => handleSelectAll(e.target.checked)}
                                     />
                                 </TableHead>
-                                <TableHead>Applicant</TableHead>
-                                <TableHead>Job Title</TableHead>
-                                <TableHead>Employer</TableHead>
-                                <TableHead>Match Score</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
+                                <TableHead className="py-3 font-bold uppercase text-[10px] tracking-widest">Applicant</TableHead>
+                                <TableHead className="py-3 font-bold uppercase text-[10px] tracking-widest">Job Title</TableHead>
+                                <TableHead className="py-3 font-bold uppercase text-[10px] tracking-widest">Employer</TableHead>
+                                <TableHead className="py-3 font-bold uppercase text-[10px] tracking-widest">Match Score</TableHead>
+                                <TableHead className="py-3 font-bold uppercase text-[10px] tracking-widest">Status</TableHead>
+                                <TableHead className="text-right py-3 font-bold uppercase text-[10px] tracking-widest">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -268,76 +299,91 @@ const AdminJobApplications = () => {
                                         className="cursor-pointer hover:bg-muted/50"
                                         onClick={() => navigate(`/dashboard/admin/jobs/applications/${app.id}`)}
                                     >
-                                        <TableCell onClick={(e) => e.stopPropagation()}>
+                                        <TableCell onClick={(e) => e.stopPropagation()} className="py-3">
                                             <input
                                                 type="checkbox"
                                                 className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 disabled:opacity-30"
                                                 checked={selectedAppIds.includes(app.id)}
-                                                disabled={!(app.is_owner || app.job.employer.id === user?.id || ((user?.role === 'admin' || user?.role === 'staff') && app.job.employer.role === 'admin'))}
+                                                disabled={!(app.is_owner || app.job.employer.id === user?.id || ((user?.role === 'admin' || user?.role === 'staff') && (app.job.employer.role === 'admin' || app.job.employer.role === 'staff')))}
                                                 onChange={(e) => handleSelectRow(app.id, e.target.checked)}
                                             />
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="py-3">
                                             <div className="flex items-center gap-3">
-                                                <Avatar>
+                                                <Avatar className="h-8 w-8">
                                                     <AvatarImage src={app.applicant.avatar} />
-                                                    <AvatarFallback>{app.applicant.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                    <AvatarFallback className="text-[10px]">{app.applicant.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                 </Avatar>
                                                 <div>
-                                                    <div className="font-medium">{app.applicant.name}</div>
-                                                    <div className="text-xs text-muted-foreground flex items-center gap-1">
-                                                        <Mail className="h-3 w-3" /> {app.applicant.email}
+                                                    <div
+                                                        className="font-extrabold text-sm hover:text-primary transition-colors cursor-pointer tracking-tight"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setSelectedApp(app);
+                                                            setProfileDialogOpen(true);
+                                                        }}
+                                                    >
+                                                        {app.applicant.name}
+                                                    </div>
+                                                    <div className="text-[10px] text-muted-foreground flex items-center gap-1 font-medium">
+                                                        <Mail className="h-2.5 w-2.5" /> {app.applicant.email}
                                                     </div>
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        <TableCell>
-                                            <div className="flex items-center gap-2">
-                                                <Briefcase className="h-4 w-4 text-muted-foreground" />
+                                        <TableCell className="py-3">
+                                            <div className="flex items-center gap-2 text-xs font-bold tracking-tight">
+                                                <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
                                                 {app.job.title}
                                             </div>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="py-3">
                                             <div className="flex flex-col">
-                                                <span className="font-medium">{app.job.employer.company_name || app.job.employer.name}</span>
+                                                <span className="font-extrabold text-xs tracking-tight">{app.job.employer.company_name || app.job.employer.name}</span>
                                                 {(app.offered_salary || app.expected_salary) && (
-                                                    <span className="text-[10px] font-bold text-primary">
-                                                        {app.status === 'hired' || app.status === 'offered' ? 'Offered: ' : 'Exp: '}
+                                                    <span className="text-[9px] font-black text-primary uppercase">
+                                                        {app.status === 'hired' || app.status === 'offered' ? 'Offer: ' : 'Exp: '}
                                                         ₦{(app.offered_salary || app.expected_salary)?.toLocaleString()}
                                                     </span>
                                                 )}
                                             </div>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="py-3">
                                             <div className="flex flex-col items-start gap-1">
                                                 <Badge variant="outline" className={cn(
-                                                    "font-mono",
+                                                    "font-mono text-[10px] py-0",
                                                     (app.match_score || app.screening_score || 0) > 75 ? "text-green-600 bg-green-50 border-green-200" :
                                                         (app.match_score || app.screening_score || 0) > 50 ? "text-yellow-600 bg-yellow-50 border-yellow-200" : ""
                                                 )}>
                                                     {Math.round(app.match_score || app.screening_score || 0)}%
                                                 </Badge>
                                                 {app.vetting_notes && app.vetting_notes.length > 0 && (
-                                                    <span className="text-[10px] text-amber-600 flex items-center gap-1">
+                                                    <span className="text-[9px] text-amber-600 flex items-center gap-1 font-bold">
                                                         ⚠️ {app.vetting_notes[0]}
                                                     </span>
                                                 )}
                                             </div>
                                         </TableCell>
-                                        <TableCell>
-                                            <Badge variant={getStatusVariant(app.status) as any} className="capitalize">
+                                        <TableCell className="py-3">
+                                            <Badge variant={getStatusVariant(app.status) as any} className="capitalize py-0 text-[10px] font-bold tracking-tight">
                                                 {app.status}
                                             </Badge>
                                         </TableCell>
-                                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                                        <TableCell className="text-right py-3" onClick={(e) => e.stopPropagation()}>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon">
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                                    <DropdownMenuItem onClick={() => {
+                                                        setSelectedApp(app);
+                                                        setProfileDialogOpen(true);
+                                                    }}>
+                                                        <Sparkles className="mr-2 h-4 w-4 text-amber-500" /> View Recruitment Audit
+                                                    </DropdownMenuItem>
                                                     <DropdownMenuItem asChild>
                                                         <a href={`/dashboard/admin/jobs/applications/${app.id}`}>
                                                             View Details
@@ -357,8 +403,8 @@ const AdminJobApplications = () => {
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
 
-                                                    {/* Funnel Actions - Only if admin/owner or staff on admin job */}
-                                                    {(app.is_owner || app.job.employer.id === user?.id || ((user?.role === 'admin' || user?.role === 'staff') && app.job.employer.role === 'admin')) ? (
+                                                    {/* Funnel Actions - Only if direct owner */}
+                                                    {(app.is_owner || app.job.employer.id === user?.id) ? (
                                                         <>
                                                             {(app.status === 'pending' || app.status === 'reviewed') && (
                                                                 <DropdownMenuItem onClick={() => handleStatusChange(app.id, 'shortlisted')}>
@@ -416,120 +462,135 @@ const AdminJobApplications = () => {
                     </Table>
                 </div>
 
-                {/* Mobile Card View */}
-                <div className="md:hidden space-y-4">
-                    <div className="relative">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Search applicant or job..."
-                            className="pl-9"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
+                {/* Desktop Pagination */}
+                <div className="hidden md:block">
+                    <DataTablePagination
+                        data={paginationData}
+                        currentPage={page}
+                        totalPages={totalPages}
+                        onPageChange={setPage}
+                        onPerPageChange={(v) => { setPerPage(v); setPage(1); }}
+                        perPage={perPage}
+                    />
+                </div>
+
+                {/* Mobile View - Cards Layout */}
+                <div className="md:hidden space-y-4 pb-24">
+                    <div className="bg-card border rounded-xl p-4 shadow-sm">
+                        <div className="relative">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search applicant or job..."
+                                className="pl-9 h-11 bg-muted/20 border-none shadow-inner"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
                     </div>
 
                     {isLoading ? (
-                        <div className="text-center py-10 text-muted-foreground">Loading applications...</div>
+                        <div className="text-center py-20 bg-card border rounded-xl animate-pulse">
+                            <p className="text-muted-foreground font-extrabold text-sm uppercase tracking-widest">Loading Applications...</p>
+                        </div>
                     ) : filteredApplications.length === 0 ? (
-                        <div className="text-center py-10 text-muted-foreground">No applications found.</div>
+                        <div className="text-center py-20 bg-card border rounded-xl">
+                            <Briefcase className="h-12 w-12 text-muted-foreground/20 mx-auto mb-4" />
+                            <p className="text-muted-foreground font-bold italic">No applications found.</p>
+                        </div>
                     ) : (
-                        filteredApplications.map((app) => (
-                            <div
-                                key={app.id}
-                                className="bg-card border rounded-lg p-4 flex flex-col gap-3"
-                                onClick={() => navigate(`/dashboard/admin/jobs/applications/${app.id}`)}
-                            >
-                                <div className="flex justify-between items-start">
-                                    <div className="flex items-center gap-3">
-                                        <Avatar>
-                                            <AvatarImage src={app.applicant.avatar} />
-                                            <AvatarFallback>{app.applicant.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                                        </Avatar>
-                                        <div>
-                                            <div className="font-medium">{app.applicant.name}</div>
-                                            <div className="text-xs text-muted-foreground">{app.job.title}</div>
+                        <div className="space-y-4">
+                            {filteredApplications.map((app) => (
+                                <div key={app.id} className="bg-card border rounded-2xl p-4 shadow-sm space-y-4 relative overflow-hidden group">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="relative">
+                                                <Avatar className="h-12 w-12 border-2 border-background shadow-md">
+                                                    <AvatarImage src={app.applicant.avatar} />
+                                                    <AvatarFallback className="font-black text-xs bg-primary/10 text-primary">{app.applicant.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                                </Avatar>
+                                                <div className="absolute -top-1 -left-1 z-10" onClick={(e) => e.stopPropagation()}>
+                                                    <input
+                                                        type="checkbox"
+                                                        className="rounded-full border-gray-300 text-primary focus:ring-primary h-5 w-5 bg-background shadow-lg cursor-pointer"
+                                                        checked={selectedAppIds.includes(app.id)}
+                                                        disabled={!(app.is_owner || app.job.employer.id === user?.id || ((user?.role === 'admin' || user?.role === 'staff') && (app.job.employer.role === 'admin' || user?.role === 'staff')))}
+                                                        onChange={(e) => handleSelectRow(app.id, e.target.checked)}
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div className="min-w-0">
+                                                <div className="font-extrabold text-base tracking-tight truncate group-hover:text-primary transition-colors cursor-pointer" onClick={() => navigate(`/dashboard/admin/jobs/applications/${app.id}`)}>
+                                                    {app.applicant.name}
+                                                </div>
+                                                <div className="text-[11px] text-muted-foreground font-semibold flex items-center gap-1">
+                                                    <Briefcase className="h-3 w-3" /> {app.job.title}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-col items-end gap-2">
+                                            <Badge variant={getStatusVariant(app.status) as any} className="capitalize rounded-full px-3 py-1 font-black text-[9px] tracking-widest shadow-sm">
+                                                {app.status}
+                                            </Badge>
+                                            <Badge variant="outline" className={cn(
+                                                "font-mono text-[10px] py-0.5 rounded-full border-none shadow-inner",
+                                                (app.match_score || app.screening_score || 0) > 75 ? "text-green-600 bg-green-50/80" :
+                                                    (app.match_score || app.screening_score || 0) > 50 ? "text-yellow-600 bg-yellow-50/80" : "bg-muted/50"
+                                            )}>
+                                                {Math.round(app.match_score || app.screening_score || 0)}% Match
+                                            </Badge>
                                         </div>
                                     </div>
-                                    <div onClick={(e) => e.stopPropagation()}>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="-mt-2 -mr-2">
-                                                    <MoreHorizontal className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                                <DropdownMenuItem asChild>
-                                                    <a href={`/dashboard/admin/jobs/applications/${app.id}`}>
-                                                        View Details
-                                                    </a>
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem>Download CV</DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+
+                                    <div className="grid grid-cols-2 gap-3 pt-4 border-t border-dashed">
+                                        <div className="bg-muted/20 rounded-xl p-3 border border-border/40">
+                                            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 block mb-1">Employer</span>
+                                            <span className="text-[10px] font-extrabold tracking-tight line-clamp-1">{app.job.employer.company_name || app.job.employer.name}</span>
+                                        </div>
+                                        <div className="bg-muted/20 rounded-xl p-3 border border-border/40">
+                                            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 block mb-1">Applied Date</span>
+                                            <span className="text-[10px] font-extrabold tracking-tight uppercase">{format(new Date(app.created_at), 'MMM d, yyyy')}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 pt-2">
+                                        <Button variant="outline" className="flex-1 h-10 rounded-xl font-black text-[10px] uppercase tracking-widest bg-background shadow-sm hover:bg-primary hover:text-primary-foreground transition-all duration-300" asChild>
+                                            <Link to={`/dashboard/admin/jobs/applications/${app.id}`}>
+                                                Full Profile
+                                            </Link>
+                                        </Button>
+                                        <Button variant="secondary" className="flex-1 h-10 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-sm border border-primary/10" onClick={() => {
+                                            setSelectedApp(app);
+                                            setProfileDialogOpen(true);
+                                        }}>
+                                            Recruit Audit
+                                        </Button>
                                     </div>
                                 </div>
-
-                                <div className="flex items-center justify-between border-t pt-3 mt-1">
-                                    <div className="flex flex-col gap-1 items-start">
-                                        <Badge variant={getStatusVariant(app.status) as any} className="capitalize">{app.status}</Badge>
-                                        <span className="text-xs text-muted-foreground">
-                                            {app.job.employer.company_name || app.job.employer.name}
-                                        </span>
-                                        {(app.offered_salary || app.expected_salary) && (
-                                            <span className="text-[10px] font-bold text-primary">
-                                                {app.status === 'hired' || app.status === 'offered' ? 'Offered: ' : 'Exp: '}
-                                                ₦{(app.offered_salary || app.expected_salary)?.toLocaleString()}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className="flex flex-col items-end">
-                                        <Badge variant="outline" className={cn(
-                                            "font-mono text-[10px]",
-                                            (app.match_score || app.screening_score || 0) > 75 ? "text-green-600 bg-green-50 border-green-200" :
-                                                (app.match_score || app.screening_score || 0) > 50 ? "text-yellow-600 bg-yellow-50 border-yellow-200" : ""
-                                        )}>
-                                            {Math.round(app.match_score || app.screening_score || 0)}%
-                                        </Badge>
-                                    </div>
-                                </div>
-                            </div>
-                        ))
-                    )}
-
-                    {/* Pagination */}
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-center space-x-2 py-4 border-t">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setPage(prev => Math.max(prev - 1, 1))}
-                                disabled={page === 1}
-                            >
-                                <ChevronLeft size={16} className="mr-2" />
-                                Previous
-                            </Button>
-                            <span className="text-sm text-muted-foreground">
-                                Page {page} of {totalPages}
-                            </span>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}
-                                disabled={page === totalPages}
-                            >
-                                Next
-                                <ChevronRight size={16} className="ml-2" />
-                            </Button>
+                            ))}
+                            <DataTablePagination
+                                data={paginationData}
+                                currentPage={page}
+                                totalPages={totalPages}
+                                onPageChange={setPage}
+                                onPerPageChange={(v) => { setPerPage(v); setPage(1); }}
+                                perPage={perPage}
+                            />
                         </div>
                     )}
                 </div>
             </div>
+
+            <CandidateProfileDialog
+                open={profileDialogOpen}
+                onOpenChange={setProfileDialogOpen}
+                candidateId={selectedApp?.applicant?.id ?? null}
+                jobId={selectedApp?.job?.id ?? null}
+                candidateName={selectedApp?.applicant?.name ?? ""}
+            />
         </DashboardLayout>
     );
 };
 
-// Utility function (if not importable, defined locally)
 function cn(...classes: (string | undefined | null | false)[]) {
     return classes.filter(Boolean).join(' ');
 }

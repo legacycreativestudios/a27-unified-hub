@@ -30,6 +30,54 @@ class JobInvitationController extends Controller
     }
 
     /**
+     * Store a newly created invitation in storage.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'job_id' => 'required|exists:job_listings,id',
+            'candidate_id' => 'required|exists:users,id',
+            'message' => 'nullable|string|max:500'
+        ]);
+
+        $employer = $request->user();
+        $job = \App\Models\JobListing::findOrFail($validated['job_id']);
+
+        // 1. Authorize (Must own the job)
+        if ($job->employer_id !== $employer->id) {
+            abort(403, 'You are not authorized to invite candidates to this job.');
+        }
+
+        // 2. Check for existing pending invitation
+        $existing = JobInvitation::where('job_id', $job->id)
+            ->where('candidate_id', $validated['candidate_id'])
+            ->where('status', JobInvitation::STATUS_PENDING)
+            ->first();
+
+        if ($existing) {
+            return response()->json(['message' => 'Candidate has already been invited to this job.'], 422);
+        }
+
+        // 3. Create Invitation
+        $invitation = JobInvitation::create([
+            'job_id' => $job->id,
+            'employer_id' => $employer->id,
+            'candidate_id' => $validated['candidate_id'],
+            'status' => JobInvitation::STATUS_PENDING,
+            'message' => $validated['message'] ?? null
+        ]);
+
+        // 4. Send Notification
+        $candidate = \App\Models\User::find($validated['candidate_id']);
+        $candidate->notify(new \App\Notifications\JobInvitationReceived($job, $employer));
+
+        return response()->json([
+            'message' => 'Invitation sent successfully',
+            'invitation' => $invitation
+        ], 201);
+    }
+
+    /**
      * Display the specified invitation.
      */
     public function show(JobInvitation $invitation): JsonResponse

@@ -6,8 +6,6 @@ import {
     Trash2,
     Mail,
     CheckCircle,
-    ChevronLeft,
-    ChevronRight,
     Search,
     Filter,
     UserPlus,
@@ -527,7 +525,7 @@ const AdminUsers = () => {
                                                                 : 'text-red-500 border-red-500/20 bg-red-500/10')
                                                     }
                                                 >
-                                                    {user.is_active ? 'Active' : (user.verification_status === 'pending' ? 'Pending Invite' : 'Suspended')}
+                                                    {user.is_active ? 'Active' : (user.verification_status === 'invited' ? 'Pending Invite' : (user.verification_status === 'pending' ? 'Pending Review' : 'Suspended'))}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="text-muted-foreground text-sm">
@@ -562,8 +560,8 @@ const AdminUsers = () => {
                                                             </DropdownMenuItem>
                                                         )}
 
-                                                        {/* Resend Invite - Only for users who haven't verified email yet */}
-                                                        {isAdmin && !user.email_verified_at && user.is_active && (
+                                                        {/* Resend Invite - Only for users who are 'invited' OR haven't verified email yet */}
+                                                        {isAdmin && (user.verification_status === 'invited' || (!user.email_verified_at && !user.is_active)) && (
                                                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleResendInvite(user); }}>
                                                                 <RefreshCw className="mr-2 h-4 w-4" /> Resend Invite
                                                             </DropdownMenuItem>
@@ -696,12 +694,12 @@ const AdminUsers = () => {
                                             className={
                                                 user.is_active
                                                     ? 'text-emerald-500 border-emerald-500/20 bg-emerald-500/10'
-                                                    : (user.verification_status === 'pending'
+                                                    : (user.verification_status === 'invited' || user.verification_status === 'pending'
                                                         ? 'text-amber-500 border-amber-500/20 bg-amber-500/10'
                                                         : 'text-red-500 border-red-500/20 bg-red-500/10')
                                             }
                                         >
-                                            {user.is_active ? 'Active' : (user.verification_status === 'pending' ? 'Pending Invite' : 'Suspended')}
+                                            {user.is_active ? 'Active' : (user.verification_status === 'invited' ? 'Pending Invite' : (user.verification_status === 'pending' ? 'Pending Review' : 'Suspended'))}
                                         </Badge>
                                         <span className="text-xs text-muted-foreground ml-auto">
                                             {new Date(user.created_at).toLocaleDateString()}

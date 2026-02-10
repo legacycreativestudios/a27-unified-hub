@@ -9,7 +9,7 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 
-class UserInvited extends Notification implements ShouldQueue, ShouldBroadcast
+class UserInvited extends Notification implements ShouldBroadcast
 {
     use Queueable;
 

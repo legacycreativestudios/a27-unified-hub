@@ -37,7 +37,7 @@ export interface AdminUser {
         city?: string;
         company_name?: string;
     };
-    verification_status?: 'unverified' | 'pending' | 'verified' | 'rejected';
+    verification_status?: 'unverified' | 'pending' | 'verified' | 'rejected' | 'invited';
     upgrade_requested_at?: string | null;
     email_verified_at?: string | null; // Added
 }
@@ -92,6 +92,7 @@ export function useAdmin() {
     // Fetch users
     const fetchUsers = useCallback(async (params: {
         page?: number;
+        per_page?: number;
         search?: string;
         role?: string;
         account_type?: string;

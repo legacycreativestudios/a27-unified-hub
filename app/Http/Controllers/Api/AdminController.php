@@ -850,8 +850,8 @@ class AdminController extends Controller
             'role' => $validated['role'],
             'account_type' => $validated['account_type'],
             'is_active' => false,
-            'verification_status' => 'pending',
-            // 'email_verified_at' => now(), // Do not auto-verify invited users. They verify by setting password.
+            // 'email_verified_at' => now(), // Do not auto-verify invited users.
+            'verification_status' => 'invited',
         ]);
 
         // Profile created by UserObserver

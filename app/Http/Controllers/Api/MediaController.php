@@ -109,49 +109,74 @@ class MediaController extends Controller
             ], 422);
         }
 
-        $file = $request->file('file');
-        $user = $request->user();
+        try {
+            $file = $request->file('file');
+            $user = $request->user();
 
-        // Generate unique filename
-        $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
-        $year = now()->format('Y');
-        $month = now()->format('m');
-        $path = "media/{$year}/{$month}/{$filename}";
-
-        // Store the file
-        Storage::disk('public')->put($path, $file->getContent());
-
-        // Get image dimensions if applicable
-        $metadata = [];
-        if (str_starts_with($file->getMimeType(), 'image/')) {
-            $imageInfo = getimagesize($file->getRealPath());
-            if ($imageInfo) {
-                $metadata['width'] = $imageInfo[0];
-                $metadata['height'] = $imageInfo[1];
+            // Generate unique filename
+            $extension = $file->getClientOriginalExtension();
+            if (empty($extension)) {
+                $extension = 'bin'; // Fallback
             }
+            $filename = Str::uuid() . '.' . $extension;
+            $year = now()->format('Y');
+            $month = now()->format('m');
+            $path = "media/{$year}/{$month}/{$filename}";
+
+            \Illuminate\Support\Facades\Log::info("MediaController: Storing file at path: {$path}");
+
+            // Store the file
+            $stored = Storage::disk('public')->put($path, $file->getContent());
+            
+            if (!$stored) {
+                throw new \Exception("Failed to store file on disk. Check permissions for storage/app/public/media");
+            }
+
+            // Get image dimensions if applicable
+            $metadata = [];
+            if (str_starts_with($file->getMimeType(), 'image/')) {
+                try {
+                    $imageInfo = @getimagesize($file->getRealPath());
+                    if ($imageInfo) {
+                        $metadata['width'] = $imageInfo[0];
+                        $metadata['height'] = $imageInfo[1];
+                    }
+                } catch (\Exception $e) {
+                    \Illuminate\Support\Facades\Log::warning("Failed to get image dimensions: " . $e->getMessage());
+                }
+            }
+
+            // Create media record
+            $media = Media::create([
+                'user_id' => $user->id,
+                'filename' => $filename,
+                'original_name' => $file->getClientOriginalName(),
+                'path' => $path,
+                'disk' => 'public',
+                'mime_type' => $file->getMimeType(),
+                'size' => $file->getSize(),
+                'alt_text' => $request->alt_text,
+                'title' => $request->title ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+                'description' => $request->description,
+                'metadata' => $metadata,
+                'collection' => $request->collection ?? 'default',
+                'is_external' => false,
+            ]);
+
+            return response()->json([
+                'message' => 'File uploaded successfully',
+                'media' => $media,
+            ], 201);
+
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Media Upload 500 Error: " . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json([
+                'error' => 'Internal Server Error during upload',
+                'message' => $e->getMessage()
+            ], 500);
         }
-
-        // Create media record
-        $media = Media::create([
-            'user_id' => $user->id,
-            'filename' => $filename,
-            'original_name' => $file->getClientOriginalName(),
-            'path' => $path,
-            'disk' => 'public',
-            'mime_type' => $file->getMimeType(),
-            'size' => $file->getSize(),
-            'alt_text' => $request->alt_text,
-            'title' => $request->title ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-            'description' => $request->description,
-            'metadata' => $metadata,
-            'collection' => $request->collection ?? 'default',
-            'is_external' => false,
-        ]);
-
-        return response()->json([
-            'message' => 'File uploaded successfully',
-            'media' => $media,
-        ], 201);
     }
 
     /**

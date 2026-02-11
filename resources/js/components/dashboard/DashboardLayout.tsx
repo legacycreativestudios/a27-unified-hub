@@ -394,6 +394,8 @@ interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
+import { AutoUpdateManager } from "@/components/AutoUpdateManager";
+
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -426,6 +428,9 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
   return (
     <div className="h-screen bg-background flex justify-center overflow-hidden">
+      {/* Background Update Manager (Silent) */}
+      <AutoUpdateManager />
+
       <div className="max-w-[1400px] w-full bg-background border-x border-border/30 h-screen shadow-2xl shadow-black/20 flex overflow-hidden">
         {/* Unified Sidebar: handles desktop (visible/sticky) and mobile (toggleable/fixed) */}
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />

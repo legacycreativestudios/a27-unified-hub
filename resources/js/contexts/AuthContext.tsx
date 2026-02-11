@@ -253,10 +253,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const resetPassword = async (resetData: any): Promise<{ success: boolean; message?: string }> => {
+    const resetPassword = async (resetData: any): Promise<{ success: boolean; message?: string; user?: User; token?: string }> => {
         try {
             const { data } = await axios.post("/password/reset", resetData);
-            return { success: true, message: data.message };
+
+            if (data.token && data.user) {
+                localStorage.setItem("auth_token", data.token);
+                axios.defaults.headers.common["Authorization"] = `Bearer ${data.token}`;
+                setUser(data.user);
+            }
+
+            return { success: true, message: data.message, user: data.user, token: data.token };
         } catch (error: any) {
             const message = error.response?.data?.message || "Failed to reset password.";
             return { success: false, message };

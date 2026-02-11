@@ -235,16 +235,8 @@ class AuthController extends Controller
             return response()->json(['message' => 'If your email is in our system, you will receive a reset link shortly.']);
         }
 
-        $token = Str::random(60);
-
-        DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $request->email],
-            [
-                'email' => $request->email,
-                'token' => $token,
-                'created_at' => now(),
-            ]
-        );
+        // Generate token using Laravel's password broker (standardized with invitation flow)
+        $token = PasswordBroker::broker()->createToken($user);
 
         try {
             $user->notify(new ResetPasswordNotification($token, $user->email));
@@ -266,44 +258,42 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()->symbols()],
         ]);
 
-        $resetRecord = DB::table('password_reset_tokens')
-            ->where('email', $request->email)
-            ->where('token', $request->token)
-            ->first();
+        // Attempt to reset using the broker (handles hashing, expiration, and user lookup)
+        $status = PasswordBroker::broker()->reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function ($user, $password) {
+                // Activate user if they were invited (pending/unverified)
+                $user->password = Hash::make($password);
+                
+                if ($user->verification_status !== 'verified') {
+                    $user->is_active = true;
+                    $user->verification_status = 'verified';
+                    $user->email_verified_at = now();
+                }
+                
+                $user->save();
+            }
+        );
 
-        if (!$resetRecord) {
-            return response()->json(['message' => 'Invalid or expired token.'], 422);
+        if ($status === PasswordBroker::PASSWORD_RESET) {
+            $user = User::where('email', $request->email)->first();
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            return response()->json([
+                'message' => 'Password reset successful. You are now logged in.',
+                'user' => $this->formatUserResponse($user),
+                'token' => $token
+            ]);
         }
 
-        // Check expiration (e.g., 60 minutes)
-        if (now()->parse($resetRecord->created_at)->addMinutes(60)->isPast()) {
-            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
-            return response()->json(['message' => 'Token has expired.'], 422);
-        }
+        // Map Laravel broker failure statuses to readable messages
+        $message = match($status) {
+            PasswordBroker::INVALID_TOKEN => 'Invalid or expired token.',
+            PasswordBroker::INVALID_USER => 'User not found.',
+            default => 'Unable to reset password. Please try again.'
+        };
 
-        $user = User::where('email', $request->email)->first();
-
-        if (!$user) {
-            return response()->json(['message' => 'User not found.'], 404);
-        }
-
-        // Activate user if they were invited (pending/unverified)
-        $updateData = [
-            'password' => Hash::make($request->password),
-        ];
-
-        if ($user->verification_status !== 'verified') {
-            $updateData['is_active'] = true;
-            $updateData['verification_status'] = 'verified';
-            $updateData['email_verified_at'] = now();
-        }
-
-        $user->update($updateData);
-
-        // Delete the token
-        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
-
-        return response()->json(['message' => 'Password reset successful. You can now log in with your new password.']);
+        return response()->json(['message' => $message], 422);
     }
 
     /**

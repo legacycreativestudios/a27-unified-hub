@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use App\Models\User;
+use App\Events\SystemUpdate;
 
 class DeployController extends Controller
 {
@@ -473,12 +474,16 @@ class DeployController extends Controller
     {
         try {
             $path = storage_path('installed.json');
+            $version = config('app.version', '1.0.0');
             $data = [
-                'version' => config('app.version', '1.0.0'),
+                'version' => $version,
                 'last_updated' => now()->toDateTimeString(),
                 'last_deploy_trigger' => $trigger
             ];
             file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT));
+            
+            // Broadcast the update to all connected clients
+            event(new SystemUpdate($version));
         } catch (\Exception $e) {
             Log::warning("Failed to update installed.json: " . $e->getMessage());
         }

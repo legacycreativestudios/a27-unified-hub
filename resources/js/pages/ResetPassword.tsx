@@ -54,8 +54,8 @@ const ResetPassword = () => {
 
         if (result.success) {
             setIsSuccess(true);
-            toast.success(result.message || "Password reset successful!");
-            setTimeout(() => navigate("/login"), 3000);
+            toast.success(result.message || "Password reset successful! Logging you in...");
+            setTimeout(() => navigate("/dashboard"), 2000);
         } else {
             toast.error(result.message || "Failed to reset password.");
         }
@@ -150,11 +150,11 @@ const ResetPassword = () => {
                             </div>
                             <h2 className="text-2xl font-bold mb-4">Password reset!</h2>
                             <p className="text-muted-foreground mb-8">
-                                Your password has been successfully updated. You're being redirected to the sign-in page.
+                                Your password has been successfully updated. You're being redirected to your dashboard.
                             </p>
-                            <Link to="/login">
+                            <Link to="/dashboard">
                                 <Button variant="premium" className="w-full h-12">
-                                    Go to Sign In
+                                    Go to Dashboard
                                 </Button>
                             </Link>
                         </div>

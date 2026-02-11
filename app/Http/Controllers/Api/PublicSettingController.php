@@ -63,6 +63,13 @@ class PublicSettingController extends Controller
         // Strict check: if it exists and is '0' or 0 or false, it's disabled. Default is enabled (null = enabled or 1).
         $isRegistrationEnabled = ($registrationEnabled === null || (string)$registrationEnabled === '1');
 
+        $versionPath = storage_path('installed.json');
+        $version = '1.0.0';
+        if (file_exists($versionPath)) {
+            $versionData = json_decode(file_get_contents($versionPath), true);
+            $version = $versionData['version'] ?? '1.0.0';
+        }
+
         return response()->json([
             'site_name' => Setting::getValue('site_name', 'A27 Unified Hub'),
             'site_logo_light' => Setting::getValue('site_logo_light'),
@@ -73,6 +80,7 @@ class PublicSettingController extends Controller
             'registration_enabled' => $isRegistrationEnabled,
             'max_file_size' => Setting::getValue('max_file_size', 10240),
             'allowed_file_types' => Setting::getValue('allowed_file_types', 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+            'app_version' => $version,
         ])->header('Cache-Control', 'no-cache, no-store, must-revalidate');
     }
 }

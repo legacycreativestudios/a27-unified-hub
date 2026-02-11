@@ -271,8 +271,8 @@ const AdminUserDetails = () => {
                             <Badge variant="outline" className="capitalize">
                                 {user.account_type || 'individual'}
                             </Badge>
-                            <Badge variant={user.is_active ? 'outline' : 'destructive'} className={user.is_active ? 'text-emerald-500 border-emerald-500/20 bg-emerald-500/5' : ''}>
-                                {user.is_active ? 'Active Account' : 'Suspended'}
+                            <Badge variant={user.is_active ? 'outline' : (user.verification_status === 'invited' || user.verification_status === 'pending' ? 'secondary' : 'destructive')} className={user.is_active ? 'text-emerald-500 border-emerald-500/20 bg-emerald-500/5' : ''}>
+                                {user.is_active ? 'Active Account' : (user.verification_status === 'invited' ? 'Pending Invite' : (user.verification_status === 'pending' ? 'Pending Review' : 'Suspended'))}
                             </Badge>
                         </div>
 

@@ -59,7 +59,7 @@ const DataTablePagination: React.FC<PaginationProps> = ({
                         value={perPage.toString()}
                         onValueChange={(v) => onPerPageChange(parseInt(v))}
                     >
-                        <SelectTrigger className="h-9 w-[70px] border-gray-200">
+                        <SelectTrigger className="h-9 w-[110px] border-gray-200">
                             <SelectValue placeholder={perPage} />
                         </SelectTrigger>
                         <SelectContent>
@@ -68,6 +68,11 @@ const DataTablePagination: React.FC<PaginationProps> = ({
                                     {size}
                                 </SelectItem>
                             ))}
+                            {total > 100 && (
+                                <SelectItem value={total.toString()}>
+                                    All ({total})
+                                </SelectItem>
+                            )}
                         </SelectContent>
                     </Select>
                 </div>
@@ -101,8 +106,8 @@ const DataTablePagination: React.FC<PaginationProps> = ({
                             variant={p === currentPage ? "secondary" : "ghost"}
                             size="sm"
                             className={`h-9 w-9 p-0 font-medium ${p === currentPage
-                                    ? "bg-slate-100 text-slate-900"
-                                    : "text-gray-600 hover:text-primary"
+                                ? "bg-slate-100 text-slate-900"
+                                : "text-gray-600 hover:text-primary"
                                 }`}
                             onClick={() => onPageChange(p)}
                         >

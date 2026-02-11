@@ -199,21 +199,26 @@ const AdminUsers = () => {
             return;
         }
 
-        const result = await inviteUser(inviteData);
-        if (result.success) {
-            // Check for debug link ONLY if it exists (it was removed in backend but keeping handle for robustness)
-            if (result.debug_link) {
-                toast.success("User invited! Review Link: " + result.debug_link, { duration: 10000 });
-                console.log("Invite Link:", result.debug_link);
-            } else {
-                toast.success("User invited successfully. They will receive an email to set their password.");
-            }
-            setIsInviteOpen(false);
-            setInviteData({ email: "", name: "", role: "user", account_type: "individual" }); // Reset
-            fetchUsers({ search: searchTerm, page });
-        } else {
-            toast.error(result.error || "Failed to invite user");
-        }
+        const invitePromise = inviteUser(inviteData);
+
+        toast.promise(invitePromise, {
+            loading: 'Sending invitation...',
+            success: (result: any) => {
+                if (result.success) {
+                    setIsInviteOpen(false);
+                    setInviteData({ email: "", name: "", role: "user", account_type: "individual" });
+                    fetchUsers({ search: searchTerm, page });
+
+                    if (result.debug_link) {
+                        return "User invited! Link: " + result.debug_link;
+                    }
+                    return "User invited successfully. They will receive an email shortly.";
+                } else {
+                    throw new Error(result.error || "Failed to invite user");
+                }
+            },
+            error: (err) => err.message || "Failed to send invitation",
+        });
     };
 
     const handleResendInvite = async (user: AdminUser) => {
@@ -520,7 +525,7 @@ const AdminUsers = () => {
                                                     className={
                                                         user.is_active
                                                             ? 'text-emerald-500 border-emerald-500/20 bg-emerald-500/10'
-                                                            : (user.verification_status === 'pending'
+                                                            : (user.verification_status === 'invited' || user.verification_status === 'pending'
                                                                 ? 'text-amber-500 border-amber-500/20 bg-amber-500/10'
                                                                 : 'text-red-500 border-red-500/20 bg-red-500/10')
                                                     }

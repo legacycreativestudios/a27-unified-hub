@@ -42,8 +42,8 @@ const Jobs = () => {
     const [searchTerm, setSearchTerm] = useState(initialSearch);
     const [locationTerm, setLocationTerm] = useState(initialLocation);
     const [selectedCategory, setSelectedCategory] = useState<string>(locationParams.get("category") || "");
-    const [selectedType, setSelectedType] = useState<string>("");
-    const [selectedLevel, setSelectedLevel] = useState<string>("");
+    const [selectedType, setSelectedType] = useState<string>(locationParams.get("job_type") || "");
+    const [selectedLevel, setSelectedLevel] = useState<string>(locationParams.get("experience_level") || "");
     const [currentPage, setCurrentPage] = useState(initialPage);
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -69,6 +69,8 @@ const Jobs = () => {
         if (searchTerm) params.search = searchTerm;
         if (locationTerm) params.location = locationTerm;
         if (selectedCategory) params.category = selectedCategory;
+        if (selectedType) params.job_type = selectedType;
+        if (selectedLevel) params.experience_level = selectedLevel;
 
         setLocationParams(params, { replace: true });
 
@@ -90,6 +92,8 @@ const Jobs = () => {
         if (searchTerm) params.search = searchTerm;
         if (locationTerm) params.location = locationTerm;
         if (selectedCategory) params.category = selectedCategory;
+        if (selectedType) params.job_type = selectedType;
+        if (selectedLevel) params.experience_level = selectedLevel;
         setLocationParams(params, { replace: true });
     };
 

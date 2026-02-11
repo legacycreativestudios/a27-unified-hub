@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
     Table,
     TableBody,
@@ -48,14 +48,15 @@ import DataTablePagination from "@/components/dashboard/DataTablePagination";
 
 const AdminJobs = () => {
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
     const [jobs, setJobs] = useState<Job[]>([]);
     const [loading, setLoading] = useState(true);
-    const [search, setSearch] = useState("");
-    const [statusFilter, setStatusFilter] = useState("all");
-    const [typeFilter, setTypeFilter] = useState("all");
-    const [ownedFilter, setOwnedFilter] = useState(false);
-    const [page, setPage] = useState(1);
-    const [perPage, setPerPage] = useState(20);
+    const [search, setSearch] = useState(searchParams.get("search") || "");
+    const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
+    const [typeFilter, setTypeFilter] = useState(searchParams.get("job_type") || "all");
+    const [ownedFilter, setOwnedFilter] = useState(searchParams.get("owned_by_me") === 'true');
+    const [page, setPage] = useState(parseInt(searchParams.get("page") || "1"));
+    const [perPage, setPerPage] = useState(parseInt(searchParams.get("per_page") || "20"));
     const [totalPages, setTotalPages] = useState(1);
     const [paginationData, setPaginationData] = useState({ total: 0, from: 0, to: 0 });
     const { confirm } = useConfirm();
@@ -93,7 +94,17 @@ const AdminJobs = () => {
 
     useEffect(() => {
         fetchJobs();
-    }, [page, search, statusFilter, typeFilter, ownedFilter, perPage]);
+
+        // Update URL
+        const params: any = {};
+        if (page > 1) params.page = String(page);
+        if (perPage !== 20) params.per_page = String(perPage);
+        if (search) params.search = search;
+        if (statusFilter !== 'all') params.status = statusFilter;
+        if (typeFilter !== 'all') params.job_type = typeFilter;
+        if (ownedFilter) params.owned_by_me = 'true';
+        setSearchParams(params, { replace: true });
+    }, [page, search, statusFilter, typeFilter, ownedFilter, perPage, setSearchParams]);
 
     // Debounce search
     useEffect(() => {

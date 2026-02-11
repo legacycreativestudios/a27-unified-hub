@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Filter, Loader2, Building2, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,12 +33,14 @@ const PropertyBrowser = ({ linkPrefix = "/properties" }: PropertyBrowserProps) =
         getPropertyTypeLabel
     } = useProperties();
 
-    const [searchTerm, setSearchTerm] = useState("");
-    const [listingType, setListingType] = useState<string>("");
-    const [propertyType, setPropertyType] = useState<string>("");
-    const [minPrice, setMinPrice] = useState<string>("");
-    const [bedrooms, setBedrooms] = useState<string>("");
-    const [page, setPage] = useState(1);
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+    const [listingType, setListingType] = useState<string>(searchParams.get("listing_type") || "");
+    const [propertyType, setPropertyType] = useState<string>(searchParams.get("property_type") || "");
+    const [minPrice, setMinPrice] = useState<string>(searchParams.get("min_price") || "");
+    const [bedrooms, setBedrooms] = useState<string>(searchParams.get("bedrooms") || "");
+    const [page, setPage] = useState(parseInt(searchParams.get("page") || "1"));
     const [totalPages, setTotalPages] = useState(1);
     const [layout, setLayout] = useState<'grid' | 'list'>('grid');
 
@@ -59,9 +62,19 @@ const PropertyBrowser = ({ linkPrefix = "/properties" }: PropertyBrowserProps) =
         const fetch = async () => {
             const data = await fetchProperties(getFilterParams(), page);
             if (data) setTotalPages(data.last_page);
+
+            // Update URL
+            const params: any = {};
+            if (page > 1) params.page = String(page);
+            if (searchTerm) params.search = searchTerm;
+            if (listingType && listingType !== 'all') params.listing_type = listingType;
+            if (propertyType && propertyType !== 'all') params.property_type = propertyType;
+            if (bedrooms && bedrooms !== 'all') params.bedrooms = bedrooms;
+            if (minPrice) params.min_price = minPrice;
+            setSearchParams(params, { replace: true });
         };
         fetch();
-    }, [page, listingType, propertyType, bedrooms, searchTerm.length === 0]);
+    }, [page, listingType, propertyType, bedrooms, searchTerm.length === 0, minPrice, setSearchParams]);
 
     const handleSearch = () => {
         if (page === 1) {

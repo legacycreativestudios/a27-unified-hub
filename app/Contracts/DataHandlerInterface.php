@@ -33,10 +33,9 @@ interface DataHandlerInterface
     public function export(Collection $data): array;
 
     /**
-     * Import a single row of data.
-     *
      * @param array $row
+     * @param bool $isDryRun
      * @return void
      */
-    public function import(array $row): void;
+    public function import(array $row, bool $isDryRun = false): void;
 }

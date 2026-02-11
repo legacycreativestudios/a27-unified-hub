@@ -103,12 +103,12 @@ class MediaController extends Controller
         $path = "media/{$year}/{$month}/{$filename}";
 
         // Store the file
-        Storage::disk('public')->put($path, file_get_contents($file));
+        Storage::disk('public')->put($path, $file->getContent());
 
         // Get image dimensions if applicable
         $metadata = [];
         if (str_starts_with($file->getMimeType(), 'image/')) {
-            $imageInfo = getimagesize($file->getPathname());
+            $imageInfo = getimagesize($file->getRealPath());
             if ($imageInfo) {
                 $metadata['width'] = $imageInfo[0];
                 $metadata['height'] = $imageInfo[1];

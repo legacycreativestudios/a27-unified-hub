@@ -19,22 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import axios from 'axios';
-
-interface MediaItem {
-    id: number;
-    filename: string;
-    original_name: string;
-    url: string;
-    thumbnail_url: string;
-    mime_type: string;
-    size: number;
-    alt_text: string | null;
-    title: string | null;
-    description: string | null;
-    is_external: boolean;
-    is_image: boolean;
-    created_at: string;
-}
+import { MediaItem } from '@/types/media';
 
 interface MediaCardProps {
     media: MediaItem;

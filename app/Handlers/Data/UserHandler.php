@@ -38,11 +38,20 @@ class UserHandler implements DataHandlerInterface
 
     public function validate(array $row): ?array
     {
+        // Normalize keys to lowercase for easier validation if they come in mixed case
+        $data = array_change_key_case($row, CASE_LOWER);
+        
         $errors = [];
-        if (empty($row['name'])) $errors[] = "Name is required.";
-        if (empty($row['email'])) {
-            $errors[] = "Email is required.";
-        } elseif (!filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
+        // Support both "name" and "Full Name"
+        $name = $data['name'] ?? $data['full name'] ?? null;
+        $email = $data['email'] ?? $data['email address'] ?? null;
+
+        if (empty($name)) {
+            $errors[] = "Name is required. (Available keys: " . implode(', ', array_keys($data)) . ")";
+        }
+        if (empty($email)) {
+            $errors[] = "Email is required. (Available keys: " . implode(', ', array_keys($data)) . ")";
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors[] = "Invalid email format.";
         }
         
@@ -66,23 +75,59 @@ class UserHandler implements DataHandlerInterface
         })->toArray();
     }
 
-    public function import(array $row): void
+    public function import(array $row, bool $isDryRun = false): void
     {
-        $user = User::where('email', $row['email'])->first();
+        // Normalize keys
+        $data = array_change_key_case($row, CASE_LOWER);
+        
+        $name = $data['name'] ?? $data['full name'] ?? null;
+        $email = $data['email'] ?? $data['email address'] ?? null;
+        
+        // Skip if vital data missing (should be caught by validate)
+        if (!$email) return;
+
+        $user = User::where('email', $email)->first();
+        $isNewUser = false;
+
+        // Map CSV Role to DB Role & Account Type
+        $rawRole = strtolower($data['role'] ?? '');
+        $dbRole = 'user'; // Default
+        $accountType = 'individual'; // Default
+
+        if ($rawRole === 'admin') {
+            $dbRole = 'admin';
+        } elseif ($rawRole === 'staff') {
+            $dbRole = 'staff';
+        } elseif ($rawRole === 'employer' || $rawRole === 'company') {
+            $dbRole = 'user';
+            $accountType = 'company';
+        } elseif ($rawRole === 'candidate' || $rawRole === 'user') {
+            $dbRole = 'user';
+            $accountType = 'individual';
+        }
+
+        // Map Status
+        $rawStatus = strtolower($data['status'] ?? '');
+        $isActive = in_array($rawStatus, ['active', '1', 'true', 'yes']);
 
         if (!$user) {
+            $isNewUser = true;
             $user = User::create([
-                'name' => $row['name'],
-                'email' => $row['email'],
-                'role' => $row['role'] ?? 'candidate',
-                'status' => $row['status'] ?? 'active',
+                'name' => $name,
+                'email' => $email,
+                'role' => $dbRole,
+                'account_type' => $accountType,
+                'is_active' => $isActive,
+                'status' => $isActive ? 'active' : 'suspended', // Keep status for legacy compatibility if needed
                 'password' => Hash::make(Str::random(12)), // Random password for new users
+                'verification_status' => 'invited', // Mark as invited
             ]);
         } else {
             $user->update([
-                'name' => $row['name'],
-                'role' => $row['role'] ?? $user->role,
-                'status' => $row['status'] ?? $user->status,
+                'name' => $name,
+                'role' => $dbRole,
+                'account_type' => $accountType,
+                'is_active' => $isActive,
             ]);
         }
 
@@ -90,12 +135,26 @@ class UserHandler implements DataHandlerInterface
         UserProfile::updateOrCreate(
             ['user_id' => $user->id],
             [
-                'phone' => $row['phone'] ?? null,
-                'address' => $row['address'] ?? null,
-                'city' => $row['city'] ?? null,
-                'state' => $row['state'] ?? null,
-                'bio' => $row['bio'] ?? null,
+                'phone' => $data['phone'] ?? $data['phone number'] ?? null,
+                'address' => $data['address'] ?? $data['full address'] ?? null,
+                'city' => $data['city'] ?? null,
+                'state' => $data['state'] ?? null,
+                'bio' => $data['bio'] ?? $data['professional bio'] ?? null,
             ]
         );
+
+        // Send Invitation if new user AND not a dry run
+        if ($isNewUser && !$isDryRun) {
+            $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
+            $resetUrl = url("/reset-password?token={$token}&email=" . urlencode($user->email));
+            
+            try {
+                $user->notify(new \App\Notifications\UserInvited($resetUrl));
+            } catch (\Exception $e) {
+                // Log but don't fail import
+                \Illuminate\Support\Facades\Log::error("Failed to send invite to {$user->email}: " . $e->getMessage());
+            }
+        }
     }
 }
+

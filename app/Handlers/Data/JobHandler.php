@@ -86,7 +86,7 @@ class JobHandler implements DataHandlerInterface
         })->toArray();
     }
 
-    public function import(array $row): void
+    public function import(array $row, bool $isDryRun = false): void
     {
         $category = JobCategory::firstOrCreate(
             ['name' => $row['category']],

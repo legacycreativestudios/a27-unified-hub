@@ -11,6 +11,7 @@ use App\Handlers\Data\ApplicationHandler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Exception;
 
 class DataManagementController extends Controller
@@ -86,14 +87,31 @@ class DataManagementController extends Controller
      */
     public function import(Request $request, $module)
     {
-        $request->validate([
-            'file' => 'required|file|mimes:csv,txt',
-            'dry_run' => 'boolean'
+        Log::info("Import request started for module: {$module}");
+        Log::info("Files: ", $request->allFiles());
+        
+        Log::info("Import request started for module: {$module}");
+        Log::info("Files: ", $request->allFiles());
+        Log::info("Post Data: ", $request->all());
+
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'file' => 'required', // Relaxed to just debug if it's arriving at all
         ]);
+
+        if ($validator->fails()) {
+            Log::error("Validation failed for import: ", $validator->errors()->toArray());
+            return response()->json([
+                'error' => 'Validation Failed',
+                'details' => $validator->errors()
+            ], 422);
+        }
 
         $isDryRun = filter_var($request->input('dry_run'), FILTER_VALIDATE_BOOLEAN);
 
         try {
+            // Increase execution time for imports
+            set_time_limit(180);
+            
             $handler = $this->service->getHandler($module);
             $path = $request->file('file')->getRealPath();
             $file = fopen($path, 'r');
@@ -109,16 +127,17 @@ class DataManagementController extends Controller
                 return response()->json(['error' => 'Empty CSV file.'], 422);
             }
 
+            // Trim headers to handle accidental spaces like "Name " AND non-breaking spaces
+            $headers = array_map(function($h) {
+                return trim(preg_replace('/[\x00-\x1F\x7F\xA0]/u', '', $h));
+            }, $headers);
+            
+            Log::info("Parsed CSV Headers: ", $headers);
+
             $expectedHeaders = array_values($handler->getHeaders());
 
             // Simple header validation (allow some flexibility)
-            if (count(array_intersect($headers, $expectedHeaders)) < count($expectedHeaders) * 0.7) {
-                fclose($file);
-                return response()->json(['error' => 'Invalid CSV headers. Please use the template.'], 422);
-            }
-
-            // Map CSV headers to internal keys
-            $headerMap = array_flip($handler->getHeaders());
+            // WE REMOVED STRICT CHECKING HERE to allow handlers to support aliases (e.g. "name" vs "Full Name")
             
             DB::beginTransaction();
             
@@ -131,8 +150,9 @@ class DataManagementController extends Controller
                 $rowNum++;
                 $data = [];
                 foreach ($headers as $index => $label) {
-                    if (isset($headerMap[$label]) && isset($rowValues[$index])) {
-                        $data[$headerMap[$label]] = $rowValues[$index];
+                    // Pass all data to handler, let handler decide what to use
+                    if (isset($rowValues[$index])) {
+                        $data[$label] = $rowValues[$index];
                     }
                 }
                 
@@ -152,7 +172,7 @@ class DataManagementController extends Controller
                 }
 
                 try {
-                    $handler->import($data);
+                    $handler->import($data, $isDryRun);
                     $successCount++;
                 } catch (Exception $e) {
                     $failureCount++;

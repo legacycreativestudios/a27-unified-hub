@@ -69,7 +69,7 @@ class PropertyHandler implements DataHandlerInterface
         })->toArray();
     }
 
-    public function import(array $row): void
+    public function import(array $row, bool $isDryRun = false): void
     {
         $data = [
             'title' => $row['title'],

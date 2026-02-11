@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/table";
 import axios from "axios";
 import { toast } from "sonner";
+import { Progress } from "@/components/ui/progress";
 
 interface DataModule {
     id: string;
@@ -60,6 +61,11 @@ const AdminDataManagement = () => {
     const [isImporting, setIsImporting] = useState(false);
     const [isDryRun, setIsDryRun] = useState(false);
     const [importResult, setImportResult] = useState<any>(null);
+
+    // Batch Import State
+    const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0, success: 0, failed: 0 });
+    const [isBatching, setIsBatching] = useState(false);
+
 
     useEffect(() => {
         fetchModules();
@@ -98,30 +104,152 @@ const AdminDataManagement = () => {
         }
     };
 
+    const parseCSV = (file: File): Promise<any[]> => {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = e.target?.result as string;
+                if (!text) return resolve([]);
+
+                // Simple parser handling basic CSV structure
+                const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+                if (lines.length < 2) return resolve([]);
+
+                // Extract headers
+                const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+                const result = [];
+
+                for (let i = 1; i < lines.length; i++) {
+                    // This naive split works for simple CSVs. Complex CSVs with quoted commas might need a stronger parser,
+                    // but this suffices for standard user data export/import.
+                    const currentline = lines[i].split(',');
+
+                    if (currentline.length >= headers.length) {
+                        const obj: any = {};
+                        for (let j = 0; j < headers.length; j++) {
+                            // Map header to value, clean quotes
+                            obj[headers[j]] = (currentline[j] || '').trim().replace(/^"|"$/g, '');
+                        }
+                        result.push(obj);
+                    }
+                }
+                resolve(result);
+            };
+            reader.onerror = (error) => reject(error);
+            reader.readAsText(file);
+        });
+    };
+
     const handleImport = async () => {
         if (!selectedModule || !importFile) return;
 
         setIsImporting(true);
         setImportResult(null);
-        const formData = new FormData();
-        formData.append("file", importFile);
-        formData.append("dry_run", isDryRun.toString());
+        setIsBatching(true);
+        setBatchProgress({ current: 0, total: 0, success: 0, failed: 0 });
 
         try {
-            const response = await axios.post(`/admin/data/import/${selectedModule.id}`, formData);
-            setImportResult(response.data);
-            if (response.data.summary.failure_count === 0) {
-                toast.success(response.data.message);
+            // 1. Client-Side Parsing
+            const data = await parseCSV(importFile);
+
+            if (data.length === 0) {
+                toast.error("CSV file is empty or invalid");
+                setIsImporting(false);
+                setIsBatching(false);
+                return;
+            }
+
+            const BATCH_SIZE = 20; // Reduced from 50 to be safer with timeouts
+            const totalRecords = data.length;
+
+            let successCount = 0;
+            let failureCount = 0;
+            let allErrors: any[] = [];
+
+            setBatchProgress({ current: 0, total: totalRecords, success: 0, failed: 0 });
+
+            // 2. Batch Processing Loop
+            for (let i = 0; i < data.length; i += BATCH_SIZE) {
+                const batch = data.slice(i, i + BATCH_SIZE);
+
+                // Reconstruct CSV for the API
+                const headerRow = Object.keys(batch[0]).join(',');
+                const bodyRows = batch.map(row => Object.values(row).join(',')).join('\n');
+                const batchCSV = `${headerRow}\n${bodyRows}`;
+                const batchBlob = new Blob([batchCSV], { type: "text/csv" });
+
+                const formData = new FormData();
+                formData.append("file", batchBlob, "batch.csv");
+                formData.append("dry_run", isDryRun ? "1" : "0");
+
+                const response = await axios.post(`/admin/data/import/${selectedModule.id}`, formData);
+
+                const result = response.data;
+                successCount += result.summary.success_count;
+                failureCount += result.summary.failure_count;
+
+                if (result.errors) {
+                    // Update row numbers to match original file
+                    const offsetErrors = result.errors.map((e: any) => ({
+                        ...e,
+                        row: (parseInt(e.row) || 0) + i
+                    }));
+                    allErrors = [...allErrors, ...offsetErrors];
+                }
+
+                // Update Progress
+                setBatchProgress(prev => ({
+                    ...prev,
+                    current: Math.min(i + BATCH_SIZE, totalRecords),
+                    success: successCount,
+                    failed: failureCount
+                }));
+
+                // Small delay to allow UI updates
+                await new Promise(r => setTimeout(r, 50));
+            }
+
+            // 3. Finalize
+            const finalResult = {
+                message: isDryRun ? "Validation complete" : "Import complete",
+                summary: {
+                    total_count: totalRecords,
+                    success_count: successCount,
+                    failure_count: failureCount
+                },
+                errors: allErrors
+            };
+
+            setImportResult(finalResult);
+
+            if (failureCount === 0) {
+                toast.success(`Processed ${totalRecords} records successfully.`);
                 if (!isDryRun) {
                     setImportFile(null);
                 }
             } else {
-                toast.warning(`Import complete with ${response.data.summary.failure_count} errors.`);
+                toast.warning(`Finished with ${failureCount} errors.`);
             }
+
         } catch (error: any) {
-            toast.error(error.response?.data?.error || "Import failed");
+            console.error(error);
+            let errorMessage = error.response?.data?.message || error.response?.data?.error || error.message || "Import failed";
+
+            // Append details if available (e.g. "The file field is required")
+            if (error.response?.data?.details) {
+                const details = error.response.data.details;
+                if (typeof details === 'object') {
+                    // unexpected format, maybe join values
+                    errorMessage += ": " + Object.values(details).flat().join(', ');
+                } else {
+                    errorMessage += ": " + details;
+                }
+            }
+
+            toast.error(errorMessage);
         } finally {
             setIsImporting(false);
+            setIsBatching(false);
         }
     };
 
@@ -365,12 +493,26 @@ const AdminDataManagement = () => {
                                                 </div>
                                             )}
 
-                                            <DialogFooter className="gap-2 sm:gap-0">
-                                                {importResult ? (
+                                            <DialogFooter className="gap-2 sm:gap-0 block">
+                                                {isBatching && batchProgress.total > 0 && !importResult ? (
+                                                    <div className="w-full space-y-2 py-2">
+                                                        <div className="flex justify-between text-xs text-muted-foreground">
+                                                            <span>Processing batches...</span>
+                                                            <span>{Math.round((batchProgress.current / batchProgress.total) * 100)}%</span>
+                                                        </div>
+                                                        <Progress value={(batchProgress.current / batchProgress.total) * 100} className="h-2" />
+                                                        <p className="text-xs text-center text-muted-foreground">
+                                                            Processed {batchProgress.current} of {batchProgress.total} records
+                                                            {batchProgress.failed > 0 && <span className="text-red-500 ml-2">({batchProgress.failed} errors)</span>}
+                                                        </p>
+                                                    </div>
+                                                ) : importResult ? (
                                                     <Button className="w-full" onClick={() => {
                                                         setImportResult(null);
                                                         setImportFile(null);
                                                         setSelectedModule(null);
+                                                        setIsBatching(false);
+                                                        setBatchProgress({ current: 0, total: 0, success: 0, failed: 0 });
                                                     }}>
                                                         Finish
                                                     </Button>

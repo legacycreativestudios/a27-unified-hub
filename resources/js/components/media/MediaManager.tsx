@@ -90,7 +90,7 @@ export default function MediaManager({
     const handleUploadComplete = (newMedia: MediaItem) => {
         setMedia((prev) => [newMedia, ...prev]);
         setPagination((prev) => ({ ...prev, total: prev.total + 1 }));
-        setIsUploadOpen(false); // Close upload dialog on success
+        // setIsUploadOpen(false); // Removed to allow viewing multiple upload progress
     };
 
     const handleDelete = (id: number) => {

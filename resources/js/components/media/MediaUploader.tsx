@@ -17,6 +17,7 @@ interface UploadingFile {
     file: File;
     progress: number;
     error?: string;
+    isProcessing?: boolean;
 }
 
 export default function MediaUploader({
@@ -77,7 +78,11 @@ export default function MediaUploader({
                     );
                     setUploadingFiles((prev) => {
                         const updated = [...prev];
-                        updated[index] = { ...updated[index], progress: percentCompleted };
+                        updated[index] = {
+                            ...updated[index],
+                            progress: percentCompleted,
+                            isProcessing: percentCompleted === 100
+                        };
                         return updated;
                     });
                 },
@@ -98,7 +103,7 @@ export default function MediaUploader({
 
             setUploadingFiles((prev) => {
                 const updated = [...prev];
-                updated[index] = { ...updated[index], error: errorMsg };
+                updated[index] = { ...updated[index], error: errorMsg, isProcessing: false };
                 return updated;
             });
             onError?.(errorMsg);
@@ -189,7 +194,12 @@ export default function MediaUploader({
                             <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium truncate">{item.file.name}</p>
                                 {item.error ? (
-                                    <p className="text-xs text-red-500">{item.error}</p>
+                                    <p className="text-xs text-red-500">{item.error} </p>
+                                ) : item.isProcessing ? (
+                                    <p className="text-xs text-blue-500 flex items-center gap-1">
+                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                        Processing...
+                                    </p>
                                 ) : item.progress < 100 ? (
                                     <Progress value={item.progress} className="h-1 mt-1" />
                                 ) : (

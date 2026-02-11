@@ -55,7 +55,7 @@ class ApplicationHandler implements DataHandlerInterface
         })->toArray();
     }
 
-    public function import(array $row): void
+    public function import(array $row, bool $isDryRun = false): void
     {
         // Applications are generally read-only for import via CSV to maintain data integrity
         // but we can support status updates.

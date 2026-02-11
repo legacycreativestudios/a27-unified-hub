@@ -96,7 +96,11 @@ const AdminDesignHub = () => {
     });
     const [footerConfig, setFooterConfig] = useState<any>({ description: "", email: "", phone: "", address: "", socials: [] });
     const [heroesConfig, setHeroesConfig] = useState<any>({});
-    const [slidersConfig, setSlidersConfig] = useState<any>({});
+    const [slidersConfig, setSlidersConfig] = useState<any>({
+        dashboard_banner: [],
+        social_proof: { stats: [], industries: [] },
+        testimonials: []
+    });
     const [servicesConfig, setServicesConfig] = useState<any>([]);
     const [authConfig, setAuthConfig] = useState<any>({ bgImage: "" });
 
@@ -113,12 +117,23 @@ const AdminDesignHub = () => {
                 if (data.nav_config) {
                     setNavConfig((prev: any) => ({ ...prev, ...data.nav_config }));
                 }
-                if (data.footer_config) setFooterConfig(data.footer_config);
-                if (data.heroes_config) setHeroesConfig(data.heroes_config);
-
-                if (data.services_config) setServicesConfig(data.services_config);
-                if (data.auth_config) setAuthConfig(data.auth_config);
+                if (data.footer_config) {
+                    setFooterConfig((prev: any) => ({ ...prev, ...data.footer_config }));
+                }
+                if (data.heroes_config) {
+                    setHeroesConfig((prev: any) => ({ ...prev, ...data.heroes_config }));
+                }
+                if (data.sliders_config) {
+                    setSlidersConfig((prev: any) => ({ ...prev, ...data.sliders_config }));
+                }
+                if (data.services_config) {
+                    setServicesConfig(data.services_config);
+                }
+                if (data.auth_config) {
+                    setAuthConfig((prev: any) => ({ ...prev, ...data.auth_config }));
+                }
             } catch (error) {
+                console.error("Failed to fetch design config:", error);
                 toast.error("Failed to load design configurations");
             } finally {
                 setIsLoading(false);
@@ -128,6 +143,7 @@ const AdminDesignHub = () => {
     }, []);
 
     const handleSave = async (key: string, value: any) => {
+        if (isLoading) return; // Prevent saving if still loading to avoid overwriting with defaults
         setIsSaving(true);
         try {
             await axios.post("/admin/design/config", { key, value });

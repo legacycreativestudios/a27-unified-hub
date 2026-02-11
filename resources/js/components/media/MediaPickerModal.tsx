@@ -13,7 +13,7 @@ import {
 import MediaUploader from './MediaUploader';
 import MediaCard from './MediaCard';
 import axios from 'axios';
-
+import { useToast } from '@/hooks/use-toast';
 import { MediaItem } from '@/types/media';
 
 interface MediaPickerModalProps {
@@ -98,6 +98,8 @@ export default function MediaPickerModal({
         onOpenChange(false);
     };
 
+    const { toast } = useToast();
+
     const handleUploadComplete = (newMedia: MediaItem) => {
         setMedia((prev) => [newMedia, ...prev]);
         if (!multiple) {
@@ -105,6 +107,22 @@ export default function MediaPickerModal({
             onOpenChange(false);
         } else {
             setSelectedIds((prev) => new Set(prev).add(newMedia.id));
+        }
+    };
+
+    const handleAllUploadsComplete = (mediaItems: MediaItem[]) => {
+        if (multiple) {
+            toast({
+                title: "Upload Successful",
+                description: `${mediaItems.length} file${mediaItems.length > 1 ? 's' : ''} uploaded and selected.`,
+            });
+            // Switch back to library tab so user can see their selection
+            setActiveTab('library');
+        } else {
+            toast({
+                title: "Upload Successful",
+                description: "File uploaded and selected successfully.",
+            });
         }
     };
 
@@ -165,6 +183,7 @@ export default function MediaPickerModal({
                         <MediaUploader
                             collection={collection}
                             onUploadComplete={handleUploadComplete}
+                            onAllUploadsComplete={handleAllUploadsComplete}
                         />
                     </TabsContent>
                 </Tabs>

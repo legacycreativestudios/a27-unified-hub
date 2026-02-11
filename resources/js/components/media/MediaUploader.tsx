@@ -7,6 +7,7 @@ import axios from 'axios';
 
 interface MediaUploaderProps {
     onUploadComplete?: (media: any) => void;
+    onAllUploadsComplete?: (mediaItems: any[]) => void;
     onError?: (error: string) => void;
     collection?: string;
     maxFiles?: number;
@@ -64,52 +65,6 @@ export default function MediaUploader({
         fetchConfig();
     }, [propAccept]);
 
-    const uploadFile = async (file: File, index: number) => {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('collection', collection);
-
-        try {
-            const response = await axios.post('/media', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-                onUploadProgress: (progressEvent) => {
-                    const percentCompleted = Math.round(
-                        (progressEvent.loaded * 100) / (progressEvent.total || 1)
-                    );
-                    setUploadingFiles((prev) => {
-                        const updated = [...prev];
-                        updated[index] = {
-                            ...updated[index],
-                            progress: percentCompleted,
-                            isProcessing: percentCompleted === 100
-                        };
-                        return updated;
-                    });
-                },
-            });
-
-            onUploadComplete?.(response.data.media);
-            return true;
-        } catch (error: any) {
-            let errorMsg = 'Upload failed';
-
-            if (error.response?.data?.errors) {
-                // Handle Laravel validation errors (e.g., file type, size)
-                const validationErrors = error.response.data.errors;
-                errorMsg = Object.values(validationErrors).flat().join(', ');
-            } else if (error.response?.data?.message) {
-                errorMsg = error.response.data.message;
-            }
-
-            setUploadingFiles((prev) => {
-                const updated = [...prev];
-                updated[index] = { ...updated[index], error: errorMsg, isProcessing: false };
-                return updated;
-            });
-            onError?.(errorMsg);
-            return false;
-        }
-    };
 
     const onDrop = useCallback(async (acceptedFiles: File[]) => {
         if (acceptedFiles.length === 0) return;
@@ -118,14 +73,66 @@ export default function MediaUploader({
         setUploadingFiles(filesToUpload.map((file) => ({ file, progress: 0 })));
         setIsUploading(true);
 
-        await Promise.all(filesToUpload.map((file, index) => uploadFile(file, index)));
+        const uploadResults: any[] = [];
+        const promises = filesToUpload.map(async (file, index) => {
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('collection', collection);
+
+                const response = await axios.post('/media', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                    onUploadProgress: (progressEvent) => {
+                        const percentCompleted = Math.round(
+                            (progressEvent.loaded * 100) / (progressEvent.total || 1)
+                        );
+                        setUploadingFiles((prev) => {
+                            const updated = [...prev];
+                            updated[index] = {
+                                ...updated[index],
+                                progress: percentCompleted,
+                                isProcessing: percentCompleted === 100
+                            };
+                            return updated;
+                        });
+                    },
+                });
+
+                uploadResults.push(response.data.media);
+                onUploadComplete?.(response.data.media);
+                return true;
+            } catch (error: any) {
+                let errorMsg = 'Upload failed';
+
+                if (error.response?.data?.errors) {
+                    const validationErrors = error.response.data.errors;
+                    errorMsg = Object.values(validationErrors).flat().join(', ');
+                } else if (error.response?.data?.message) {
+                    errorMsg = error.response.data.message;
+                }
+
+                setUploadingFiles((prev) => {
+                    const updated = [...prev];
+                    updated[index] = { ...updated[index], error: errorMsg, isProcessing: false };
+                    return updated;
+                });
+                onError?.(errorMsg);
+                return false;
+            }
+        });
+
+        await Promise.all(promises);
 
         setIsUploading(false);
+        if (uploadResults.length > 0) {
+            onAllUploadsComplete?.(uploadResults);
+        }
+
         // Clear completed uploads after a delay
         setTimeout(() => {
             setUploadingFiles((prev) => prev.filter((f) => f.error));
         }, 2000);
-    }, [collection, maxFiles, onUploadComplete, onError]);
+    }, [collection, maxFiles, onUploadComplete, onAllUploadsComplete, onError]);
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
         onDrop,

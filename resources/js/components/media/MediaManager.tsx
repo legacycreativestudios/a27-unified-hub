@@ -21,6 +21,7 @@ import MediaUploader from '@/components/media/MediaUploader';
 import MediaCard from '@/components/media/MediaCard';
 import axios from 'axios';
 import { MediaItem } from '@/types/media';
+import { useToast } from '@/hooks/use-toast';
 
 interface MediaManagerProps {
     onSelect?: (media: MediaItem) => void;
@@ -87,10 +88,23 @@ export default function MediaManager({
         return () => clearTimeout(debounce);
     }, [searchQuery]);
 
+    const { toast } = useToast();
+
     const handleUploadComplete = (newMedia: MediaItem) => {
         setMedia((prev) => [newMedia, ...prev]);
         setPagination((prev) => ({ ...prev, total: prev.total + 1 }));
-        // setIsUploadOpen(false); // Removed to allow viewing multiple upload progress
+    };
+
+    const handleAllUploadsComplete = (mediaItems: MediaItem[]) => {
+        toast({
+            title: "Upload Successful",
+            description: `${mediaItems.length} file${mediaItems.length > 1 ? 's' : ''} uploaded successfully.`,
+        });
+
+        // Auto-close after a short delay to let user see "Uploaded" status in the list
+        setTimeout(() => {
+            setIsUploadOpen(false);
+        }, 1500);
     };
 
     const handleDelete = (id: number) => {
@@ -265,9 +279,8 @@ export default function MediaManager({
                         <DialogTitle>Upload Files</DialogTitle>
                     </DialogHeader>
                     <MediaUploader
-                        onUploadComplete={(newMedia) => {
-                            handleUploadComplete(newMedia);
-                        }}
+                        onUploadComplete={handleUploadComplete}
+                        onAllUploadsComplete={handleAllUploadsComplete}
                     />
                 </DialogContent>
             </Dialog>

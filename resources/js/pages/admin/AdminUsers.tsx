@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
     MoreHorizontal,
     Ban,
@@ -68,9 +68,17 @@ const AdminUsers = () => {
         updateUser, approveUpgrade, rejectUpgrade,
         bulkToggleUserStatus, bulkDeleteUsers, inviteUser, sendUserEmail, resendInvite, deleteUser
     } = useAdmin();
-    const [searchTerm, setSearchTerm] = useState("");
-    const [page, setPage] = useState(1);
-    const [perPage, setPerPage] = useState(20);
+
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+    const [verificationStatus, setVerificationStatus] = useState<string | undefined>(searchParams.get("verification_status") || undefined);
+    const [roleFilter, setRoleFilter] = useState<string | undefined>(searchParams.get("role") || undefined);
+    const [statusFilter, setStatusFilter] = useState<string | undefined>(searchParams.get("status") || undefined);
+    const [accountTypeFilter, setAccountTypeFilter] = useState<string | undefined>(searchParams.get("account_type") || undefined);
+
+    const [page, setPage] = useState(parseInt(searchParams.get("page") || "1"));
+    const [perPage, setPerPage] = useState(parseInt(searchParams.get("per_page") || "20"));
     const navigate = useNavigate();
 
     const [isFiltersOpen, setIsFiltersOpen] = useState(false);
@@ -132,7 +140,7 @@ const AdminUsers = () => {
             toast.success("User updated successfully");
             setIsEditOpen(false);
             setEditingUser(null);
-            fetchUsers({ search: searchTerm, page, per_page: perPage }); // Refresh list
+            fetchUsers(getFetchParams()); // Refresh list with current filters
         } else {
             toast.error(result.error || "Failed to update user");
         }
@@ -207,7 +215,7 @@ const AdminUsers = () => {
                 if (result.success) {
                     setIsInviteOpen(false);
                     setInviteData({ email: "", name: "", role: "user", account_type: "individual" });
-                    fetchUsers({ search: searchTerm, page });
+                    fetchUsers(getFetchParams());
 
                     if (result.debug_link) {
                         return "User invited! Link: " + result.debug_link;
@@ -251,12 +259,41 @@ const AdminUsers = () => {
         }
     };
 
+    const getFetchParams = useCallback(() => {
+        return {
+            search: searchTerm,
+            page,
+            per_page: perPage,
+            verification_status: verificationStatus,
+            role: roleFilter,
+            status: statusFilter,
+            account_type: accountTypeFilter
+        };
+    }, [searchTerm, page, perPage, verificationStatus, roleFilter, statusFilter, accountTypeFilter]);
+
     useEffect(() => {
+        const fetch = async () => {
+            const params = getFetchParams();
+            await fetchUsers(params);
+
+            // Update URL
+            const urlParams: any = {};
+            if (page > 1) urlParams.page = String(page);
+            if (perPage !== 20) urlParams.per_page = String(perPage);
+            if (searchTerm) urlParams.search = searchTerm;
+            if (verificationStatus) urlParams.verification_status = verificationStatus;
+            if (roleFilter) urlParams.role = roleFilter;
+            if (statusFilter) urlParams.status = statusFilter;
+            if (accountTypeFilter) urlParams.account_type = accountTypeFilter;
+
+            setSearchParams(urlParams, { replace: true });
+        };
+
         const timer = setTimeout(() => {
-            fetchUsers({ search: searchTerm, page });
+            fetch();
         }, 300);
         return () => clearTimeout(timer);
-    }, [fetchUsers, page, searchTerm]);
+    }, [fetchUsers, page, perPage, searchTerm, verificationStatus, roleFilter, statusFilter, accountTypeFilter, setSearchParams, getFetchParams]);
 
     const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
         setSearchTerm(e.target.value);
@@ -279,7 +316,7 @@ const AdminUsers = () => {
         const result = await toggleUserStatus(id);
         if (result.success) {
             toast.success(result.user?.is_active ? "User activated" : "User suspended");
-            fetchUsers({ search: searchTerm, page, silent: true });
+            fetchUsers({ ...getFetchParams(), silent: true });
         }
     };
 
@@ -296,7 +333,7 @@ const AdminUsers = () => {
         const result = await deleteUser(user.id);
         if (result.success) {
             toast.success("User deleted successfully");
-            fetchUsers({ search: searchTerm, page });
+            fetchUsers(getFetchParams());
         } else {
             toast.error(result.error || "Failed to delete user");
         }
@@ -318,7 +355,7 @@ const AdminUsers = () => {
         const result = await approveUpgrade(user.id);
         if (result.success) {
             toast.success("Upgrade approved successfully");
-            fetchUsers({ search: searchTerm, page });
+            fetchUsers(getFetchParams());
         } else {
             toast.error(result.error || "Failed to approve upgrade");
         }
@@ -338,7 +375,7 @@ const AdminUsers = () => {
             toast.success("Upgrade rejected successfully");
             setRejectDialogOpen(false);
             setUserToReject(null);
-            fetchUsers({ search: searchTerm, page });
+            fetchUsers(getFetchParams());
         } else {
             toast.error(result.error || "Failed to reject upgrade");
         }
@@ -390,11 +427,10 @@ const AdminUsers = () => {
                             <div className="space-y-1.5 min-w-[200px]">
                                 <Label className="text-xs">Verification Status</Label>
                                 <Select
+                                    value={verificationStatus || "all"}
                                     onValueChange={(val) => {
-                                        // fetchUsers({ ...params, verification_status: val === 'all' ? undefined : val });
-                                        // Need to refactor fetch logic to support state based params or pass directly
-                                        // For now, simple hack:
-                                        fetchUsers({ search: searchTerm, page, per_page: perPage, verification_status: val === 'all' ? undefined : val });
+                                        setVerificationStatus(val === 'all' ? undefined : val);
+                                        setPage(1);
                                     }}
                                 >
                                     <SelectTrigger>
@@ -402,9 +438,71 @@ const AdminUsers = () => {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">All Statuses</SelectItem>
+                                        <SelectItem value="invited">Pending Invite</SelectItem>
                                         <SelectItem value="pending">Pending Review</SelectItem>
                                         <SelectItem value="verified">Verified</SelectItem>
                                         <SelectItem value="rejected">Rejected</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-1.5 min-w-[200px]">
+                                <Label className="text-xs">User Role</Label>
+                                <Select
+                                    value={roleFilter || "all"}
+                                    onValueChange={(val) => {
+                                        setRoleFilter(val === 'all' ? undefined : val);
+                                        setPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Roles" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Roles</SelectItem>
+                                        <SelectItem value="user">User</SelectItem>
+                                        <SelectItem value="staff">Staff</SelectItem>
+                                        <SelectItem value="admin">Admin</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-1.5 min-w-[200px]">
+                                <Label className="text-xs">Account Status</Label>
+                                <Select
+                                    value={statusFilter || "all"}
+                                    onValueChange={(val) => {
+                                        setStatusFilter(val === 'all' ? undefined : val);
+                                        setPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Status</SelectItem>
+                                        <SelectItem value="active">Active</SelectItem>
+                                        <SelectItem value="suspended">Suspended</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-1.5 min-w-[200px]">
+                                <Label className="text-xs">Account Type</Label>
+                                <Select
+                                    value={accountTypeFilter || "all"}
+                                    onValueChange={(val) => {
+                                        setAccountTypeFilter(val === 'all' ? undefined : val);
+                                        setPage(1);
+                                    }}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Types" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Types</SelectItem>
+                                        <SelectItem value="individual">Individual</SelectItem>
+                                        <SelectItem value="company">Company</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>

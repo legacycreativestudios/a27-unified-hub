@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,7 @@ import {
     Search, MoreHorizontal,
     Eye, Trash2, Loader2, CheckCircle, Clock
 } from "lucide-react";
+import DataTablePagination from "@/components/dashboard/DataTablePagination";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -31,11 +33,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Textarea } from "@/components/ui/textarea";
 
 const AdminInquiries = () => {
+    const [searchParams, setSearchParams] = useSearchParams();
     const [inquiries, setInquiries] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [typeFilter, setTypeFilter] = useState("all");
-    const [statusFilter, setStatusFilter] = useState("all");
+    const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+    const [typeFilter, setTypeFilter] = useState(searchParams.get("type") || "all");
+    const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
+    const [page, setPage] = useState(parseInt(searchParams.get("page") || "1"));
+    const [perPage, setPerPage] = useState(parseInt(searchParams.get("per_page") || "20"));
+    const [totalPages, setTotalPages] = useState(1);
+    const [paginationData, setPaginationData] = useState({ total: 0, from: 0, to: 0 });
+
     const [selectedInquiry, setSelectedInquiry] = useState<any>(null);
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
     const [adminNotes, setAdminNotes] = useState("");
@@ -45,12 +53,32 @@ const AdminInquiries = () => {
     const fetchInquiries = async () => {
         setIsLoading(true);
         try {
-            const params: any = {};
+            const params: any = {
+                page,
+                per_page: perPage
+            };
+            if (searchTerm) params.search = searchTerm;
             if (typeFilter !== "all") params.type = typeFilter;
             if (statusFilter !== "all") params.status = statusFilter;
 
             const { data } = await axios.get("/inquiries", { params });
             setInquiries(data.data || []);
+            setTotalPages(data.last_page || 1);
+            setPaginationData({
+                total: data.total || 0,
+                from: data.from || 0,
+                to: data.to || 0
+            });
+
+            // Update URL
+            const urlParams: any = {};
+            if (page > 1) urlParams.page = String(page);
+            if (perPage !== 20) urlParams.per_page = String(perPage);
+            if (searchTerm) urlParams.search = searchTerm;
+            if (typeFilter !== "all") urlParams.type = typeFilter;
+            if (statusFilter !== "all") urlParams.status = statusFilter;
+            setSearchParams(urlParams, { replace: true });
+
         } catch (error) {
             toast.error("Failed to load inquiries");
         } finally {
@@ -59,8 +87,11 @@ const AdminInquiries = () => {
     };
 
     useEffect(() => {
-        fetchInquiries();
-    }, [typeFilter, statusFilter]);
+        const timer = setTimeout(() => {
+            fetchInquiries();
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [typeFilter, statusFilter, searchTerm, page, perPage, setSearchParams]);
 
     const handleUpdateStatus = async (id: number, status: string) => {
         try {
@@ -125,11 +156,7 @@ const AdminInquiries = () => {
         }
     };
 
-    const filteredInquiries = inquiries.filter(inq =>
-    (inq.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inq.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inq.message?.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
+    const filteredInquiries = inquiries; // Filtering is handled server-side now
 
     return (
         <DashboardLayout>
@@ -148,11 +175,14 @@ const AdminInquiries = () => {
                             placeholder="Search by name, email or message..."
                             className="pl-8 bg-background"
                             value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onChange={(e) => {
+                                setSearchTerm(e.target.value);
+                                setPage(1);
+                            }}
                         />
                     </div>
                     <div className="flex gap-2">
-                        <Select value={typeFilter} onValueChange={setTypeFilter}>
+                        <Select value={typeFilter} onValueChange={(v) => { setTypeFilter(v); setPage(1); }}>
                             <SelectTrigger className="w-[150px] bg-background">
                                 <SelectValue placeholder="Type" />
                             </SelectTrigger>
@@ -165,7 +195,7 @@ const AdminInquiries = () => {
                                 <SelectItem value="interior_design">Interior (Legacy)</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
                             <SelectTrigger className="w-[150px] bg-background">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
@@ -266,6 +296,22 @@ const AdminInquiries = () => {
                         </TableBody>
                     </Table>
                 </div>
+
+                {paginationData.total > 0 && (
+                    <DataTablePagination
+                        total={paginationData.total}
+                        from={paginationData.from}
+                        to={paginationData.to}
+                        currentPage={page}
+                        lastPage={totalPages}
+                        perPage={perPage}
+                        onPageChange={setPage}
+                        onPerPageChange={(v) => {
+                            setPerPage(v);
+                            setPage(1);
+                        }}
+                    />
+                )}
 
                 <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
                     <DialogContent className="max-w-2xl">

@@ -33,6 +33,11 @@ if (key) {
             listen: () => ({
                 stopListening: () => { }
             })
+        }),
+        leave: () => { },
+        join: () => ({
+            here: () => ({ joining: () => ({ leaving: () => ({ listen: () => ({}) }) }) }),
+            listen: () => ({})
         })
     };
 }

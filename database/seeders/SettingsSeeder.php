@@ -208,11 +208,11 @@ class SettingsSeeder extends Seeder
             ],
             [
                 'key' => 'allowed_file_types',
-                'value' => 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'value' => 'image/png,image/jpeg,image/gif,image/webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/csv',
                 'type' => 'string',
                 'group' => 'system',
                 'label' => 'Allowed File Types',
-                'description' => 'Comma-separated list of allowed MIME types (e.g., image/*, application/pdf).',
+                'description' => 'Comma-separated list of allowed MIME types (e.g., image/png, image/jpeg, application/pdf).',
             ],
         ];
 

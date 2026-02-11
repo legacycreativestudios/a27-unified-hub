@@ -80,7 +80,15 @@ class MediaController extends Controller
         $allowedTypes = Setting::getValue('allowed_file_types', 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         $allowedTypesArray = array_map('trim', explode(',', $allowedTypes));
 
-        $request->validate([
+        \Illuminate\Support\Facades\Log::info("Media Upload Started", [
+            'filename' => $request->file('file')?->getClientOriginalName(),
+            'mime' => $request->file('file')?->getMimeType(),
+            'size' => $request->file('file')?->getSize(),
+            'allowed_types' => $allowedTypesArray,
+            'max_size' => $maxSize
+        ]);
+
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'file' => [
                 'required',
                 File::default()
@@ -92,6 +100,14 @@ class MediaController extends Controller
             'alt_text' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:1000',
         ]);
+
+        if ($validator->fails()) {
+            \Illuminate\Support\Facades\Log::error("Media Upload Validation Failed", $validator->errors()->toArray());
+            return response()->json([
+                'error' => 'Validation Failed',
+                'details' => $validator->errors()
+            ], 422);
+        }
 
         $file = $request->file('file');
         $user = $request->user();

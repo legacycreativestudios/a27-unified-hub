@@ -36,14 +36,15 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
     /**
      * Get the mail representation of the notification.
      */
-    public function toMail(object $notifiable): \Illuminate\Mail\Mailable
+    public function toMail(object $notifiable): MailMessage
     {
         $resetUrl = config('app.frontend_url', 'http://localhost:5173') . '/reset-password?token=' . $this->token . '&email=' . urlencode($this->email);
 
-        return (new \Illuminate\Mail\Mailable)
+        return (new MailMessage)
             ->subject('Reset Your Password')
             ->view('emails.password-reset', [
                 'resetUrl' => $resetUrl,
+                'name' => $notifiable->name ?? 'User',
             ]);
     }
 

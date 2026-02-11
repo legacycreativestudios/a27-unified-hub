@@ -80,10 +80,25 @@ class MediaController extends Controller
         $allowedTypes = Setting::getValue('allowed_file_types', 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         $allowedTypesArray = array_map('trim', explode(',', $allowedTypes));
 
+        $file = $request->file('file');
+        
+        if (!$file || !$file->isValid()) {
+            $error = $file ? $file->getErrorMessage() : 'No file uploaded';
+            \Illuminate\Support\Facades\Log::error("Media Upload Failed at PHP Level: " . $error, [
+                'has_file' => !!$file,
+                'error_code' => $file ? $file->getError() : 'N/A',
+                'post_size' => $_SERVER['CONTENT_LENGTH'] ?? 'unknown'
+            ]);
+            return response()->json([
+                'error' => 'Upload Failed',
+                'message' => $error . '. Please check your server file size limits (upload_max_filesize/post_max_size).'
+            ], 400);
+        }
+
         \Illuminate\Support\Facades\Log::info("Media Upload Started", [
-            'filename' => $request->file('file')?->getClientOriginalName(),
-            'mime' => $request->file('file')?->getMimeType(),
-            'size' => $request->file('file')?->getSize(),
+            'filename' => $file->getClientOriginalName(),
+            'mime' => $file->getMimeType(),
+            'size' => $file->getSize(),
             'allowed_types' => $allowedTypesArray,
             'max_size' => $maxSize
         ]);

@@ -18,7 +18,8 @@ import {
   Image,
   Megaphone,
   Inbox,
-  Activity
+  Activity,
+  BarChart3
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/layout/Logo";
@@ -140,18 +141,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           { name: "Packages", href: "/dashboard/admin/packages", icon: CreditCard },
           { name: "Platform Settings", href: "/dashboard/admin/settings", icon: Settings },
           { name: "System Health", href: "/dashboard/admin/health", icon: Activity },
+          { name: "Analytics", href: "/dashboard/admin/analytics", icon: BarChart3 },
         ] : []),
 
         // Shared Management Tools
         { name: isAdmin ? "Media Library" : "My Media", href: "/dashboard/admin/media", icon: Image },
         { name: "Announcements", href: "/dashboard/admin/announcements", icon: Megaphone },
-
-        // Design Hub (Dynamic for Staff, always for Admin)
-        ...((isAdmin || (isStaff && getSetting('access.modules.design_hub') === '1')) ? [
-          { name: "Design Hub", href: "/dashboard/admin/design-hub", icon: Paintbrush },
-        ] : []),
-
-        { name: "Settings", href: "/dashboard/settings", icon: Settings },
       ];
     }
 

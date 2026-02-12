@@ -121,7 +121,7 @@ const StaffJobQueue = () => {
                             ) : (
                                 jobs.map((job) => (
                                     <TableRow key={job.id}>
-                                        <TableCell>
+                                        <TableCell className="py-2">
                                             <div>
                                                 <p className="font-medium text-base">{job.title}</p>
                                                 <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
@@ -131,13 +131,13 @@ const StaffJobQueue = () => {
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="py-2">
                                             <span className="font-medium">{job.subtitle || job.company}</span>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="py-2">
                                             {format(new Date(job.raw_date || job.posted_at), "MMM d, h:mm a")}
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="py-2 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 <Button size="sm" variant="outline" asChild>
                                                     <Link to={`/jobs/${job.id}`}>

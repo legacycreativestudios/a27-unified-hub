@@ -14,6 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        $middleware->append([
+            \App\Http\Middleware\SeoMiddleware::class,
+            \App\Http\Middleware\TrackPageViewMiddleware::class,
+        ]);
         $middleware->api(append: [
             \App\Http\Middleware\CheckMaintenanceMode::class,
             \App\Http\Middleware\SecurityHeadersMiddleware::class,

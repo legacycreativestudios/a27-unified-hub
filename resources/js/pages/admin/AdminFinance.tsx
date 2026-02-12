@@ -3,6 +3,7 @@ import {
     TrendingUp,
     Users
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -128,20 +129,20 @@ const AdminFinance = () => {
                                             {transactions.length > 0 ? (
                                                 transactions.map((tx) => (
                                                     <TableRow key={tx.id}>
-                                                        <TableCell className="font-medium text-xs">
+                                                        <TableCell className="py-2 font-medium text-xs">
                                                             {tx.reference}
                                                         </TableCell>
-                                                        <TableCell>
+                                                        <TableCell className="py-2">
                                                             <div className="flex flex-col">
                                                                 <span>{tx.wallet?.user?.name || 'Unknown User'}</span>
                                                                 <span className="text-xs text-muted-foreground">{tx.wallet?.user?.email}</span>
                                                             </div>
                                                         </TableCell>
-                                                        <TableCell>{tx.description}</TableCell>
-                                                        <TableCell className={tx.type === 'credit' ? 'text-emerald-600' : 'text-red-600'}>
+                                                        <TableCell className="py-2">{tx.description}</TableCell>
+                                                        <TableCell className={cn("py-2", tx.type === 'credit' ? 'text-emerald-600' : 'text-red-600')}>
                                                             {tx.type === 'credit' ? '+' : '-'} {formatCurrency(Math.abs(tx.amount))}
                                                         </TableCell>
-                                                        <TableCell>
+                                                        <TableCell className="py-2">
                                                             <Badge
                                                                 variant="outline"
                                                                 className={
@@ -153,7 +154,7 @@ const AdminFinance = () => {
                                                                 {tx.status}
                                                             </Badge>
                                                         </TableCell>
-                                                        <TableCell className="text-right text-muted-foreground text-xs">
+                                                        <TableCell className="py-2 text-right text-muted-foreground text-xs">
                                                             {new Date(tx.created_at).toLocaleDateString()}
                                                         </TableCell>
                                                     </TableRow>

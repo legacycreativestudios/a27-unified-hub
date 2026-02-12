@@ -9,8 +9,20 @@ import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/hooks/useSettings";
 import HeroSection from "@/components/landing/HeroSection";
+import { useSEO, structuredData } from "@/hooks/useSEO";
 
 const RealEstate = () => {
+    useSEO({
+        title: 'Real Estate & Property Investment',
+        description: 'A27 Global Services provides premium real estate services including property acquisition, management, and investment advisory. Browse verified listings and invest with certainty.',
+        canonicalPath: '/services/real-estate',
+        keywords: ['real estate', 'property investment', 'property management', 'Nigeria real estate', 'luxury properties', 'verified listings'],
+        structuredData: structuredData.service({
+            name: 'Real Estate & Property Investment',
+            description: 'Premium real estate services including property acquisition, portfolio management, and investment advisory for discerning investors.',
+            url: '/services/real-estate',
+        }),
+    });
     const { maintenanceMode } = useMaintenanceMode();
     const { user } = useAuth();
     const isAdmin = user?.role === 'admin';

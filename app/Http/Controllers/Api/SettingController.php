@@ -25,7 +25,7 @@ class SettingController extends Controller
 
         // If specific group requested
         if ($group) {
-            if (in_array($group, ['general', 'system', 'features', 'email'])) {
+            if (in_array($group, ['general', 'system', 'features', 'email', 'seo'])) {
                 $settings = Setting::where('group', $group)->get();
             } elseif (in_array($group, ['vetting', 'discovery'])) {
                 $settings = RecruitmentSetting::where('group', $group)->get();
@@ -73,6 +73,12 @@ class SettingController extends Controller
             // Global side effects
             if ($item['key'] === 'maintenance_mode') {
                 \Illuminate\Support\Facades\Cache::forget('maintenance_mode');
+            }
+
+            // Bust SEO caches when any seo_* key is updated
+            if (str_starts_with($item['key'], 'seo_')) {
+                \Illuminate\Support\Facades\Cache::forget("seo_settings_{$item['key']}");
+                \Illuminate\Support\Facades\Cache::forget('public_seo_settings');
             }
         }
 
@@ -124,6 +130,99 @@ class SettingController extends Controller
         ]);
     }
 
+    /**
+     * Create a new SEO page entry (admin-only, no-code)
+     */
+    public function storeSeoEntry(Request $request): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $data = $request->validate([
+            'path'        => 'required|string|max:255',
+            'title'       => 'required|string|max:255',
+            'description' => 'nullable|string|max:500',
+            'keywords'    => 'nullable|string|max:500',
+            'og_image'    => 'nullable|string|max:500',
+        ]);
+
+        // Generate a unique key from the path
+        $slug = Str::slug(trim($data['path'], '/') ?: 'root', '_');
+        $key  = 'seo_custom_' . $slug;
+
+        // Check for duplicate path
+        $existing = Setting::where('group', 'seo')->get()->first(function ($s) use ($data) {
+            $val = json_decode($s->value, true);
+            return is_array($val) && rtrim($val['path'] ?? '', '/') === rtrim($data['path'], '/');
+        });
+
+        if ($existing) {
+            return response()->json(['message' => 'An SEO entry for this path already exists.'], 422);
+        }
+
+        $setting = Setting::create([
+            'key'         => $key,
+            'value'       => json_encode([
+                'path'        => '/' . ltrim($data['path'], '/'),
+                'title'       => $data['title'],
+                'description' => $data['description'] ?? '',
+                'keywords'    => $data['keywords'] ?? '',
+                'og_image'    => $data['og_image'] ?? '',
+                'is_system'   => false,
+            ]),
+            'type'        => 'json',
+            'group'       => 'seo',
+            'label'       => $data['title'],
+            'description' => 'SEO metadata for ' . $data['path'],
+        ]);
+
+        $this->bustSeoCache();
+
+        return response()->json([
+            'message' => 'SEO entry created successfully',
+            'setting' => $setting,
+        ], 201);
+    }
+
+    /**
+     * Delete a custom (non-system) SEO entry
+     */
+    public function deleteSeoEntry(Request $request, string $key): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $setting = Setting::where('key', $key)->where('group', 'seo')->first();
+
+        if (!$setting) {
+            return response()->json(['message' => 'SEO entry not found.'], 404);
+        }
+
+        // Prevent deleting system entries
+        $val = json_decode($setting->value, true);
+        if (is_array($val) && ($val['is_system'] ?? false)) {
+            return response()->json(['message' => 'System SEO entries cannot be deleted.'], 403);
+        }
+
+        $setting->delete();
+        $this->bustSeoCache();
+
+        return response()->json(['message' => 'SEO entry deleted successfully.']);
+    }
+
+    /**
+     * Clear all SEO-related caches
+     */
+    private function bustSeoCache(): void
+    {
+        \Illuminate\Support\Facades\Cache::forget('seo_all_entries');
+        \Illuminate\Support\Facades\Cache::forget('public_seo_settings');
+
+        // Also clear individual seo_settings_* keys
+        $seoKeys = Setting::where('group', 'seo')->pluck('key');
+        foreach ($seoKeys as $k) {
+            \Illuminate\Support\Facades\Cache::forget("seo_settings_{$k}");
+        }
+    }
+
     protected function authorizeAdmin(Request $request)
     {
         $user = $request->user();
@@ -146,9 +245,6 @@ class SettingController extends Controller
 
         // Bulk update check
         if ($request->isMethod('put') && $request->has('settings') && !$isAdmin) {
-             // If any setting in a bulk update belongs to a protected group, block it
-             // For simplicity, we block bulk updates for staff if they contain non-recruitment keys
-             // but let's just make update Admin-only for now as per plan "system branding and core settings remain isAdmin only"
              abort(403, 'Unauthorized. Only administrators can perform bulk updates on settings.');
         }
 
@@ -158,3 +254,4 @@ class SettingController extends Controller
         }
     }
 }
+

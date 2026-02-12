@@ -150,12 +150,8 @@ class JobApplicationController extends Controller
     {
         $user = $request->user();
 
-        if ($user->isCompany()) {
-             return response()->json(['message' => 'Employers cannot apply for jobs'], 403);
-        }
-
-        if ($user->isAdmin()) {
-             return response()->json(['message' => 'Administrators cannot apply for jobs'], 403);
+        if ($user->isAdmin() || $user->isStaff() || $user->isCompany()) {
+             return response()->json(['message' => 'This account type cannot apply for jobs'], 403);
         }
 
         if ($job->employer_id === $user->id) {

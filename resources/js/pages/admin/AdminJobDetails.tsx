@@ -598,7 +598,7 @@ const AdminJobDetails = () => {
                                             <TableBody className="border-t border-border/40">
                                                 {filteredApplications.map((app: any) => (
                                                     <TableRow key={app.id} className="group transition-all hover:bg-muted/20 border-border/40">
-                                                        <TableCell className="pl-6 py-2.5">
+                                                        <TableCell className="pl-6 py-2">
                                                             <div className="flex items-center gap-3">
                                                                 <Avatar className="h-8 w-8 border-2 border-background">
                                                                     <AvatarImage src={`/storage/${app.applicant?.avatar?.replace(/^\/?storage\//, '')}`} />
@@ -619,12 +619,12 @@ const AdminJobDetails = () => {
                                                                 </div>
                                                             </div>
                                                         </TableCell>
-                                                        <TableCell className="py-2.5">
+                                                        <TableCell className="py-2">
                                                             <Badge variant="outline" className="capitalize rounded-full px-2.5 py-0.5 font-bold text-[9px] tracking-widest border-primary/20 bg-primary/5 text-primary">
                                                                 {app.status}
                                                             </Badge>
                                                         </TableCell>
-                                                        <TableCell className="py-2.5">
+                                                        <TableCell className="py-2">
                                                             <div className="flex items-center gap-2">
                                                                 <div className="w-14 h-1.5 bg-muted rounded-full overflow-hidden border p-[1px]">
                                                                     <div className={cn("h-full rounded-full transition-all duration-1000", (app.match_score || 0) > 70 ? "bg-emerald-500" : "bg-amber-500")} style={{ width: `${app.match_score || 0}%` }} />
@@ -632,10 +632,10 @@ const AdminJobDetails = () => {
                                                                 <span className="text-[10px] font-extrabold italic">{Math.round(app.match_score || 0)}%</span>
                                                             </div>
                                                         </TableCell>
-                                                        <TableCell className="py-2.5 text-[11px] font-extrabold hidden md:table-cell text-right text-muted-foreground whitespace-nowrap">
+                                                        <TableCell className="py-2 text-[11px] font-extrabold hidden md:table-cell text-right text-muted-foreground whitespace-nowrap">
                                                             {format(new Date(app.created_at), 'MMM d, yyyy')}
                                                         </TableCell>
-                                                        <TableCell className="pr-6 py-2.5 text-right">
+                                                        <TableCell className="pr-6 py-2 text-right">
                                                             <div className="flex items-center justify-end gap-2">
                                                                 <Button
                                                                     variant="secondary"

@@ -7,8 +7,15 @@ import Footer from "@/components/landing/Footer";
 
 import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSEO } from "@/hooks/useSEO";
 
 const Ecommerce = () => {
+    useSEO({
+        title: 'E-Commerce - Coming Soon',
+        description: 'A27 Global Services is curating a premium marketplace for fashion, art, and technology. Join the priority waitlist for exclusive early access.',
+        canonicalPath: '/services/ecommerce',
+        keywords: ['ecommerce', 'premium marketplace', 'fashion', 'art', 'technology', 'coming soon'],
+    });
     const { maintenanceMode } = useMaintenanceMode();
     const { user } = useAuth();
     const isAdmin = user?.role === 'admin';

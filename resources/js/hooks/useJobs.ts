@@ -61,6 +61,8 @@ export interface Job {
         skills?: string[];
     };
     internal_notes?: string;
+    match_score?: number;
+    vetting_flags?: string[];
 }
 
 export interface JobCategory {
@@ -198,6 +200,7 @@ export const formatSalary = (min?: number | string, max?: number | string): stri
 export function useJobs() {
     const [jobs, setJobs] = useState<Job[]>([]);
     const [featuredJobs, setFeaturedJobs] = useState<Job[]>([]);
+    const [recommendedJobs, setRecommendedJobs] = useState<Job[]>([]);
     const [savedJobs, setSavedJobs] = useState<Job[]>([]);
     const [categories, setCategories] = useState<JobCategory[]>([]);
     const [packages, setPackages] = useState<JobPackage[]>([]);
@@ -248,6 +251,29 @@ export function useJobs() {
         } catch (err) {
             console.error("Failed to fetch featured jobs", err);
             return [];
+        }
+    }, []);
+
+    // Fetch recommended jobs
+    const fetchRecommendedJobs = useCallback(async () => {
+        setIsLoading(true);
+        try {
+            // Check if user is logged in before fetching
+            const token = localStorage.getItem("auth_token");
+            if (!token) {
+                setRecommendedJobs([]);
+                return [];
+            }
+
+            const { data } = await axios.get("/jobs/recommended");
+            setRecommendedJobs(data);
+            return data;
+        } catch (err) {
+            console.error("Failed to fetch recommended jobs", err);
+            setRecommendedJobs([]);
+            return [];
+        } finally {
+            setIsLoading(false);
         }
     }, []);
 
@@ -525,6 +551,7 @@ export function useJobs() {
     return {
         jobs,
         featuredJobs,
+        recommendedJobs,
         savedJobs,
         categories,
         packages,
@@ -533,6 +560,7 @@ export function useJobs() {
         pagination,
         fetchJobs,
         fetchFeaturedJobs,
+        fetchRecommendedJobs,
         fetchSavedJobs,
         fetchCategories,
         fetchPackages,

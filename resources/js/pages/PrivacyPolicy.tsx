@@ -3,8 +3,14 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/landing/Footer";
 import BoxedLayout from "@/components/layout/BoxedLayout";
 import { Shield, Lock, Eye, FileText } from "lucide-react";
+import { useSEO } from "@/hooks/useSEO";
 
 const PrivacyPolicy = () => {
+    useSEO({
+        title: 'Privacy Policy',
+        description: 'Read the A27 Global Services privacy policy. Learn how we collect, use, and protect your personal data.',
+        canonicalPath: '/privacy',
+    });
     const sections = [
         {
             title: "1. Information We Collect",

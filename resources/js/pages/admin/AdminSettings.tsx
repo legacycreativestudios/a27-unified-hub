@@ -1,5 +1,5 @@
 import { Link, Navigate } from "react-router-dom";
-import { Settings, Briefcase, LayoutGrid, ShieldCheck, ChevronRight, Mail, Database, Rocket } from "lucide-react";
+import { Settings, Briefcase, LayoutGrid, ShieldCheck, ChevronRight, Mail, Database, Rocket, Search, Paintbrush } from "lucide-react";
 import AdminSettingsLayout from "@/components/admin/AdminSettingsLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
@@ -37,6 +37,22 @@ const AdminSettings = () => {
             icon: LayoutGrid,
             color: "text-green-500",
             bgColor: "bg-green-500/10"
+        },
+        {
+            name: "Design Hub",
+            description: "Manage site aesthetics, themes, and visual components.",
+            href: "/dashboard/admin/design-hub",
+            icon: Paintbrush,
+            color: "text-pink-500",
+            bgColor: "bg-pink-500/10"
+        },
+        {
+            name: "SEO & Meta Tags",
+            description: "Manage page titles, descriptions, keywords, and OG images for search engines.",
+            href: "/dashboard/admin/settings/seo",
+            icon: Search,
+            color: "text-teal-500",
+            bgColor: "bg-teal-500/10"
         },
         {
             name: "Email System",

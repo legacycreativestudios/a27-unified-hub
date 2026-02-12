@@ -574,7 +574,7 @@ const AdminUsers = () => {
                                             className="cursor-pointer hover:bg-muted/50"
                                             onClick={() => navigate(`/dashboard/admin/users/${user.id}`)}
                                         >
-                                            <TableCell onClick={(e) => e.stopPropagation()}>
+                                            <TableCell onClick={(e) => e.stopPropagation()} className="py-2">
                                                 <input
                                                     type="checkbox"
                                                     className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4"
@@ -583,7 +583,7 @@ const AdminUsers = () => {
                                                     disabled={!isAdmin}
                                                 />
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="py-2">
                                                 <div
                                                     className="cursor-pointer"
                                                     onClick={() => navigate(`/dashboard/admin/users/${user.id}`)}
@@ -592,12 +592,12 @@ const AdminUsers = () => {
                                                     <p className="text-xs text-muted-foreground">{user.email}</p>
                                                 </div>
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="py-2">
                                                 <Badge variant={user.role === 'admin' ? 'default' : user.role === 'staff' ? 'secondary' : 'outline'}>
                                                     {user.role}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="py-2">
                                                 <div className="flex flex-col gap-1">
                                                     <span className="capitalize text-sm">{user.account_type || 'individual'}</span>
                                                     {user.verification_status === 'pending' && (
@@ -617,7 +617,7 @@ const AdminUsers = () => {
                                                     )}
                                                 </div>
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="py-2">
                                                 <Badge
                                                     variant="outline"
                                                     className={
@@ -631,10 +631,10 @@ const AdminUsers = () => {
                                                     {user.is_active ? 'Active' : (user.verification_status === 'invited' ? 'Pending Invite' : (user.verification_status === 'pending' ? 'Pending Review' : 'Suspended'))}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="text-muted-foreground text-sm">
+                                            <TableCell className="py-2 text-muted-foreground text-sm">
                                                 {new Date(user.created_at).toLocaleDateString()}
                                             </TableCell>
-                                            <TableCell className="text-right">
+                                            <TableCell className="py-2 text-right">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
                                                         <Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()}>

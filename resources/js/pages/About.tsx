@@ -4,8 +4,15 @@ import { ArrowRight, CheckCircle2, Users, Building, Sparkles } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/landing/Footer";
+import { useSEO } from "@/hooks/useSEO";
 
 const About = () => {
+    useSEO({
+        title: 'About Us',
+        description: 'Learn about A27 Global Services — the architect of your lifestyle. One partner for recruitment, real estate, cleaning, and interior design with total clarity.',
+        canonicalPath: '/about',
+    });
+
     return (
         <div className="min-h-screen bg-background text-foreground selection:bg-primary/30">
             <Navbar />

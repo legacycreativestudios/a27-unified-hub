@@ -13,8 +13,14 @@ import InquirySuccessDialog from "@/components/ui/InquirySuccessDialog";
 
 import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSEO } from "@/hooks/useSEO";
 
 const Contact = () => {
+    useSEO({
+        title: 'Contact Us',
+        description: 'Get in touch with A27 Global Services. Whether you need recruitment, real estate, cleaning, or interior design services — our advisors are ready to help.',
+        canonicalPath: '/contact',
+    });
     const { maintenanceMode } = useMaintenanceMode();
     const { user } = useAuth();
     const isAdmin = user?.role === 'admin';

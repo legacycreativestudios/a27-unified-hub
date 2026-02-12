@@ -14,8 +14,20 @@ import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/hooks/useSettings";
 import HeroSection from "@/components/landing/HeroSection";
+import { useSEO, structuredData } from "@/hooks/useSEO";
 
 const InteriorDesign = () => {
+    useSEO({
+        title: 'Interior Design Services',
+        description: 'Transform your space with A27 Global Services professional interior design. From technical concepts to global procurement and end-to-end project delivery for residential, commercial, and hospitality spaces.',
+        canonicalPath: '/services/interior-design',
+        keywords: ['interior design', 'space planning', 'residential design', 'commercial design', 'hospitality design', 'Nigeria interior design'],
+        structuredData: structuredData.service({
+            name: 'Interior Design Services',
+            description: 'Professional interior design services from technical concepts to global procurement and end-to-end project delivery.',
+            url: '/services/interior-design',
+        }),
+    });
     const { maintenanceMode } = useMaintenanceMode();
     const { user } = useAuth();
     const isAdmin = user?.role === 'admin';

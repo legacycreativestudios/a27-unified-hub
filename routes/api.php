@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/public/settings', [App\Http\Controllers\Api\PublicSettingController::class, 'index']);
 Route::get('/public/config', [App\Http\Controllers\Api\PublicSettingController::class, 'getPublicConfig']);
 Route::get('/public/maintenance-status', [App\Http\Controllers\Api\PublicSettingController::class, 'maintenanceStatus']);
+Route::get('/public/seo-settings', [App\Http\Controllers\Api\PublicSettingController::class, 'seoSettings']);
 
 Route::middleware(['throttle:6,1', 'honeypot'])->group(function () {
     Route::post('/register/send-otp', [AuthController::class, 'sendOTP']);
@@ -348,6 +349,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/settings/all', [App\Http\Controllers\Api\SettingController::class, 'index']);
         Route::put('/settings/all', [App\Http\Controllers\Api\SettingController::class, 'update']);
         Route::post('/settings/upload', [App\Http\Controllers\Api\SettingController::class, 'uploadAsset']);
+        Route::post('/settings/seo', [App\Http\Controllers\Api\SettingController::class, 'storeSeoEntry']);
+        Route::delete('/settings/seo/{key}', [App\Http\Controllers\Api\SettingController::class, 'deleteSeoEntry']);
+        
+        // Analytics
+        Route::get('/analytics/overview', [App\Http\Controllers\Api\AnalyticsController::class, 'overview']);
         
         // Cache Management
         Route::post('/cache/clear', [AdminController::class, 'clearCache']);

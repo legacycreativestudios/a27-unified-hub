@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
-    Search, Loader2, Briefcase, ChevronLeft, ChevronRight, Star, LayoutGrid, List, Filter, MapPin, ChevronDown
+    Search, Loader2, Briefcase, ChevronLeft, ChevronRight, LayoutGrid, List, MapPin, ChevronDown
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,20 +17,33 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/landing/Footer";
 import BoxedLayout from "@/components/layout/BoxedLayout";
 import JobsHeaderSlider from "@/components/jobs/JobsHeaderSlider";
+import RecommendedJobs from "@/components/jobs/RecommendedJobs";
 import JobCard from "@/components/jobs/JobCard";
 import { useSearchParams } from "react-router-dom";
+import { useSEO } from "@/hooks/useSEO";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Jobs = () => {
+    useSEO({
+        title: 'Browse Jobs',
+        description: 'Find your next career opportunity. Browse the latest job openings across industries — full-time, part-time, contract, and remote positions on A27 Global Services.',
+        canonicalPath: '/jobs',
+        keywords: 'jobs, careers, recruitment, job openings, employment, A27 Global Services',
+    });
     const {
         jobs,
         featuredJobs,
+        recommendedJobs,
         categories,
         isLoading,
         pagination,
         fetchJobs,
         fetchFeaturedJobs,
+        fetchRecommendedJobs,
         fetchCategories
     } = useJobs();
+
+    const { isAuthenticated } = useAuth();
 
     const [locationParams, setLocationParams] = useSearchParams();
 
@@ -51,7 +64,8 @@ const Jobs = () => {
     useEffect(() => {
         fetchCategories();
         fetchFeaturedJobs();
-    }, [fetchCategories, fetchFeaturedJobs]);
+        fetchRecommendedJobs();
+    }, [fetchCategories, fetchFeaturedJobs, fetchRecommendedJobs]);
 
     // Fetch jobs whenever filters or page changes
     useEffect(() => {
@@ -149,12 +163,12 @@ const Jobs = () => {
                     {/* Single Row Search & Filters Bar */}
                     <div id="search" className="mb-10">
                         {/* Mobile View */}
-                        <div className="lg:hidden bg-background border border-border rounded-[2rem] p-6 shadow-xl shadow-gold/10 space-y-6">
+                        <div className="lg:hidden bg-background border border-border rounded-[2rem] p-6 space-y-6">
                             <div className="space-y-4">
                                 {/* Industry (Category) */}
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-3 px-1">
-                                        <Briefcase className="w-5 h-5 text-plum" />
+                                        <Briefcase className="w-5 h-5 text-gold" />
                                         <Select value={selectedCategory} onValueChange={(val) => { setSelectedCategory(val); setCurrentPage(1); }}>
                                             <SelectTrigger className="border-0 bg-transparent shadow-none focus:ring-0 h-auto p-0 text-base font-medium text-muted-foreground w-full justify-between">
                                                 <SelectValue placeholder="Industry" />
@@ -172,7 +186,7 @@ const Jobs = () => {
                                 {/* Location */}
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-3 px-1">
-                                        <MapPin className="w-5 h-5 text-plum" />
+                                        <MapPin className="w-5 h-5 text-gold" />
                                         <div className="flex-1 flex items-center justify-between">
                                             <Input
                                                 placeholder="Location"
@@ -189,7 +203,7 @@ const Jobs = () => {
                                 {/* Keyword */}
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-3 px-1">
-                                        <LayoutGrid className="w-5 h-5 text-plum" />
+                                        <LayoutGrid className="w-5 h-5 text-gold" />
                                         <Input
                                             placeholder="Your keyword..."
                                             value={searchTerm}
@@ -203,7 +217,7 @@ const Jobs = () => {
                             <div className="flex gap-3 pt-2">
                                 <Button
                                     onClick={handleSearch}
-                                    className="flex-1 h-14 bg-plum hover:bg-plum/90 text-white rounded-2xl font-bold flex items-center justify-center gap-2"
+                                    className="flex-1 h-14 bg-gold hover:bg-gold/90 text-black rounded-2xl font-bold flex items-center justify-center gap-2"
                                 >
                                     <Search size={20} />
                                     <span>Search</span>
@@ -260,7 +274,7 @@ const Jobs = () => {
                         </div>
 
                         {/* Desktop View */}
-                        <div className="hidden lg:block bg-card/50 backdrop-blur-sm border border-border rounded-2xl p-2 shadow-sm">
+                        <div className="hidden lg:block bg-card/50 backdrop-blur-sm border border-border rounded-2xl p-2">
                             <div className="flex items-center gap-2">
                                 {/* Search & Location Group */}
                                 <div className="flex-1 flex items-center gap-2">
@@ -328,7 +342,7 @@ const Jobs = () => {
                                         </SelectContent>
                                     </Select>
 
-                                    <Button onClick={handleSearch} variant="default" className="h-12 px-8 rounded-xl font-semibold shadow-lg shadow-primary/10 transition-all hover:scale-[1.02] active:scale-[0.98]">
+                                    <Button onClick={handleSearch} className="h-12 px-8 rounded-xl font-bold bg-gold hover:bg-gold/90 text-black transition-all hover:scale-[1.02] active:scale-[0.98]">
                                         <Search size={18} className="mr-2" />
                                         <span>Search</span>
                                     </Button>
@@ -336,6 +350,12 @@ const Jobs = () => {
                             </div>
                         </div>
                     </div>
+
+                    {/* Recommended Jobs (Personalized) */}
+                    <div className="mb-8">
+                        <RecommendedJobs jobs={recommendedJobs} isAuthenticated={isAuthenticated} />
+                    </div>
+
 
                     {/* All Jobs Section */}
                     <div>
@@ -419,9 +439,9 @@ const Jobs = () => {
                         )}
                     </div>
                 </motion.div>
-            </div>
+            </div >
             <Footer />
-        </BoxedLayout>
+        </BoxedLayout >
     );
 };
 

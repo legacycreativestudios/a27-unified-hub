@@ -230,7 +230,6 @@ const JobManage = () => {
 
                                             <TableHead className="w-[300px]">Job Title</TableHead>
                                             <TableHead>Status</TableHead>
-                                            <TableHead>Applicants</TableHead>
                                             <TableHead>Posted</TableHead>
                                             <TableHead>Expires</TableHead>
                                             <TableHead className="text-right">Actions</TableHead>
@@ -243,7 +242,7 @@ const JobManage = () => {
                                                 className={`cursor-pointer hover:bg-muted/50 transition-colors group ${selectedJobIds.includes(job.id) ? 'bg-muted' : ''}`}
                                                 onClick={() => navigate(`/dashboard/recruitment/employer/jobs/${job.id}`)}
                                             >
-                                                <TableCell onClick={(e) => e.stopPropagation()}>
+                                                <TableCell className="py-2" onClick={(e) => e.stopPropagation()}>
                                                     <input
                                                         type="checkbox"
                                                         className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4"
@@ -251,45 +250,31 @@ const JobManage = () => {
                                                         onChange={(e) => handleSelectRow(job.id, e.target.checked)}
                                                     />
                                                 </TableCell>
-                                                <TableCell>
-                                                    <div className="font-medium">
+                                                <TableCell className="py-2">
+                                                    <div className="font-medium leading-tight text-sm">
                                                         <Link to={`/dashboard/recruitment/employer/jobs/${job.id}`} className="hover:underline">
                                                             {job.title}
                                                         </Link>
                                                     </div>
-                                                    <div className="text-xs text-muted-foreground mt-0.5">
+                                                    <div className="text-[10px] text-muted-foreground mt-0.5 leading-none">
                                                         {[job.city, job.state].filter(Boolean).join(', ')}
                                                         {(job.city || job.state) && ' • '}
                                                         {job.job_type}
                                                     </div>
-                                                    <div className="text-xs text-muted-foreground truncate max-w-[300px] mt-1">
+                                                    <div className="text-[10px] text-muted-foreground truncate max-w-[300px] mt-1 leading-tight">
                                                         {(job.excerpt || job.description || '').replace(/<[^>]*>/g, '')}
                                                     </div>
                                                 </TableCell>
-                                                <TableCell>
-                                                    <Badge variant={job.status === 'active' ? 'default' : 'secondary'}>
+                                                <TableCell className="py-2">
+                                                    <Badge variant={job.status === 'active' ? 'default' : 'secondary'} className="text-[10px] h-5 py-0 px-2 capitalize">
                                                         {job.status}
                                                     </Badge>
                                                 </TableCell>
-                                                <TableCell>
-                                                    <div className="flex items-center gap-2">
-                                                        <Users className="h-4 w-4 text-muted-foreground" />
-                                                        <span>{job.applications_count}</span>
-                                                        {job.applications_count > 0 && (
-                                                            <Link
-                                                                to={`/dashboard/recruitment/employer/applications?job=${job.id}`}
-                                                                className="text-xs text-primary hover:underline"
-                                                            >
-                                                                View
-                                                            </Link>
-                                                        )}
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell>{format(new Date(job.created_at), 'MMM d, yyyy')}</TableCell>
-                                                <TableCell>
+                                                <TableCell className="py-2 text-xs">{format(new Date(job.created_at), 'MMM d, yyyy')}</TableCell>
+                                                <TableCell className="py-2 text-xs">
                                                     {job.expires_at ? format(new Date(job.expires_at), 'MMM d, yyyy') : '-'}
                                                 </TableCell>
-                                                <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                                                <TableCell className="py-2 text-right" onClick={(e) => e.stopPropagation()}>
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
                                                             <Button variant="ghost" size="icon">
@@ -401,10 +386,6 @@ const JobManage = () => {
                                             </Badge>
 
                                             <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                                                <div className="flex items-center gap-1.5">
-                                                    <Users className="h-3.5 w-3.5" />
-                                                    <span>{job.applications_count} Apps</span>
-                                                </div>
                                                 <div>
                                                     {format(new Date(job.created_at), 'MMM d')}
                                                 </div>

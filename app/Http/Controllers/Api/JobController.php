@@ -709,15 +709,28 @@ class JobController extends Controller
                 ->get();
         }
 
-        // Apply scoring if user has a resume
+        // Apply scoring and strict filtering if user has a resume
         if ($resume) {
-            $jobs = $jobs->map(function($job) use ($resume, $vettingService) {
+            $scoredJobs = $jobs->map(function($job) use ($resume, $vettingService) {
                 $analysis = $vettingService->analyzeApplication($job, $resume);
-                // Append attributes for frontend consumption
                 $job->match_score = $analysis['score'];
                 $job->vetting_flags = $analysis['flags'] ?? [];
                 return $job;
-            })->sortByDesc('match_score')->values();
+            });
+
+            $highMatches = $scoredJobs->filter(fn($job) => ($job->match_score ?? 0) >= 50);
+
+            // If we have high-quality matches, show them. 
+            // Otherwise, show the basic recommendations without the DNA score badge.
+            if ($highMatches->isNotEmpty()) {
+                $jobs = $highMatches->sortByDesc('match_score')->values();
+            } else {
+                // Clear match scores to avoid showing low badges (e.g. 10%)
+                $jobs = $jobs->map(function($job) {
+                    $job->match_score = null;
+                    return $job;
+                })->values();
+            }
         }
 
         return response()->json($jobs);

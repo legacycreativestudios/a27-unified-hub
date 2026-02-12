@@ -5,6 +5,7 @@ import Footer from "@/components/landing/Footer";
 import BoxedLayout from "@/components/layout/BoxedLayout";
 import { Input } from "@/components/ui/input";
 import { Search, HelpCircle, MessageCircle, BookOpen, Briefcase, Key } from "lucide-react";
+import { useSEO } from "@/hooks/useSEO";
 import {
     Accordion,
     AccordionContent,
@@ -39,6 +40,11 @@ const faqs = [
 ];
 
 const HelpCenter = () => {
+    useSEO({
+        title: 'Help Center',
+        description: 'Find answers to frequently asked questions about A27 Global Services. Get help with getting started, recruitment, billing, and technical support.',
+        canonicalPath: '/help',
+    });
     const [searchQuery, setSearchQuery] = useState("");
 
     const filteredFaqs = faqs.filter(faq =>

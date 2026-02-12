@@ -14,8 +14,20 @@ import { useJobs } from "@/hooks/useJobs";
 import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/hooks/useSettings";
+import { useSEO, structuredData } from "@/hooks/useSEO";
 
 const Recruitment = () => {
+    useSEO({
+        title: 'Recruitment & Executive Search',
+        description: 'A27 Global Services connects top talent with exceptional companies through rigorous vetting, cultural fit analysis, and data-driven matching. Find your next career opportunity or hire with certainty.',
+        canonicalPath: '/services/recruitment',
+        keywords: ['recruitment', 'executive search', 'talent acquisition', 'hiring', 'job placement', 'Nigeria recruitment agency'],
+        structuredData: structuredData.service({
+            name: 'Recruitment & Executive Search',
+            description: 'Professional recruitment and executive search services connecting top talent with exceptional companies through rigorous vetting and data-driven matching.',
+            url: '/services/recruitment',
+        }),
+    });
     const { maintenanceMode } = useMaintenanceMode();
     const { user } = useAuth();
     const isAdmin = user?.role === 'admin';

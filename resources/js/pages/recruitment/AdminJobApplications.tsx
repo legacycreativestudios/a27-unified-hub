@@ -299,7 +299,7 @@ const AdminJobApplications = () => {
                                         className="cursor-pointer hover:bg-muted/50"
                                         onClick={() => navigate(`/dashboard/admin/jobs/applications/${app.id}`)}
                                     >
-                                        <TableCell onClick={(e) => e.stopPropagation()} className="py-3">
+                                        <TableCell onClick={(e) => e.stopPropagation()} className="py-2">
                                             <input
                                                 type="checkbox"
                                                 className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 disabled:opacity-30"
@@ -308,7 +308,7 @@ const AdminJobApplications = () => {
                                                 onChange={(e) => handleSelectRow(app.id, e.target.checked)}
                                             />
                                         </TableCell>
-                                        <TableCell className="py-3">
+                                        <TableCell className="py-2">
                                             <div className="flex items-center gap-3">
                                                 <Avatar className="h-8 w-8">
                                                     <AvatarImage src={app.applicant.avatar} />
@@ -331,13 +331,13 @@ const AdminJobApplications = () => {
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        <TableCell className="py-3">
+                                        <TableCell className="py-2">
                                             <div className="flex items-center gap-2 text-xs font-bold tracking-tight">
                                                 <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
                                                 {app.job.title}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="py-3">
+                                        <TableCell className="py-2">
                                             <div className="flex flex-col">
                                                 <span className="font-extrabold text-xs tracking-tight">{app.job.employer.company_name || app.job.employer.name}</span>
                                                 {(app.offered_salary || app.expected_salary) && (
@@ -348,7 +348,7 @@ const AdminJobApplications = () => {
                                                 )}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="py-3">
+                                        <TableCell className="py-2">
                                             <div className="flex flex-col items-start gap-1">
                                                 <Badge variant="outline" className={cn(
                                                     "font-mono text-[10px] py-0",
@@ -364,12 +364,12 @@ const AdminJobApplications = () => {
                                                 )}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="py-3">
+                                        <TableCell className="py-2">
                                             <Badge variant={getStatusVariant(app.status) as any} className="capitalize py-0 text-[10px] font-bold tracking-tight">
                                                 {app.status}
                                             </Badge>
                                         </TableCell>
-                                        <TableCell className="text-right py-3" onClick={(e) => e.stopPropagation()}>
+                                        <TableCell className="py-2 text-right" onClick={(e) => e.stopPropagation()}>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
                                                     <Button variant="ghost" size="icon" className="h-8 w-8">

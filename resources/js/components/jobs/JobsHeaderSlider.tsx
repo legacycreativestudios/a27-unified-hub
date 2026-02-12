@@ -56,7 +56,7 @@ const JobsHeaderSlider = ({ jobs = [] }: JobsHeaderSliderProps) => {
             "from-emerald-600 to-teal-700",
             "from-purple-600 to-pink-700",
             "from-orange-600 to-red-700",
-            "from-plum to-plum/80"
+            "from-gold to-gold/80"
         ];
 
         return {

@@ -3,8 +3,14 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/landing/Footer";
 import BoxedLayout from "@/components/layout/BoxedLayout";
 import { Gavel, Scale, FileCheck, AlertCircle } from "lucide-react";
+import { useSEO } from "@/hooks/useSEO";
 
 const TermsOfService = () => {
+    useSEO({
+        title: 'Terms of Service',
+        description: 'Review the terms of service for A27 Global Services. Understand your obligations, professional standards, and our commitment to a secure ecosystem.',
+        canonicalPath: '/terms',
+    });
     const terms = [
         {
             title: "1. Acceptance of Terms",

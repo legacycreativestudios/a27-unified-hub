@@ -7,7 +7,7 @@ import BoxedLayout from "@/components/layout/BoxedLayout";
 import axios from "axios";
 import {
     MapPin, Clock, Banknote, Building2,
-    ArrowLeft, Share2, Loader2, AlertTriangle, CheckCircle2, Flag, ShieldAlert,
+    ArrowLeft, Share2, Loader2, CheckCircle2, Flag, ShieldAlert,
     Briefcase, GraduationCap, Award, CheckCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
+import { useSEO, structuredData } from "@/hooks/useSEO";
 
 const JobDetails = () => {
     const { identifier } = useParams<{ identifier: string }>();
@@ -46,6 +47,27 @@ const JobDetails = () => {
     const [searchParams] = useSearchParams();
     const [showSticky, setShowSticky] = useState(false);
     const { confirm } = useConfirm();
+
+    // Dynamic SEO based on loaded job
+    useSEO({
+        title: job ? `${job.title} at ${job.employer?.company_name || 'A27 Global Services'}` : 'Job Details',
+        description: job
+            ? `Apply for ${job.title} at ${job.employer?.company_name || 'A27 Global Services'}. ${job.job_type ? job.job_type.replace(/_/g, ' ') : 'Full-time'} position${job.location ? ` in ${job.location}` : ''}.`
+            : 'View job details and apply on A27 Global Services.',
+        canonicalPath: identifier ? `/jobs/${identifier}` : undefined,
+        keywords: job ? [job.title, job.employer?.company_name || '', job.location || '', job.job_type || '', 'job', 'career'].filter(Boolean) : undefined,
+        structuredData: job ? structuredData.jobPosting({
+            title: job.title,
+            description: job.description?.replace(/<[^>]+>/g, '').substring(0, 500) || '',
+            company: job.employer?.company_name || 'A27 Global Services',
+            location: job.location,
+            salaryMin: job.salary_min,
+            salaryMax: job.salary_max,
+            employmentType: job.job_type,
+            datePosted: job.created_at,
+            validThrough: job.expires_at,
+        }) : undefined,
+    });
 
     // Scroll listener for sticky bar
     useEffect(() => {
@@ -73,7 +95,6 @@ const JobDetails = () => {
     const [coverLetter, setCoverLetter] = useState("");
     const [expectedSalary, setExpectedSalary] = useState("");
     const [resume, setResume] = useState<any>(null);
-    const [eligibilityErrors, setEligibilityErrors] = useState<string[]>([]);
     const [screeningAnswers, setScreeningAnswers] = useState<Record<number, any>>({});
 
     // Moderation State
@@ -170,10 +191,7 @@ const JobDetails = () => {
             }
         }
 
-        // 3. Skills Check (Strict block removed)
         // Match score logic will be handled on backend/employer view
-
-        setEligibilityErrors(errors);
     }, [job, resume]);
 
     const handleApply = async () => {
@@ -307,6 +325,14 @@ const JobDetails = () => {
             return (
                 <Button size={size} className={className} disabled variant="outline">
                     Applied ({job.current_application.status})
+                </Button>
+            );
+        }
+
+        if (user && (user.role === 'admin' || user.role === 'staff' || user.account_type === 'company')) {
+            return (
+                <Button size={size} className={className} disabled variant="outline">
+                    System Account (Application Restricted)
                 </Button>
             );
         }

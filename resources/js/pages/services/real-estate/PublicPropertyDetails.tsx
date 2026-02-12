@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useProperties, Property } from "@/hooks/useProperties";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSEO, structuredData } from "@/hooks/useSEO";
 
 const PublicPropertyDetails = () => {
     const { identifier } = useParams();
@@ -29,6 +30,25 @@ const PublicPropertyDetails = () => {
     const [similarProperties, setSimilarProperties] = useState<Property[]>([]);
     const [loading, setLoading] = useState(true);
     const [imageIndex, setImageIndex] = useState(0);
+
+    // Dynamic SEO based on loaded property
+    useSEO({
+        title: property ? `${property.title} — ${getPropertyTypeLabel(property.property_type)}` : 'Property Details',
+        description: property
+            ? `${property.title} in ${property.city}. ${getPropertyTypeLabel(property.property_type)} ${property.listing_type === 'sale' ? 'for sale' : property.listing_type === 'short_let' ? 'for short let' : 'for rent'}. ${property.bedrooms} beds, ${property.bathrooms} baths.`
+            : 'View property details on A27 Global Services.',
+        canonicalPath: identifier ? `/real-estate/properties/${identifier}` : undefined,
+        ogImage: property?.featured_image ? `/storage/${property.featured_image}` : undefined,
+        keywords: property ? [property.property_type, property.city, property.listing_type, 'property', 'real estate'] : undefined,
+        structuredData: property ? structuredData.realEstateListing({
+            name: property.title,
+            description: property.description?.replace(/<[^>]+>/g, '').substring(0, 200) || '',
+            price: property.price,
+            priceCurrency: 'NGN',
+            address: `${property.address}, ${property.city}`,
+            image: property.featured_image ? `/storage/${property.featured_image}` : undefined,
+        }) : undefined,
+    });
 
     // Form States
     const [viewingDate, setViewingDate] = useState("");

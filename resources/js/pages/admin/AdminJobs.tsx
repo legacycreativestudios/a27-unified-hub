@@ -386,8 +386,6 @@ const AdminJobs = () => {
                                 <TableHead>Type</TableHead>
                                 <TableHead>Posted</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead className="text-center">Views</TableHead>
-                                <TableHead className="text-center">Apps</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -411,7 +409,7 @@ const AdminJobs = () => {
                                         className={`cursor-pointer hover:bg-muted/50 transition-colors ${job.is_featured ? 'bg-gold/5' : ''} ${selectedJobIds.includes(job.id) ? 'bg-muted' : ''}`}
                                         onClick={() => navigate(`/dashboard/admin/jobs/${job.id}`)}
                                     >
-                                        <TableCell onClick={(e) => e.stopPropagation()}>
+                                        <TableCell className="py-2" onClick={(e) => e.stopPropagation()}>
                                             <input
                                                 type="checkbox"
                                                 className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4"
@@ -419,52 +417,42 @@ const AdminJobs = () => {
                                                 onChange={(e) => handleSelectRow(job.id, e.target.checked)}
                                             />
                                         </TableCell>
-                                        <TableCell>
-                                            <div className="flex items-center gap-2">
+                                        <TableCell className="py-2">
+                                            <div className="flex items-center gap-2 leading-tight">
                                                 <div className="font-medium">{job.title}</div>
                                                 {job.is_featured && (
-                                                    <Star className="h-4 w-4 text-gold fill-gold" />
+                                                    <Star className="h-3.5 w-3.5 text-gold fill-gold" />
                                                 )}
                                             </div>
-                                            <div className="text-xs text-muted-foreground truncate max-w-[200px]">
+                                            <div className="text-[10px] leading-tight text-muted-foreground truncate max-w-[200px] mt-0.5">
                                                 {job.description?.replace(/<[^>]*>/g, '') || ''}
                                             </div>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="py-2">
                                             <div className="flex items-center gap-2">
                                                 <Avatar className="h-6 w-6">
-                                                    <AvatarFallback>{job.employer?.name?.[0]}</AvatarFallback>
+                                                    <AvatarFallback className="text-[10px]">{job.employer?.name?.[0]}</AvatarFallback>
                                                 </Avatar>
-                                                <div className="text-sm">
+                                                <div className="text-xs leading-none">
                                                     <div className="font-medium">{job.employer?.company_name || job.employer?.name || 'N/A'}</div>
-                                                    <div className="text-xs text-muted-foreground">{job.employer?.email}</div>
+                                                    <div className="text-muted-foreground mt-0.5">{job.employer?.email}</div>
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        <TableCell>
-                                            <Badge variant="secondary" className="capitalize">
+                                        <TableCell className="py-2">
+                                            <Badge variant="secondary" className="capitalize text-[10px] h-5">
                                                 {job.job_type}
                                             </Badge>
                                         </TableCell>
-                                        <TableCell>
-                                            <div className="text-sm">
+                                        <TableCell className="py-2">
+                                            <div className="text-xs">
                                                 {format(new Date(job.created_at), 'MMM d, yyyy')}
                                             </div>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="py-2">
                                             <StatusBadge status={job.status} />
                                         </TableCell>
-                                        <TableCell className="text-center">
-                                            <div className="text-sm font-medium">
-                                                {job.views_count || 0}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="text-center">
-                                            <div className="text-sm font-medium">
-                                                {job.applications_count || 0}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                                        <TableCell className="py-2 text-right" onClick={(e) => e.stopPropagation()}>
                                             <Button variant="ghost" size="icon" asChild onClick={(e) => e.stopPropagation()}>
                                                 <Link to={`/dashboard/admin/jobs/${job.id}`}>
                                                     <Eye className="h-4 w-4" />

@@ -8,8 +8,20 @@ import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/hooks/useSettings";
 import HeroSection from "@/components/landing/HeroSection";
+import { useSEO, structuredData } from "@/hooks/useSEO";
 
 const Cleaning = () => {
+    useSEO({
+        title: 'Professional Cleaning Services',
+        description: 'A27 Global Services provides professional cleaning for homes and offices with verified professionals, smart scheduling, and quality audits. Book your cleaning service today.',
+        canonicalPath: '/services/cleaning',
+        keywords: ['cleaning services', 'professional cleaning', 'office cleaning', 'home cleaning', 'facility management', 'Nigeria cleaning'],
+        structuredData: structuredData.service({
+            name: 'Professional Cleaning Services',
+            description: 'Professional cleaning services for homes and offices with verified professionals, smart scheduling, and quality audits.',
+            url: '/services/cleaning',
+        }),
+    });
     const { maintenanceMode } = useMaintenanceMode();
     const { user } = useAuth();
     const isAdmin = user?.role === 'admin';

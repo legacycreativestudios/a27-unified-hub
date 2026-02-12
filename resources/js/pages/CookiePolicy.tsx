@@ -3,8 +3,14 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/landing/Footer";
 import BoxedLayout from "@/components/layout/BoxedLayout";
 import { Cookie, Info, Settings, MousePointer2 } from "lucide-react";
+import { useSEO } from "@/hooks/useSEO";
 
 const CookiePolicy = () => {
+    useSEO({
+        title: 'Cookie Policy',
+        description: 'Learn about how A27 Global Services uses cookies and similar technologies. Manage your preferences and understand our cookie practices.',
+        canonicalPath: '/cookies',
+    });
     const sections = [
         {
             title: "What are cookies?",

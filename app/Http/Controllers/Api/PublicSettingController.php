@@ -96,4 +96,21 @@ class PublicSettingController extends Controller
             'app_version' => $version,
         ])->header('Cache-Control', 'no-cache, no-store, must-revalidate');
     }
+
+    /**
+     * Get all SEO settings for the frontend
+     */
+    public function seoSettings(): JsonResponse
+    {
+        $settings = \Illuminate\Support\Facades\Cache::remember('public_seo_settings', 3600, function () {
+            return Setting::where('group', 'seo')
+                ->get()
+                ->mapWithKeys(function ($setting) {
+                    return [$setting->key => json_decode($setting->value, true)];
+                });
+        });
+
+        return response()->json($settings)
+            ->header('Cache-Control', 'public, max-age=3600');
+    }
 }

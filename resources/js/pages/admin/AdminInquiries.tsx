@@ -242,25 +242,25 @@ const AdminInquiries = () => {
                                         className="cursor-pointer hover:bg-muted/50 transition-colors"
                                         onClick={() => openDetails(inquiry)}
                                     >
-                                        <TableCell className="whitespace-nowrap">
+                                        <TableCell className="py-2 whitespace-nowrap">
                                             {format(new Date(inquiry.created_at), 'MMM d, yyyy')}
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="py-2">
                                             <Badge variant="outline" className="capitalize">
                                                 {inquiry.type?.replace('_', ' ')}
                                             </Badge>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="py-2">
                                             <div className="font-medium text-sm">{inquiry.name || 'Guest'}</div>
                                             <div className="text-xs text-muted-foreground">{inquiry.email}</div>
                                         </TableCell>
-                                        <TableCell className="max-w-xs truncate text-muted-foreground text-sm">
+                                        <TableCell className="py-2 max-w-xs truncate text-muted-foreground text-sm">
                                             {inquiry.message}
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="py-2">
                                             {getStatusBadge(inquiry.status)}
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="py-2 text-right">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                                                     <Button variant="ghost" className="h-8 w-8 p-0">

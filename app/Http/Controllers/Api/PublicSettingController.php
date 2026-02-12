@@ -58,8 +58,21 @@ class PublicSettingController extends Controller
      */
     public function getPublicConfig(): JsonResponse
     {
-        $registrationEnabled = Setting::where('key', 'enable_registration')->value('value');
-        
+        $keys = [
+            'site_name',
+            'site_logo_light',
+            'site_logo_dark',
+            'site_favicon',
+            'nav_config',
+            'footer_config',
+            'enable_registration',
+            'max_file_size',
+            'allowed_file_types'
+        ];
+
+        $settings = Setting::whereIn('key', $keys)->get()->pluck('value', 'key');
+
+        $registrationEnabled = $settings->get('enable_registration');
         // Strict check: if it exists and is '0' or 0 or false, it's disabled. Default is enabled (null = enabled or 1).
         $isRegistrationEnabled = ($registrationEnabled === null || (string)$registrationEnabled === '1');
 
@@ -71,15 +84,15 @@ class PublicSettingController extends Controller
         }
 
         return response()->json([
-            'site_name' => Setting::getValue('site_name', 'A27 Unified Hub'),
-            'site_logo_light' => Setting::getValue('site_logo_light'),
-            'site_logo_dark' => Setting::getValue('site_logo_dark'),
-            'site_favicon' => Setting::getValue('site_favicon'),
-            'nav_config' => Setting::getValue('nav_config'),
-            'footer_config' => Setting::getValue('footer_config'),
+            'site_name' => $settings->get('site_name', 'A27 Unified Hub'),
+            'site_logo_light' => $settings->get('site_logo_light'),
+            'site_logo_dark' => $settings->get('site_logo_dark'),
+            'site_favicon' => $settings->get('site_favicon'),
+            'nav_config' => $settings->get('nav_config'),
+            'footer_config' => $settings->get('footer_config'),
             'registration_enabled' => $isRegistrationEnabled,
-            'max_file_size' => Setting::getValue('max_file_size', 10240),
-            'allowed_file_types' => Setting::getValue('allowed_file_types', 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+            'max_file_size' => $settings->get('max_file_size', 10240),
+            'allowed_file_types' => $settings->get('allowed_file_types', 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
             'app_version' => $version,
         ])->header('Cache-Control', 'no-cache, no-store, must-revalidate');
     }

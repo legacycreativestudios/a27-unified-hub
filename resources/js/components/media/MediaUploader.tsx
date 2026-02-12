@@ -23,6 +23,7 @@ interface UploadingFile {
 
 export default function MediaUploader({
     onUploadComplete,
+    onAllUploadsComplete,
     onError,
     collection = 'default',
     maxFiles = 10,

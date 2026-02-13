@@ -194,8 +194,44 @@ class AdminRecruitmentController extends Controller
             ];
         }
 
-        // 3. Flagged/Reported Content (Simulated for now if no model exists, or check for reports)
-        // If there's a reports table, we'd add it here. For now, let's stick to these two primary ones.
+        // 3. Flagged/Reported Content (Critical Safety)
+        $flags = \App\Models\JobReport::with('job', 'reporter')
+            ->where('status', 'pending')
+            ->orderBy('created_at', 'asc')
+            ->limit(5)
+            ->get();
+
+        foreach ($flags as $report) {
+            $actions[] = [
+                'id' => 'job_report_' . $report->id,
+                'type' => 'safety_alert',
+                'priority' => 'critical',
+                'title' => 'Job Flagged: ' . ($report->reason ?? 'Spam/Scam'),
+                'description' => "Report on '{$report->job->title}' by {$report->reporter->name}",
+                'count' => null,
+                'link' => "/dashboard/admin/jobs/reports?id={$report->id}",
+                'icon' => 'alert',
+                'color' => 'red',
+                'created_at' => $report->created_at->diffForHumans(),
+            ];
+        }
+
+        // 4. Application Oversight (High Volume)
+        $unreviewedCount = JobApplication::where('status', 'pending')->count();
+        if ($unreviewedCount > 0) {
+            $actions[] = [
+                'id' => 'app_oversight_summary',
+                'type' => 'oversight',
+                'priority' => $unreviewedCount > 50 ? 'high' : 'medium',
+                'title' => 'Unprocessed Applications',
+                'description' => "There are {$unreviewedCount} applications awaiting initial review.",
+                'count' => $unreviewedCount,
+                'link' => "/dashboard/admin/applications?status=pending",
+                'icon' => 'users',
+                'color' => 'blue',
+                'created_at' => 'Real-time',
+            ];
+        }
 
         return $actions;
     }

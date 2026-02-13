@@ -218,9 +218,17 @@ const AdminRecruitmentDashboard = () => {
                                             <div className="flex items-center gap-3">
                                                 <div className={cn(
                                                     "p-2 rounded-lg shrink-0",
-                                                    action.color === 'emerald' ? "bg-emerald-100 text-emerald-600" : "bg-blue-100 text-blue-600"
+                                                    `bg-${action.color}-100 text-${action.color}-600`
                                                 )}>
-                                                    {action.icon === 'shield-check' ? <ShieldCheck className="h-4 w-4" /> : <Briefcase className="h-4 w-4" />}
+                                                    {(() => {
+                                                        switch (action.icon) {
+                                                            case 'shield-check': return <ShieldCheck className="h-4 w-4" />;
+                                                            case 'alert': return <AlertCircle className="h-4 w-4" />;
+                                                            case 'users': return <Users className="h-4 w-4" />;
+                                                            case 'briefcase':
+                                                            default: return <Briefcase className="h-4 w-4" />;
+                                                        }
+                                                    })()}
                                                 </div>
                                                 <div className="space-y-0.5">
                                                     <h3 className="font-bold text-sm leading-none group-hover:text-primary transition-colors">

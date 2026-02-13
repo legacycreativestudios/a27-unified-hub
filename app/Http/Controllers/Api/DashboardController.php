@@ -719,7 +719,64 @@ class DashboardController extends Controller
             ];
         }
 
-        // 5. Upgrade Requests
+        // 5. Job Reports (Safety - High Priority)
+        $reportCount = \App\Models\JobReport::where('status', 'pending')->count();
+        if ($reportCount > 0) {
+            $pending[] = [
+                'id' => 'pending_job_reports',
+                'module' => 'recruitment',
+                'type' => 'safety',
+                'title' => 'Job Reports',
+                'description' => "{$reportCount} jobs have been flagged by users.",
+                'count' => $reportCount,
+                'icon' => 'alert',
+                'color' => 'red',
+                'link' => '/dashboard/admin/jobs/reports',
+                'priority' => 'critical',
+                'action_label' => 'Review Flags',
+                'created_at' => \App\Models\JobReport::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+            ];
+        }
+
+        // 6. General Inquiries (Support - High Priority)
+        $inquiryCount = \App\Models\Inquiry::where('status', 'pending')->count();
+        if ($inquiryCount > 0) {
+            $pending[] = [
+                'id' => 'pending_inquiries',
+                'module' => 'admin',
+                'type' => 'support',
+                'title' => 'General Inquiries',
+                'description' => "{$inquiryCount} support requests are awaiting response.",
+                'count' => $inquiryCount,
+                'icon' => 'alert-triangle',
+                'color' => 'amber',
+                'link' => '/dashboard/admin/inquiries',
+                'priority' => 'high',
+                'action_label' => 'Respond',
+                'created_at' => \App\Models\Inquiry::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+            ];
+        }
+
+        // 7. Application Volume Oversight (Administrative - Medium Priority)
+        $unreviewedAppsCount = \App\Models\JobApplication::where('status', 'pending')->count();
+        if ($unreviewedAppsCount > 20) { // Only show if there's a significant backlog
+            $pending[] = [
+                'id' => 'application_backlog',
+                'module' => 'recruitment',
+                'type' => 'oversight',
+                'title' => 'Application Backlog',
+                'description' => "There are {$unreviewedAppsCount} unreviewed applications platform-wide.",
+                'count' => $unreviewedAppsCount,
+                'icon' => 'users',
+                'color' => 'blue',
+                'link' => '/dashboard/admin/applications?status=pending',
+                'priority' => 'medium',
+                'action_label' => 'View All',
+                'created_at' => 'Volume Alert',
+            ];
+        }
+
+        // 8. Upgrade Requests
         $upgradeCount = User::where('verification_status', 'pending')->count();
         if ($upgradeCount > 0) {
             $pending[] = [
@@ -738,7 +795,7 @@ class DashboardController extends Controller
             ];
         }
 
-        // 6. Overdue Invoices (Admin Oversight)
+        // 9. Overdue Invoices (Admin Oversight)
         $overdueCount = Invoice::where('status', 'pending')
             ->where('due_date', '<', now())
             ->count();

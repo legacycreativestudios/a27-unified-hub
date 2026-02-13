@@ -13,7 +13,8 @@ import {
     LucideIcon,
     CreditCard,
     UserPlus,
-    AlertTriangle
+    AlertTriangle,
+    Users
 } from "lucide-react";
 import { PendingAction } from "@/hooks/useDashboardData";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ const getIcon = (iconName: string): LucideIcon => {
         case 'credit-card': return CreditCard;
         case 'user-plus': return UserPlus;
         case 'alert-triangle': return AlertTriangle;
+        case 'users': return Users;
         default: return Info;
     }
 };

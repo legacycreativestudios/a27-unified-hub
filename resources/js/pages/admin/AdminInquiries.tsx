@@ -245,19 +245,19 @@ const AdminInquiries = () => {
                                         <TableCell className="py-2 whitespace-nowrap">
                                             {format(new Date(inquiry.created_at), 'MMM d, yyyy')}
                                         </TableCell>
-                                        <TableCell className="py-2">
+                                        <TableCell className="py-2 whitespace-nowrap">
                                             <Badge variant="outline" className="capitalize">
                                                 {inquiry.type?.replace('_', ' ')}
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="py-2">
-                                            <div className="font-medium text-sm">{inquiry.name || 'Guest'}</div>
-                                            <div className="text-xs text-muted-foreground">{inquiry.email}</div>
+                                            <div className="font-medium text-sm truncate max-w-[150px]">{inquiry.name || 'Guest'}</div>
+                                            <div className="text-xs text-muted-foreground truncate max-w-[150px]">{inquiry.email}</div>
                                         </TableCell>
                                         <TableCell className="py-2 max-w-xs truncate text-muted-foreground text-sm">
                                             {inquiry.message}
                                         </TableCell>
-                                        <TableCell className="py-2">
+                                        <TableCell className="py-2 whitespace-nowrap">
                                             {getStatusBadge(inquiry.status)}
                                         </TableCell>
                                         <TableCell className="py-2 text-right">

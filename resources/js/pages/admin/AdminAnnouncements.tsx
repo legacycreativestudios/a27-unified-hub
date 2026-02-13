@@ -408,11 +408,11 @@ const AdminAnnouncements = () => {
                                 <TableBody>
                                     {announcements?.map((item: any) => (
                                         <TableRow key={item.id}>
-                                            <TableCell>
-                                                <div className="font-medium">{item.title}</div>
-                                                <div className="text-xs text-muted-foreground truncate max-w-[200px]" dangerouslySetInnerHTML={{ __html: item.content.slice(0, 50) + '...' }} />
+                                            <TableCell className="max-w-[300px]">
+                                                <div className="font-medium truncate">{item.title}</div>
+                                                <div className="text-xs text-muted-foreground truncate" dangerouslySetInnerHTML={{ __html: item.content.slice(0, 100).replace(/<[^>]*>?/gm, '') }} />
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="whitespace-nowrap">
                                                 <Badge variant="outline" className="capitalize">{item.type}</Badge>
                                             </TableCell>
                                             <TableCell>
@@ -422,12 +422,12 @@ const AdminAnnouncements = () => {
                                                     ))}
                                                 </div>
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="whitespace-nowrap">
                                                 <Badge variant={item.status === 'published' ? 'default' : 'secondary'} className="capitalize">
                                                     {item.status}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="text-xs">
+                                            <TableCell className="text-xs whitespace-nowrap">
                                                 {new Date(item.created_at).toLocaleDateString()}
                                             </TableCell>
                                             <TableCell className="text-right">

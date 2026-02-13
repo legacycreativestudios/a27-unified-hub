@@ -585,19 +585,19 @@ const AdminUsers = () => {
                                             </TableCell>
                                             <TableCell className="py-2">
                                                 <div
-                                                    className="cursor-pointer"
+                                                    className="cursor-pointer max-w-[200px]"
                                                     onClick={() => navigate(`/dashboard/admin/users/${user.id}`)}
                                                 >
-                                                    <p className="font-medium">{user.name}</p>
-                                                    <p className="text-xs text-muted-foreground">{user.email}</p>
+                                                    <p className="font-medium truncate">{user.name}</p>
+                                                    <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="py-2">
+                                            <TableCell className="py-2 whitespace-nowrap">
                                                 <Badge variant={user.role === 'admin' ? 'default' : user.role === 'staff' ? 'secondary' : 'outline'}>
                                                     {user.role}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="py-2">
+                                            <TableCell className="py-2 whitespace-nowrap">
                                                 <div className="flex flex-col gap-1">
                                                     <span className="capitalize text-sm">{user.account_type || 'individual'}</span>
                                                     {user.verification_status === 'pending' && (
@@ -617,7 +617,7 @@ const AdminUsers = () => {
                                                     )}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="py-2">
+                                            <TableCell className="py-2 whitespace-nowrap">
                                                 <Badge
                                                     variant="outline"
                                                     className={
@@ -631,7 +631,7 @@ const AdminUsers = () => {
                                                     {user.is_active ? 'Active' : (user.verification_status === 'invited' ? 'Pending Invite' : (user.verification_status === 'pending' ? 'Pending Review' : 'Suspended'))}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="py-2 text-muted-foreground text-sm">
+                                            <TableCell className="py-2 text-muted-foreground text-sm whitespace-nowrap">
                                                 {new Date(user.created_at).toLocaleDateString()}
                                             </TableCell>
                                             <TableCell className="py-2 text-right">

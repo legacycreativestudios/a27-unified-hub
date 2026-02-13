@@ -425,7 +425,7 @@ const AdminJobs = () => {
                                                 )}
                                             </div>
                                             <div className="text-[10px] leading-tight text-muted-foreground truncate max-w-[200px] mt-0.5">
-                                                {job.description?.replace(/<[^>]*>/g, '') || ''}
+                                                {job.description?.replace(/&nbsp;/g, ' ').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&rsquo;/g, "'").trim() || ''}
                                             </div>
                                         </TableCell>
                                         <TableCell className="py-2">
@@ -433,23 +433,23 @@ const AdminJobs = () => {
                                                 <Avatar className="h-6 w-6">
                                                     <AvatarFallback className="text-[10px]">{job.employer?.name?.[0]}</AvatarFallback>
                                                 </Avatar>
-                                                <div className="text-xs leading-none">
-                                                    <div className="font-medium">{job.employer?.company_name || job.employer?.name || 'N/A'}</div>
-                                                    <div className="text-muted-foreground mt-0.5">{job.employer?.email}</div>
+                                                <div className="text-xs leading-none max-w-[150px]">
+                                                    <div className="font-medium truncate">{job.employer?.company_name || job.employer?.name || 'N/A'}</div>
+                                                    <div className="text-muted-foreground mt-0.5 truncate">{job.employer?.email}</div>
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        <TableCell className="py-2">
+                                        <TableCell className="py-2 whitespace-nowrap">
                                             <Badge variant="secondary" className="capitalize text-[10px] h-5">
                                                 {job.job_type}
                                             </Badge>
                                         </TableCell>
-                                        <TableCell className="py-2">
-                                            <div className="text-xs">
+                                        <TableCell className="py-2 whitespace-nowrap">
+                                            <div className="text-xs font-medium">
                                                 {format(new Date(job.created_at), 'MMM d, yyyy')}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="py-2">
+                                        <TableCell className="py-2 whitespace-nowrap">
                                             <StatusBadge status={job.status} />
                                         </TableCell>
                                         <TableCell className="py-2 text-right" onClick={(e) => e.stopPropagation()}>

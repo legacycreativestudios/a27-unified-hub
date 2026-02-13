@@ -264,8 +264,8 @@ const AttributeManager = ({ type, title, description, hasIcon = false, viewType 
                                                 }}
                                             />
                                         </TableHead>
-                                        <TableHead className="bg-card">Name</TableHead>
-                                        {hasIcon && <TableHead className="bg-card">Icon</TableHead>}
+                                        <TableHead className="bg-card whitespace-nowrap">Name</TableHead>
+                                        {hasIcon && <TableHead className="bg-card whitespace-nowrap">Icon</TableHead>}
                                         <TableHead className="bg-card">Description</TableHead>
                                         <TableHead className="text-right bg-card">Actions</TableHead>
                                     </TableRow>
@@ -287,9 +287,9 @@ const AttributeManager = ({ type, title, description, hasIcon = false, viewType 
                                                         onCheckedChange={() => toggleSelect(item.id)}
                                                     />
                                                 </TableCell>
-                                                <TableCell className="font-medium">{item.name}</TableCell>
-                                                {hasIcon && <TableCell><code className="text-xs bg-muted px-1 rounded">{item.icon}</code></TableCell>}
-                                                <TableCell className="text-muted-foreground">{item.description || '-'}</TableCell>
+                                                <TableCell className="font-medium whitespace-nowrap">{item.name}</TableCell>
+                                                {hasIcon && <TableCell className="whitespace-nowrap"><code className="text-xs bg-muted px-1 rounded">{item.icon}</code></TableCell>}
+                                                <TableCell className="text-muted-foreground truncate max-w-[200px]">{item.description || '-'}</TableCell>
                                                 <TableCell className="text-right space-x-2">
                                                     <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}>
                                                         <Edit2 className="h-4 w-4" />

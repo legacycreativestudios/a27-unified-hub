@@ -152,6 +152,10 @@ class AdminRealEstateController extends Controller
         $validated['owner_id'] = $request->user()->id; // Since admin/agent is creating it
         $validated['status'] = $request->status ?? 'available';
 
+        if (isset($validated['description'])) {
+            $validated['description'] = clean($validated['description']);
+        }
+
         $property = Property::create($validated);
 
         return response()->json($property, 201);
@@ -192,6 +196,12 @@ class AdminRealEstateController extends Controller
             'images.*' => 'string',
             'featured_image' => 'nullable|string',
         ]);
+
+
+
+        if (isset($validated['description'])) {
+            $validated['description'] = clean($validated['description']);
+        }
 
         $oldStatus = $property->status;
         $property->update($validated);

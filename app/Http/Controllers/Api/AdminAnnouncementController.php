@@ -33,6 +33,8 @@ class AdminAnnouncementController extends Controller
             $validated['published_at'] = now();
         }
 
+        $validated['content'] = clean($validated['content']);
+
         $announcement = Announcement::create($validated);
 
         return response()->json($announcement, 201);
@@ -57,6 +59,10 @@ class AdminAnnouncementController extends Controller
 
         if ($validated['status'] === 'published' && empty($validated['published_at'])) {
             $validated['published_at'] = now();
+        }
+
+        if (isset($validated['content'])) {
+            $validated['content'] = clean($validated['content']);
         }
 
         $announcement->update($validated);

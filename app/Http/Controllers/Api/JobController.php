@@ -395,7 +395,12 @@ class JobController extends Controller
 
             foreach ($optionalFields as $field) {
                 if (isset($validated[$field])) {
-                    $jobData[$field] = $validated[$field];
+                     // Sanitize rich text fields
+                     if (in_array($field, ['description', 'requirements'])) {
+                         $jobData[$field] = clean($validated[$field]);
+                     } else {
+                         $jobData[$field] = $validated[$field];
+                     }
                 }
             }
 
@@ -496,9 +501,16 @@ class JobController extends Controller
 
         $validated = $request->validated();
 
-        // Security: Only admins/staff can feature jobs
         if (isset($validated['is_featured']) && !($user->isAdmin() || $user->role === 'staff')) {
             unset($validated['is_featured']);
+        }
+
+        // Sanitize rich text fields
+        if (isset($validated['description'])) {
+            $validated['description'] = clean($validated['description']);
+        }
+        if (isset($validated['requirements'])) {
+            $validated['requirements'] = clean($validated['requirements']);
         }
 
         // Moderation: Force active status to pending for non-admins/non-staff

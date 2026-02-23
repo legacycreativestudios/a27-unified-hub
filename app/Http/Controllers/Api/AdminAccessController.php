@@ -10,15 +10,6 @@ use Illuminate\Http\Request;
 
 class AdminAccessController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware(function ($request, $next) {
-            if (!$request->user() || !$request->user()->isAdmin()) {
-                return response()->json(['message' => 'Unauthorized. Admin access required for access control.'], 403);
-            }
-            return $next($request);
-        });
-    }
 
     /**
      * Get role statistics for Access Control page

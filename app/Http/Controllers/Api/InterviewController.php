@@ -51,7 +51,7 @@ class InterviewController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->isCompany() && !$user->isAdmin()) {
+        if (!$user->isCompany() && !$user->isAdmin() && !$user->isStaff()) {
             return response()->json(['message' => 'Only employers can schedule interviews'], 403);
         }
 
@@ -65,17 +65,17 @@ class InterviewController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $application = JobApplication::findOrFail($validated['job_application_id']);
+        $application = JobApplication::with(['job', 'job.employer'])->findOrFail($validated['job_application_id']);
 
-        // Verify ownership (Admin/Staff can only schedule for Management Jobs)
-        if ($application->job->employer_id !== $user->id) {
-            if ($user->isAdmin() || $user->isStaff()) {
-                if (!$application->job->isManagementJob()) {
-                    return response()->json(['message' => 'Admins and Staff can only schedule interviews for company-owned jobs'], 403);
-                }
-            } else {
-                return response()->json(['message' => 'Unauthorized'], 403);
-            }
+        // Authorization:
+        // 1. Owner can always schedule.
+        // 2. Admin/Staff can schedule IF the job is also owned by an Admin/Staff (Internal Job).
+        $isOwner = $application->job->employer_id === $user->id;
+        $isInternalUser = $user->isAdmin() || $user->isStaff();
+        $isInternalJob = $application->job->employer && ($application->job->employer->isAdmin() || $application->job->employer->isStaff());
+
+        if (!$isOwner && !($isInternalUser && $isInternalJob)) {
+             return response()->json(['message' => 'Unauthorized: You can only schedule interviews for jobs you own or internal company jobs.'], 403);
         }
         
         // Enforce Logic: In-person needs location, Video needs link (encouraged)

@@ -3,7 +3,7 @@ import MediaManager from '@/components/media/MediaManager';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function MediaLibrary() {
-    const { isAdmin } = useAuth();
+    const { isAdmin, isStaff } = useAuth();
 
     return (
         <DashboardLayout>
@@ -18,7 +18,7 @@ export default function MediaLibrary() {
                 </div>
 
                 <div className="flex-1 bg-card border border-border/50 rounded-xl p-4 overflow-hidden shadow-sm">
-                    <MediaManager forceMine={!isAdmin} />
+                    <MediaManager forceMine={!isAdmin && !isStaff} />
                 </div>
             </div>
         </DashboardLayout>

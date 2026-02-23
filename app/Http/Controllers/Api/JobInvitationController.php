@@ -17,7 +17,10 @@ class JobInvitationController extends Controller
         $user = $request->user();
         $query = JobInvitation::with(['job:id,title,slug,job_type,location', 'employer:id,name,company_name,avatar']);
 
-        if ($user->isCompany()) {
+        if ($user->isAdmin() || $user->isStaff()) {
+            // Admin/Staff view all (or filter by employer if needed in future)
+            $query->with('candidate:id,name,email,avatar');
+        } elseif ($user->isCompany()) {
             $query->where('employer_id', $user->id);
             $query->with('candidate:id,name,email,avatar');
         } else {
@@ -41,10 +44,16 @@ class JobInvitationController extends Controller
         ]);
 
         $employer = $request->user();
-        $job = \App\Models\JobListing::findOrFail($validated['job_id']);
+        $job = \App\Models\JobListing::with('employer')->findOrFail($validated['job_id']);
 
-        // 1. Authorize (Must own the job)
-        if ($job->employer_id !== $employer->id) {
+        // Authorization:
+        // 1. Owner can always invite.
+        // 2. Admin/Staff can invite IF the job is also owned by an Admin/Staff (Internal Job).
+        $isOwner = $job->employer_id === $employer->id;
+        $isInternalUser = $employer->isAdmin() || $employer->isStaff();
+        $isInternalJob = $job->employer && ($job->employer->isAdmin() || $job->employer->isStaff());
+
+        if (!$isOwner && !($isInternalUser && $isInternalJob)) {
             abort(403, 'You are not authorized to invite candidates to this job.');
         }
 

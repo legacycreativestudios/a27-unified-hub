@@ -13,7 +13,7 @@ class StoreJobRequest extends FormRequest
     public function authorize(): bool
     {
         $user = $this->user();
-        return $user->isAdmin() || $user->isCompany();
+        return $user->isAdmin() || $user->isCompany() || $user->isStaff();
     }
 
     /**

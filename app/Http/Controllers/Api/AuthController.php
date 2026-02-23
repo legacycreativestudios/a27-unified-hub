@@ -201,7 +201,16 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $accessToken = $request->user()->currentAccessToken();
+
+        if ($accessToken instanceof \Laravel\Sanctum\PersonalAccessToken) {
+            $accessToken->delete();
+        }
+
+        // intended for both web/api? If web, we might want to kill session too, 
+        // but often API logout just kills the token. 
+        // If it was a TransientToken (cookie auth), we can't 'delete' it.
+        // The frontend usually handles clearing the cookie/state.
 
         return response()->json([
             'message' => 'Logged out successfully',

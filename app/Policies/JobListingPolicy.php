@@ -39,7 +39,7 @@ class JobListingPolicy
      */
     public function create(User $user): bool
     {
-        return $user->isCompany() || $user->isAdmin();
+        return $user->isCompany() || $user->isAdmin() || $user->role === 'staff';
     }
 
     /**
@@ -47,16 +47,22 @@ class JobListingPolicy
      */
     public function update(User $user, JobListing $jobListing): bool
     {
-        if ($user->isAdmin() || $user->role === 'staff') {
-            return true;
-        }
-        
-        // Cannot edit closed jobs
-        if ($jobListing->status === 'closed') {
-            return false;
+        // 1. Owner can update (unless closed)
+        if ($user->id === $jobListing->employer_id) {
+             return $jobListing->status !== 'closed';
         }
 
-        return $user->id === $jobListing->employer_id;
+        // 2. Internal Shared Access: Admin/Staff can update jobs owned by other Admin/Staff
+        if ($user->isAdmin() || $user->role === 'staff') {
+            // Check if job owner is internal
+            // Note: We avoid heavy loading if possible, but policy requires it.
+            $employer = $jobListing->employer; 
+            if ($employer && ($employer->isAdmin() || $employer->isStaff())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -64,7 +70,20 @@ class JobListingPolicy
      */
     public function delete(User $user, JobListing $jobListing): bool
     {
-        return $user->isAdmin() || $user->role === 'staff' || $user->id === $jobListing->employer_id;
+        // 1. Owner can delete
+        if ($user->id === $jobListing->employer_id) {
+            return true;
+        }
+
+        // 2. Internal Shared Access
+        if ($user->isAdmin() || $user->role === 'staff') {
+            $employer = $jobListing->employer;
+            if ($employer && ($employer->isAdmin() || $employer->isStaff())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

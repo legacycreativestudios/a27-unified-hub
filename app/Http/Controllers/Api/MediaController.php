@@ -282,9 +282,10 @@ class MediaController extends Controller
     {
         $user = $request->user();
         $isAdmin = $user->role === 'admin';
+        $isStaff = $user->role === 'staff';
 
-        // Check ownership for non-admin
-        if (!$isAdmin && $media->user_id !== $user->id) {
+        // Check ownership for non-admin/staff
+        if (!$isAdmin && !$isStaff && $media->user_id !== $user->id) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -310,9 +311,10 @@ class MediaController extends Controller
     {
         $user = $request->user();
         $isAdmin = $user->role === 'admin';
+        $isStaff = $user->role === 'staff';
 
-        // Check ownership for non-admin
-        if (!$isAdmin && $media->user_id !== $user->id) {
+        // Check ownership for non-admin/staff
+        if (!$isAdmin && !$isStaff && $media->user_id !== $user->id) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 

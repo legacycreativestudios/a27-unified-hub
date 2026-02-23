@@ -99,7 +99,7 @@ const PostJob = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const isEditMode = !!id;
-    const { user, isAdmin } = useAuth();
+    const { user, isAdmin, isStaff } = useAuth();
     const { getJob } = useJobs();
     const { data: masterData, refetch: refetchMasterData } = useMasterData([
         'categories',
@@ -120,7 +120,7 @@ const PostJob = () => {
     const [loadedJob, setLoadedJob] = useState<any>(null);
     const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
 
-    const { isDirty, setIsDirty } = useUnsavedChangesContext();
+    const { setIsDirty } = useUnsavedChangesContext();
 
     // Form
     const form = useForm<FormValues>({
@@ -241,8 +241,9 @@ const PostJob = () => {
         loadJob();
     }, [isEditMode, id]);
 
-    // Check for incomplete profile
+    // Check for incomplete profile (Exclude Admin/Staff)
     const isProfileIncomplete = user?.role !== 'admin' &&
+        user?.role !== 'staff' &&
         user?.account_type === 'company' &&
         user?.onboarding &&
         !user.onboarding.is_complete;
@@ -1111,7 +1112,7 @@ const PostJob = () => {
                 open={isMediaPickerOpen}
                 onOpenChange={setIsMediaPickerOpen}
                 accept="images"
-                showOnlyMine={true}
+                showOnlyMine={!isAdmin && !isStaff}
                 onSelect={(media) => {
                     const selected = Array.isArray(media) ? media[0] : media;
                     if (selected) {

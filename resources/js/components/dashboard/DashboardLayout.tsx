@@ -27,7 +27,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { AnnouncementWidget } from "@/components/announcements/AnnouncementWidget";
-import { useSettings } from "@/hooks/useSettings";
 import { useUnsavedChangesContext } from "@/contexts/UnsavedChangesContext";
 import { ConfirmationContext } from "@/contexts/ConfirmationContext";
 import { useContext } from "react";
@@ -69,7 +68,6 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, isAdmin, isStaff, isCompany, isLoading } = useAuth();
-  const { getSetting } = useSettings('access');
   const { isDirty, setIsDirty } = useUnsavedChangesContext();
   const confirmContext = useContext(ConfirmationContext);
 
@@ -145,7 +143,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         ] : []),
 
         // Shared Management Tools
-        { name: isAdmin ? "Media Library" : "My Media", href: "/dashboard/admin/media", icon: Image },
+        { name: (isAdmin || isStaff) ? "Media Library" : "My Media", href: "/dashboard/admin/media", icon: Image },
         { name: "Announcements", href: "/dashboard/admin/announcements", icon: Megaphone },
       ];
     }

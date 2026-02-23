@@ -357,9 +357,9 @@ class JobController extends Controller
     {
         $user = $request->user();
         
-        // Check business verification for employers
+        // Check business verification for employers (Exclude Admin/Staff)
         $profile = $user->profile;
-        if (!$user->isAdmin() && (!$profile || !$profile->isOrganizationComplete())) {
+        if (!$user->isAdmin() && !$user->isStaff() && (!$profile || !$profile->isOrganizationComplete())) {
             return response()->json([
                 'message' => 'Please complete your company profile before posting jobs.',
                 'code' => 'INCOMPLETE_PROFILE'
@@ -381,7 +381,7 @@ class JobController extends Controller
                 'employer_id' => $user->id,
                 'title' => $validated['title'],
                 'is_featured' => (bool) ($user->isAdmin() && $request->input('is_featured')),
-                'status' => ($isActive && $user->isAdmin()) ? 'active' : ($isActive ? 'pending' : 'draft'),
+                'status' => ($isActive && ($user->isAdmin() || $user->isStaff())) ? 'active' : ($isActive ? 'pending' : 'draft'),
                 'published_at' => $isActive ? now() : null,
                 'expires_at' => $isActive ? ($validated['expires_at'] ?? now()->addDays(30)) : null,
             ];

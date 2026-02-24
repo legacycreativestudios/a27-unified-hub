@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Job;
+use App\Models\JobListing;
 use App\Models\Property;
 use Illuminate\Http\Response;
 
@@ -35,7 +35,7 @@ class SitemapController extends Controller
         }
 
         // Dynamic job pages
-        $jobs = Job::where('status', 'active')
+        $jobs = JobListing::where('status', 'active')
             ->select('slug', 'updated_at')
             ->orderBy('updated_at', 'desc')
             ->get();

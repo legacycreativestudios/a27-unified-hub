@@ -211,6 +211,26 @@ const AdminJobs = () => {
         }
     };
 
+    const handleDelete = async (jobId: number) => {
+        const confirmed = await confirm({
+            title: "Delete Job",
+            description: "Are you sure you want to delete this job? This action cannot be undone.",
+            confirmText: "Delete",
+            variant: "destructive",
+        });
+
+        if (!confirmed) return;
+
+        try {
+            await axios.delete(`/admin/jobs/${jobId}`);
+            toast.success("Job deleted successfully");
+            fetchJobs();
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to delete job");
+        }
+    };
+
     return (
         <DashboardLayout>
             <div className="space-y-6 relative">
@@ -499,7 +519,10 @@ const AdminJobs = () => {
                                                             <CheckCircle className="mr-2 h-4 w-4" /> Activate Job
                                                         </DropdownMenuItem>
                                                     )}
-                                                    <DropdownMenuItem className="text-red-500 cursor-pointer">
+                                                    <DropdownMenuItem
+                                                        className="text-red-500 cursor-pointer"
+                                                        onClick={() => handleDelete(job.id)}
+                                                    >
                                                         <Trash2 className="mr-2 h-4 w-4" /> Delete
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>
@@ -592,7 +615,10 @@ const AdminJobs = () => {
                                                         <CheckCircle className="mr-2 h-4 w-4" /> Activate Job
                                                     </DropdownMenuItem>
                                                 )}
-                                                <DropdownMenuItem className="text-red-500 cursor-pointer">
+                                                <DropdownMenuItem
+                                                    className="text-red-500 cursor-pointer"
+                                                    onClick={() => handleDelete(job.id)}
+                                                >
                                                     <Trash2 className="mr-2 h-4 w-4" /> Delete
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>

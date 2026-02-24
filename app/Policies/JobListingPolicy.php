@@ -70,13 +70,18 @@ class JobListingPolicy
      */
     public function delete(User $user, JobListing $jobListing): bool
     {
-        // 1. Owner can delete
+        // 1. Admin can delete any job
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        // 2. Owner can delete
         if ($user->id === $jobListing->employer_id) {
             return true;
         }
 
-        // 2. Internal Shared Access
-        if ($user->isAdmin() || $user->role === 'staff') {
+        // 3. Staff Internal Shared Access (Staff can delete jobs owned by other Admin/Staff)
+        if ($user->role === 'staff') {
             $employer = $jobListing->employer;
             if ($employer && ($employer->isAdmin() || $employer->isStaff())) {
                 return true;

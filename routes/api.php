@@ -272,6 +272,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/applications', [AdminController::class, 'jobApplications']);
         Route::put('/jobs/{job}/status', [AdminController::class, 'updateJobStatus']);
         Route::post('/jobs/{job}/toggle-featured', [AdminController::class, 'toggleFeatured']);
+        Route::delete('/jobs/{job}', [AdminController::class, 'destroyJob']);
         Route::get('/jobs/categories', [AdminController::class, 'categories']);
     });
 

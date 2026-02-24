@@ -662,21 +662,60 @@ class AdminController extends Controller
     }
 
     /**
-     * Bulk delete jobs (Admin)
+     * Bulk delete jobs (Admin/Staff)
      */
     public function bulkDeleteJobs(Request $request): JsonResponse
     {
-
+        $user = $request->user();
+        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
         
         $validated = $request->validate([
             'job_ids' => ['required', 'array'],
             'job_ids.*' => ['exists:job_listings,id'],
         ]);
 
-        $count = JobListing::whereIn('id', $validated['job_ids'])->delete();
+        $query = JobListing::whereIn('id', $validated['job_ids']);
+        
+        // If not admin (must be staff then), restrict to internal jobs
+        if (!$user->isAdmin()) {
+            $query->whereHas('employer', function($q) {
+                $q->whereIn('role', ['admin', 'staff']);
+            });
+        }
+
+        $count = $query->delete();
 
         return response()->json([
             'message' => "{$count} jobs deleted successfully",
+        ]);
+    }
+
+    /**
+     * Delete single job (Admin/Staff)
+     */
+    public function destroyJob(Request $request, JobListing $job): JsonResponse
+    {
+        $user = $request->user();
+        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        // Check permissions: Admin can delete any, Staff only internal
+        if (!$user->isAdmin()) {
+            $employer = $job->employer;
+            if (!$employer || !($employer->isAdmin() || $employer->isStaff())) {
+                 return response()->json([
+                     'message' => 'Staff can only delete internal management jobs. This is an external job.'
+                 ], 403);
+            }
+        }
+
+        $job->delete();
+
+        return response()->json([
+            'message' => 'Job deleted successfully',
         ]);
     }
     /**

@@ -375,113 +375,128 @@ class JobController extends Controller
 
         $validated = $request->validated();
 
-        return DB::transaction(function () use ($request, $user, $validated, $isActive) {
-            // Prepare job data
-            $jobData = [
-                'employer_id' => $user->id,
-                'title' => $validated['title'],
-                'is_featured' => (bool) ($user->isAdmin() && $request->input('is_featured')),
-                'status' => ($isActive && ($user->isAdmin() || $user->isStaff())) ? 'active' : ($isActive ? 'pending' : 'draft'),
-                'published_at' => $isActive ? now() : null,
-                'expires_at' => $isActive ? ($validated['expires_at'] ?? now()->addDays(30)) : null,
-            ];
+        try {
+            return DB::transaction(function () use ($request, $user, $validated, $isActive) {
+                // Prepare job data
+                $jobData = [
+                    'employer_id' => $user->id,
+                    'title' => $validated['title'],
+                    'is_featured' => (bool) ($user->isAdmin() && $request->input('is_featured')),
+                    'status' => ($isActive && ($user->isAdmin() || $user->isStaff())) ? 'active' : ($isActive ? 'pending' : 'draft'),
+                    'published_at' => $isActive ? now() : null,
+                    'expires_at' => $isActive ? ($validated['expires_at'] ?? now()->addDays(30)) : null,
+                ];
 
-            // Map optional fields from validated data
-            $optionalFields = [
-                'excerpt', 'description', 'requirements', 'salary_min', 'salary_max',
-                'location', 'city', 'state', 'job_type', 'experience_level',
-                'screening_criteria', 'screening_questions'
-            ];
+                // Map optional fields from validated data
+                $optionalFields = [
+                    'excerpt', 'description', 'requirements', 'salary_min', 'salary_max',
+                    'location', 'city', 'state', 'job_type', 'experience_level',
+                    'screening_criteria', 'screening_questions'
+                ];
 
-            foreach ($optionalFields as $field) {
-                if (isset($validated[$field])) {
-                     // Sanitize rich text fields
-                     if (in_array($field, ['description', 'requirements'])) {
-                         $jobData[$field] = clean($validated[$field]);
-                     } else {
-                         $jobData[$field] = $validated[$field];
-                     }
-                }
-            }
-
-            // Create job listing
-            $job = JobListing::create($jobData);
-
-            // Handle Image
-            if ($request->hasFile('featured_image')) {
-                $file = $request->file('featured_image');
-                $filename = \Illuminate\Support\Str::uuid() . '.' . $file->getClientOriginalExtension();
-                $path = "media/" . now()->format('Y/m') . "/{$filename}";
-                
-                \Illuminate\Support\Facades\Storage::disk('public')->put($path, file_get_contents($file));
-
-                // Create Media Record
-                $media = \App\Models\Media::create([
-                    'user_id' => $user->id,
-                    'filename' => $filename,
-                    'original_name' => $file->getClientOriginalName(),
-                    'path' => $path,
-                    'disk' => 'public',
-                    'mime_type' => $file->getMimeType(),
-                    'size' => $file->getSize(),
-                    'title' => $job->title . ' Featured Image',
-                    'collection' => 'jobs',
-                    'is_external' => false,
-                ]);
-
-                \Illuminate\Support\Facades\Log::info("JobController(Store): Media created. ID: {$media->id}, user_id: {$user->id}");
-
-                $job->update(['featured_image' => $path]);
-                
-                try {
-                    $job->syncMedia([$media->id], 'featured_image');
-                } catch (\Exception $e) {
-                    \Illuminate\Support\Facades\Log::error('Failed to sync media to job: ' . $e->getMessage());
-                    // Continue without syncing relation, but media record exists
+                foreach ($optionalFields as $field) {
+                    if (isset($validated[$field])) {
+                         // Sanitize rich text fields
+                         if (in_array($field, ['description', 'requirements'])) {
+                             $jobData[$field] = clean($validated[$field]);
+                         } else {
+                             $jobData[$field] = $validated[$field];
+                         }
+                    }
                 }
 
-            } elseif ($request->filled('featured_image_id')) {
-                $media = Media::find($request->featured_image_id);
-                if ($media) {
+                // Create job listing
+                $job = JobListing::create($jobData);
+
+                // Handle Image
+                if ($request->hasFile('featured_image')) {
+                    $file = $request->file('featured_image');
+                    $filename = \Illuminate\Support\Str::uuid() . '.' . $file->getClientOriginalExtension();
+                    $path = "media/" . now()->format('Y/m') . "/{$filename}";
+                    
+                    \Illuminate\Support\Facades\Storage::disk('public')->put($path, file_get_contents($file));
+
+                    // Create Media Record
+                    $media = \App\Models\Media::create([
+                        'user_id' => $user->id,
+                        'filename' => $filename,
+                        'original_name' => $file->getClientOriginalName(),
+                        'path' => $path,
+                        'disk' => 'public',
+                        'mime_type' => $file->getMimeType(),
+                        'size' => $file->getSize(),
+                        'title' => $job->title . ' Featured Image',
+                        'collection' => 'jobs',
+                        'is_external' => false,
+                    ]);
+
+                    \Illuminate\Support\Facades\Log::info("JobController(Store): Media created. ID: {$media->id}, user_id: {$user->id}");
+
+                    $job->update(['featured_image' => $path]);
+                    
                     try {
                         $job->syncMedia([$media->id], 'featured_image');
                     } catch (\Exception $e) {
-                        \Illuminate\Support\Facades\Log::error('Failed to sync media to job (from library): ' . $e->getMessage());
+                        \Illuminate\Support\Facades\Log::error('Failed to sync media to job: ' . $e->getMessage());
+                        // Continue without syncing relation, but media record exists
                     }
-                    $path = $media->is_external ? $media->external_url : $media->path;
-                    $job->update(['featured_image' => $path]);
+
+                } elseif ($request->filled('featured_image_id')) {
+                    $media = Media::find($request->featured_image_id);
+                    if ($media) {
+                        try {
+                            $job->syncMedia([$media->id], 'featured_image');
+                        } catch (\Exception $e) {
+                            \Illuminate\Support\Facades\Log::error('Failed to sync media to job (from library): ' . $e->getMessage());
+                        }
+                        $path = $media->is_external ? $media->external_url : $media->path;
+                        $job->update(['featured_image' => $path]);
+                    }
                 }
-            }
 
-            // Sync relationships
-            if (!empty($validated['category_ids'])) $job->categories()->sync($validated['category_ids']);
-            if (!empty($validated['benefit_ids'])) $job->benefits()->sync($validated['benefit_ids']);
-            if (!empty($validated['education_level_ids'])) $job->educationLevels()->sync($validated['education_level_ids']);
-            
-            $this->logActivity('job_posted', $job);
-
-            // Notify Admins & Staff for Approval
-            if ($job->status === 'pending') {
-                $moderators = \App\Models\User::where('role', 'admin')
-                    ->orWhere('role', 'staff')
-                    ->get();
+                // Sync relationships
+                if (!empty($validated['category_ids'])) $job->categories()->sync($validated['category_ids']);
+                if (!empty($validated['benefit_ids'])) $job->benefits()->sync($validated['benefit_ids']);
+                if (!empty($validated['education_level_ids'])) $job->educationLevels()->sync($validated['education_level_ids']);
                 
-                // Use the generic SystemNotification class
-                \Illuminate\Support\Facades\Notification::send($moderators, new \App\Notifications\SystemNotification(
-                    'New Job Requires Approval',
-                    "{$user->company_name} posted '{$job->title}'",
-                    'warning', // use warning color for pending items
-                    "/dashboard/staff/review/job/{$job->id}", // Link to review page
-                    'file-text',
-                    'jobs'
-                ));
-            }
+                $this->logActivity('job_posted', $job);
 
+                // Notify Admins & Staff for Approval
+                if ($job->status === 'pending') {
+                    $moderators = \App\Models\User::where('role', 'admin')
+                        ->orWhere('role', 'staff')
+                        ->get();
+                    
+                    // Use the generic SystemNotification class
+                    \Illuminate\Support\Facades\Notification::send($moderators, new \App\Notifications\SystemNotification(
+                        'New Job Requires Approval',
+                        "{$user->company_name} posted '{$job->title}'",
+                        'warning', // use warning color for pending items
+                        "/dashboard/staff/review/job/{$job->id}", // Link to review page
+                        'file-text',
+                        'jobs'
+                    ));
+                }
+
+                return response()->json([
+                    'message' => 'Job posted successfully',
+                    'job' => $job->load(['categories', 'benefits']),
+                ], 201);
+            });
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Job submission failed: ' . $e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'user_id' => auth()->id(),
+                'request_data' => $request->all()
+            ]);
+            
             return response()->json([
-                'message' => 'Job posted successfully',
-                'job' => $job->load(['categories', 'benefits']),
-            ], 201);
-        });
+                'message' => 'An internal server error occurred while posting the job.',
+                'debug' => config('app.debug') ? $e->getMessage() : null,
+                'trace' => config('app.debug') ? $e->getTraceAsString() : null
+            ], 500);
+        }
     }
 
     /**

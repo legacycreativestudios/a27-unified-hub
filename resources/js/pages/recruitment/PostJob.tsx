@@ -329,8 +329,8 @@ const PostJob = () => {
             // Clear dirty state before showing dialog or redirecting
             setIsDirty(false);
 
-            // If employer submits A NEW job as ACTIVE, show pending review dialog
-            if (!isAdmin && !isEditMode && status === 'active') {
+            // If employer (not admin/staff) submits A NEW job as ACTIVE, show pending review dialog
+            if (!isAdmin && !isStaff && !isEditMode && status === 'active') {
                 setIsSuccessDialogOpen(true);
                 return;
             }

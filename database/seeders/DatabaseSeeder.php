@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
         $this->call(RecruitmentSettingsSeeder::class);
         $this->call(AccessControlIsSeeder::class);
         $this->call(EmailTemplatesSeeder::class);
+        $this->call(SeoSettingsSeeder::class);
 
         // 2. Master Data
         $this->call(JobMasterDataSeeder::class);

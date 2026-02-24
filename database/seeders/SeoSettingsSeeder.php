@@ -181,7 +181,7 @@ class SeoSettingsSeeder extends Seeder
         ];
 
         foreach ($pages as $page) {
-            Setting::updateOrCreate(
+            Setting::firstOrCreate(
                 ['key' => $page['key']],
                 [
                     'value'       => json_encode($page['value']),
@@ -194,7 +194,7 @@ class SeoSettingsSeeder extends Seeder
         }
 
         // Google Analytics Measurement ID
-        Setting::updateOrCreate(
+        Setting::firstOrCreate(
             ['key' => 'ga_measurement_id'],
             [
                 'value'       => '',

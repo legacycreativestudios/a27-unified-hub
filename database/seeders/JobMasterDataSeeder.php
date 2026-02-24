@@ -17,6 +17,8 @@ class JobMasterDataSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(SeoSettingsSeeder::class);
+
         // 0. Job Categories (Standard functional groupings)
         $categories = [
             'Software Development', 'Data Science & Analytics', 'IT Infrastructure & DevOps',

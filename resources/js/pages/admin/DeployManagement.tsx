@@ -607,6 +607,16 @@ const DeployManagement = () => {
                                         </Button>
 
                                         <Button
+                                            onClick={() => runSeed('SeoSettingsSeeder')}
+                                            disabled={isRunningSeed}
+                                            variant="outline"
+                                            size="sm"
+                                            className="border-emerald-500/50 hover:bg-emerald-500/10"
+                                        >
+                                            Seed SEO & Meta
+                                        </Button>
+
+                                        <Button
                                             onClick={() => runSeed('JobMasterDataSeeder')}
                                             disabled={isRunningSeed}
                                             variant="outline"

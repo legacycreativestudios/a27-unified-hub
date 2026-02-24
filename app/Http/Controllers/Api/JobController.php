@@ -376,6 +376,8 @@ class JobController extends Controller
         $validated = $request->validated();
 
         try {
+            \Illuminate\Support\Facades\Log::info("JobController(Store): Starting submission for user {$user->id}");
+            
             return DB::transaction(function () use ($request, $user, $validated, $isActive) {
                 // Prepare job data
                 $jobData = [
@@ -398,7 +400,12 @@ class JobController extends Controller
                     if (isset($validated[$field])) {
                          // Sanitize rich text fields
                          if (in_array($field, ['description', 'requirements'])) {
-                             $jobData[$field] = clean($validated[$field]);
+                             try {
+                                 $jobData[$field] = clean($validated[$field]);
+                             } catch (\Exception $e) {
+                                 \Illuminate\Support\Facades\Log::warning("Purifier failed on {$field}: " . $e->getMessage());
+                                 $jobData[$field] = $validated[$field]; // Fallback to uncleaned
+                             }
                          } else {
                              $jobData[$field] = $validated[$field];
                          }
@@ -406,15 +413,23 @@ class JobController extends Controller
                 }
 
                 // Create job listing
+                \Illuminate\Support\Facades\Log::debug("JobController(Store): Creating job record...");
                 $job = JobListing::create($jobData);
+                \Illuminate\Support\Facades\Log::info("JobController(Store): Job record created with ID: {$job->id}");
 
                 // Handle Image
                 if ($request->hasFile('featured_image')) {
+                    \Illuminate\Support\Facades\Log::debug("JobController(Store): Processing featured_image file...");
                     $file = $request->file('featured_image');
                     $filename = \Illuminate\Support\Str::uuid() . '.' . $file->getClientOriginalExtension();
                     $path = "media/" . now()->format('Y/m') . "/{$filename}";
                     
-                    \Illuminate\Support\Facades\Storage::disk('public')->put($path, file_get_contents($file));
+                    try {
+                        \Illuminate\Support\Facades\Storage::disk('public')->put($path, $file->get());
+                    } catch (\Exception $e) {
+                        \Illuminate\Support\Facades\Log::error("Storage::put failed: " . $e->getMessage());
+                        throw $e;
+                    }
 
                     // Create Media Record
                     $media = \App\Models\Media::create([
@@ -437,8 +452,7 @@ class JobController extends Controller
                     try {
                         $job->syncMedia([$media->id], 'featured_image');
                     } catch (\Exception $e) {
-                        \Illuminate\Support\Facades\Log::error('Failed to sync media to job: ' . $e->getMessage());
-                        // Continue without syncing relation, but media record exists
+                        \Illuminate\Support\Facades\Log::error('Failed to sync media to job (syncMedia): ' . $e->getMessage());
                     }
 
                 } elseif ($request->filled('featured_image_id')) {
@@ -455,6 +469,7 @@ class JobController extends Controller
                 }
 
                 // Sync relationships
+                \Illuminate\Support\Facades\Log::debug("JobController(Store): Syncing relationships...");
                 if (!empty($validated['category_ids'])) $job->categories()->sync($validated['category_ids']);
                 if (!empty($validated['benefit_ids'])) $job->benefits()->sync($validated['benefit_ids']);
                 if (!empty($validated['education_level_ids'])) $job->educationLevels()->sync($validated['education_level_ids']);
@@ -463,19 +478,23 @@ class JobController extends Controller
 
                 // Notify Admins & Staff for Approval
                 if ($job->status === 'pending') {
+                    \Illuminate\Support\Facades\Log::info("JobController(Store): Sending pending notification...");
                     $moderators = \App\Models\User::where('role', 'admin')
                         ->orWhere('role', 'staff')
                         ->get();
                     
-                    // Use the generic SystemNotification class
-                    \Illuminate\Support\Facades\Notification::send($moderators, new \App\Notifications\SystemNotification(
-                        'New Job Requires Approval',
-                        "{$user->company_name} posted '{$job->title}'",
-                        'warning', // use warning color for pending items
-                        "/dashboard/staff/review/job/{$job->id}", // Link to review page
-                        'file-text',
-                        'jobs'
-                    ));
+                    try {
+                        \Illuminate\Support\Facades\Notification::send($moderators, new \App\Notifications\SystemNotification(
+                            'New Job Requires Approval',
+                            "{$user->company_name} posted '{$job->title}'",
+                            'warning',
+                            "/dashboard/staff/review/job/{$job->id}",
+                            'file-text',
+                            'jobs'
+                        ));
+                    } catch (\Exception $e) {
+                        \Illuminate\Support\Facades\Log::error('Notification failure: ' . $e->getMessage());
+                    }
                 }
 
                 return response()->json([
@@ -484,11 +503,12 @@ class JobController extends Controller
                 ], 201);
             });
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Job submission failed: ' . $e->getMessage(), [
+            \Illuminate\Support\Facades\Log::critical('Job submission CRITICAL failure: ' . $e->getMessage(), [
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
                 'user_id' => auth()->id(),
-                'request_data' => $request->all()
+                'request_data' => $request->all(),
+                'trace' => array_slice($e->getTrace(), 0, 10)
             ]);
             
             return response()->json([

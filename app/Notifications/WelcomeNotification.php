@@ -32,11 +32,11 @@ class WelcomeNotification extends Notification implements ShouldBroadcast, Shoul
     /**
      * Get the mail representation of the notification.
      */
-    public function toMail(object $notifiable): \Illuminate\Mail\Mailable
+    public function toMail(object $notifiable): MailMessage
     {
         $siteName = \App\Models\Setting::where('key', 'site_name')->value('value') ?? config('app.name');
         
-        return (new \Illuminate\Mail\Mailable)
+        return (new MailMessage)
             ->subject("Welcome to {$siteName}!")
             ->view('emails.welcome', [
                 'name' => $notifiable->name,

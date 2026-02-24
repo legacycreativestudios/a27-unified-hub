@@ -153,7 +153,11 @@ class AdminRealEstateController extends Controller
         $validated['status'] = $request->status ?? 'available';
 
         if (isset($validated['description'])) {
-            $validated['description'] = clean($validated['description']);
+            try {
+                $validated['description'] = clean($validated['description']);
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning("Purifier failed in AdminRealEstateController@store: " . $e->getMessage());
+            }
         }
 
         $property = Property::create($validated);
@@ -200,7 +204,11 @@ class AdminRealEstateController extends Controller
 
 
         if (isset($validated['description'])) {
-            $validated['description'] = clean($validated['description']);
+            try {
+                $validated['description'] = clean($validated['description']);
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning("Purifier failed in AdminRealEstateController@update: " . $e->getMessage());
+            }
         }
 
         $oldStatus = $property->status;

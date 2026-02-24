@@ -33,7 +33,11 @@ class AdminAnnouncementController extends Controller
             $validated['published_at'] = now();
         }
 
-        $validated['content'] = clean($validated['content']);
+        try {
+            $validated['content'] = clean($validated['content']);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning("Purifier failed in AdminAnnouncementController@store: " . $e->getMessage());
+        }
 
         $announcement = Announcement::create($validated);
 
@@ -62,7 +66,11 @@ class AdminAnnouncementController extends Controller
         }
 
         if (isset($validated['content'])) {
-            $validated['content'] = clean($validated['content']);
+            try {
+                $validated['content'] = clean($validated['content']);
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning("Purifier failed in AdminAnnouncementController@update: " . $e->getMessage());
+            }
         }
 
         $announcement->update($validated);

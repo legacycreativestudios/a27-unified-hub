@@ -16,9 +16,10 @@ import { Link } from "react-router-dom";
 interface RecommendedJobsProps {
     jobs: Job[];
     isAuthenticated: boolean;
+    isLoading?: boolean;
 }
 
-const RecommendedJobs = ({ jobs, isAuthenticated }: RecommendedJobsProps) => {
+const RecommendedJobs = ({ jobs, isAuthenticated, isLoading }: RecommendedJobsProps) => {
     const plugin = useRef(
         Autoplay({ delay: 6000, stopOnInteraction: true })
     );
@@ -55,7 +56,43 @@ const RecommendedJobs = ({ jobs, isAuthenticated }: RecommendedJobsProps) => {
         );
     }
 
-    if (jobs.length === 0) return null;
+    if (isLoading) {
+        return (
+            <section className="py-10 bg-secondary/5 rounded-[2.5rem] border border-border/50 px-6 md:px-10 overflow-hidden">
+                <div className="flex items-center gap-4 mb-8">
+                    <div className="w-12 h-12 bg-secondary/50 animate-pulse rounded-2xl" />
+                    <div className="space-y-2">
+                        <div className="w-48 h-6 bg-secondary/50 animate-pulse rounded-md" />
+                        <div className="w-32 h-4 bg-secondary/50 animate-pulse rounded-md" />
+                    </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className="h-64 bg-secondary/30 animate-pulse rounded-3xl" />
+                    ))}
+                </div>
+            </section>
+        );
+    }
+
+    if (jobs.length === 0) {
+        return (
+            <section className="py-10 bg-secondary/5 rounded-[2.5rem] border border-border/50 px-6 md:px-10 overflow-hidden">
+                <div className="flex flex-col items-center text-center py-4">
+                    <div className="p-4 bg-secondary/20 rounded-full mb-4">
+                        <Sparkles className="h-8 w-8 text-gold opacity-50" />
+                    </div>
+                    <h2 className="text-xl font-bold text-foreground mb-2">Finding Your DNA Matches</h2>
+                    <p className="text-muted-foreground max-w-sm">
+                        Complete your profile and upload your CV to help our DNA algorithm find the perfect roles for you.
+                    </p>
+                    <Button variant="link" asChild className="mt-2 text-gold hover:text-gold/80">
+                        <Link to="/candidate/profile">Complete Profile</Link>
+                    </Button>
+                </div>
+            </section>
+        );
+    }
 
     return (
         <section className="py-10 bg-secondary/5 rounded-[2.5rem] border border-border/50 px-6 md:px-10 overflow-hidden">

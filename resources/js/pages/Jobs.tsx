@@ -353,7 +353,11 @@ const Jobs = () => {
 
                     {/* Recommended Jobs (Personalized) */}
                     <div className="mb-8">
-                        <RecommendedJobs jobs={recommendedJobs} isAuthenticated={isAuthenticated} />
+                        <RecommendedJobs
+                            jobs={recommendedJobs}
+                            isAuthenticated={isAuthenticated}
+                            isLoading={isLoading}
+                        />
                     </div>
 
 

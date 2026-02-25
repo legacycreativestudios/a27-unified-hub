@@ -69,13 +69,19 @@ class JobController extends Controller
             });
         }
 
-        // Sorting
+        // Sorting — featured status never affects sort order on the public board
         $sortBy = $request->get('sort', 'latest');
-        match($sortBy) {
-            'salary_high' => $query->orderByDesc('salary_max'),
-            'salary_low' => $query->orderBy('salary_min'),
-            default => $query->orderByDesc('is_featured')->orderByDesc('created_at'),
-        };
+        if ($sortBy === 'salary_high') {
+            $query->orderByDesc('salary_max')->orderByDesc('created_at');
+        } elseif ($sortBy === 'salary_low') {
+            $query->orderBy('salary_min')->orderByDesc('created_at');
+        } else {
+            // Default: strictly latest first — is_featured has no influence
+            $query->orderByDesc('created_at')->orderByDesc('id');
+        }
+
+        // \Illuminate\Support\Facades\Log::info('SQL: ' . $query->toSql());
+        // \Illuminate\Support\Facades\Log::info('Bindings: ' . json_encode($query->getBindings()));
 
         $jobs = $query->paginate($request->get('per_page', 20));
 

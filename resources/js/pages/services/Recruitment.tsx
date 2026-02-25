@@ -58,10 +58,8 @@ const Recruitment = () => {
         navigate(`/jobs/search?${params.toString()}`);
     };
 
-    // Filter featured jobs or just take the first few
-    const featuredJobs = jobs.filter(job => job.is_featured).slice(0, 3);
-    const recentJobs = jobs.filter(job => !job.is_featured).slice(0, 3);
-    const displayJobs = featuredJobs.length > 0 ? featuredJobs : recentJobs;
+    // Show latest jobs (no featured-first priority)
+    const displayJobs = jobs.slice(0, 3);
 
     return (
         <div className="min-h-screen bg-background flex flex-col">
@@ -215,7 +213,7 @@ const Recruitment = () => {
 
                 <div className="flex items-end justify-between mb-8">
                     <div>
-                        <h3 className="text-2xl font-bold font-heading">Featured Roles</h3>
+                        <h3 className="text-2xl font-bold font-heading">Latest Roles</h3>
                     </div>
                     <Button variant="link" asChild className="hidden md:flex">
                         <Link to="/jobs">View All Openings <ArrowRight className="ml-2 w-4 h-4" /></Link>

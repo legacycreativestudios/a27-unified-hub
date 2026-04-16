@@ -3,11 +3,11 @@
 namespace App\Handlers\Data;
 
 use App\Contracts\DataHandlerInterface;
-use App\Models\JobListing;
 use App\Models\JobCategory;
 use App\Models\JobIndustry;
-use App\Models\WorkMode;
+use App\Models\JobListing;
 use App\Models\User;
+use App\Models\WorkMode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -15,12 +15,12 @@ class JobHandler implements DataHandlerInterface
 {
     public function getName(): string
     {
-        return "Job Listings";
+        return 'Job Listings';
     }
 
     public function getDescription(): string
     {
-        return "Export and import job postings, descriptions, and requirements.";
+        return 'Export and import job postings, descriptions, and requirements.';
     }
 
     public function getHeaders(): array
@@ -36,32 +36,36 @@ class JobHandler implements DataHandlerInterface
             'salary_min' => 'Min Salary',
             'salary_max' => 'Max Salary',
             'description' => 'Description (HTML)',
-            'status' => 'Status (published, draft, closed)'
+            'status' => 'Status (published, draft, closed)',
         ];
     }
 
     public function validate(array $row): ?array
     {
         $errors = [];
-        if (empty($row['title'])) $errors[] = "Job Title is required.";
+        if (empty($row['title'])) {
+            $errors[] = 'Job Title is required.';
+        }
         if (empty($row['company'])) {
-            $errors[] = "Company Name is required.";
+            $errors[] = 'Company Name is required.';
         } else {
             $employerExists = User::where('company_name', $row['company'])
-                                  ->orWhere('name', $row['company'])
-                                  ->exists();
-            if (!$employerExists) {
+                ->orWhere('name', $row['company'])
+                ->exists();
+            if (! $employerExists) {
                 $errors[] = "Employer '{$row['company']}' not found in the system.";
             }
         }
-        
-        if (empty($row['category'])) $errors[] = "Category is required.";
-        
-        if (!empty($row['salary_min']) && !is_numeric($row['salary_min'])) {
-            $errors[] = "Min Salary must be numeric.";
+
+        if (empty($row['category'])) {
+            $errors[] = 'Category is required.';
         }
-        if (!empty($row['salary_max']) && !is_numeric($row['salary_max'])) {
-            $errors[] = "Max Salary must be numeric.";
+
+        if (! empty($row['salary_min']) && ! is_numeric($row['salary_min'])) {
+            $errors[] = 'Min Salary must be numeric.';
+        }
+        if (! empty($row['salary_max']) && ! is_numeric($row['salary_max'])) {
+            $errors[] = 'Max Salary must be numeric.';
         }
 
         return empty($errors) ? null : $errors;
@@ -92,17 +96,17 @@ class JobHandler implements DataHandlerInterface
             ['name' => $row['category']],
             ['slug' => Str::slug($row['category'])]
         );
-        
+
         $industry = JobIndustry::firstOrCreate(
             ['name' => $row['industry']],
             ['slug' => Str::slug($row['industry'])]
         );
-        
+
         $workMode = WorkMode::firstOrCreate(['name' => $row['work_mode']]);
 
         $employer = User::where('company_name', $row['company'])
-                        ->orWhere('name', $row['company'])
-                        ->first();
+            ->orWhere('name', $row['company'])
+            ->first();
 
         $data = [
             'employer_id' => $employer?->id,
@@ -117,13 +121,13 @@ class JobHandler implements DataHandlerInterface
             // Slug will be handled by model boot method if missing
         ];
 
-        if (!empty($row['id'])) {
+        if (! empty($row['id'])) {
             $job = JobListing::updateOrCreate(['id' => $row['id']], $data);
         } else {
             // Match by title and employer
             $job = JobListing::updateOrCreate([
-                'title' => $row['title'], 
-                'employer_id' => $employer?->id
+                'title' => $row['title'],
+                'employer_id' => $employer?->id,
             ], $data);
         }
 

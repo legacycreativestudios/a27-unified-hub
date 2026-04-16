@@ -45,6 +45,8 @@ import Logo from "./Logo";
 
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSettings } from "@/hooks/useSettings";
+import { useCart } from "@/contexts/CartContext";
+import CartDrawer from "@/components/ecommerce/CartDrawer";
 
 const DEFAULT_NAV_LINKS = [
   { name: "Home", href: "/" },
@@ -131,6 +133,8 @@ const Navbar = () => {
   const [isQuicklinksOpen, setIsQuicklinksOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { settings } = useSettings('design');
+  const { itemCount } = useCart();
+  const [isCartOpen, setIsCartOpen] = useState(false);
 
   const navConfig = settings.find(s => s.key === 'nav_config')?.value;
   const parsedNav = navConfig ? (typeof navConfig === 'string' ? JSON.parse(navConfig) : navConfig) : null;
@@ -254,6 +258,19 @@ const Navbar = () => {
 
             {/* Auth Buttons + Desktop Toggle */}
             <div className="hidden md:flex items-center gap-4">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="relative"
+                onClick={() => setIsCartOpen(true)}
+              >
+                <ShoppingBag size={20} />
+                {itemCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground border-2 border-background">
+                    {itemCount}
+                  </span>
+                )}
+              </Button>
               <ThemeToggle />
               {isAuthenticated ? (
                 <Button variant="lux" className="group" asChild>
@@ -276,6 +293,19 @@ const Navbar = () => {
 
             {/* Mobile Menu (Dialog) */}
             <div className="md:hidden flex items-center gap-2">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="relative"
+                onClick={() => setIsCartOpen(true)}
+              >
+                <ShoppingBag size={20} />
+                {itemCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground border-2 border-background">
+                    {itemCount}
+                  </span>
+                )}
+              </Button>
               <ThemeToggle />
               <Button variant="ghost" size="icon" className="shrink-0" asChild>
                 <Link to={isAuthenticated ? (isAdmin ? "/dashboard/admin" : isStaff ? "/dashboard/staff" : "/dashboard") : "/login"}>
@@ -394,6 +424,7 @@ const Navbar = () => {
           </div>
         </nav>
       </header>
+      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
     </>
   );
 };

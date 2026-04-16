@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import {
     Loader2, Calendar, Clock, User as UserIcon,
     MessageSquare, ChevronLeft,
@@ -143,18 +143,18 @@ const AdminViewingDetails = () => {
 
     if (loading) {
         return (
-            <DashboardLayout>
+            
                 <div className="flex flex-col items-center justify-center py-32 space-y-4">
                     <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
                     <p className="text-sm font-medium text-muted-foreground animate-pulse font-heading tracking-widest uppercase">Fetching booking records...</p>
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
     if (!viewing) {
         return (
-            <DashboardLayout>
+            
                 <div className="max-w-3xl mx-auto py-20 text-center space-y-6">
                     <div className="w-20 h-20 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto text-destructive">
                         <AlertCircle size={40} />
@@ -165,14 +165,14 @@ const AdminViewingDetails = () => {
                         Back to List
                     </Button>
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
     const { property, user, agent } = viewing;
 
     return (
-        <DashboardLayout>
+        <>
             <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
                 {/* Simplified Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card/40 p-4 rounded-3xl border border-border/40 backdrop-blur-md">
@@ -436,7 +436,7 @@ const AdminViewingDetails = () => {
                     </DialogContent>
                 </Dialog>
             </div>
-        </DashboardLayout>
+        </>
     );
 };
 

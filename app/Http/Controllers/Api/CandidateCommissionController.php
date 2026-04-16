@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\JobApplication;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class CandidateCommissionController extends Controller
 {
@@ -38,7 +38,7 @@ class CandidateCommissionController extends Controller
             ->where('status', 'hired')
             ->whereNotNull('commission_amount')
             ->sum('commission_amount');
-            
+
         // 2. Total Pending (Offered but not yet Hired)
         $totalPending = JobApplication::where('applicant_id', $candidateId)
             ->where('status', 'offered')
@@ -49,8 +49,8 @@ class CandidateCommissionController extends Controller
             'commissions' => $commissions,
             'stats' => [
                 'total_due' => $totalDue,
-                'total_pending' => $totalPending
-            ]
+                'total_pending' => $totalPending,
+            ],
         ]);
     }
 }

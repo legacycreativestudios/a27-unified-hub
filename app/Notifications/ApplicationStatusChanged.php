@@ -2,21 +2,23 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
-use App\Models\JobListing;
 use App\Models\JobApplication;
+use App\Models\JobListing;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class ApplicationStatusChanged extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 
     public $job;
+
     public $application;
+
     public $status;
 
     /**
@@ -56,7 +58,7 @@ class ApplicationStatusChanged extends Notification implements ShouldBroadcast, 
         $message = "Your application for the position of <strong>{$this->job->title}</strong> {$label}.";
 
         if ($this->status === 'shortlisted' || $this->status === 'offered') {
-            $message .= "<br><br>Please log in to your dashboard to see the next steps.";
+            $message .= '<br><br>Please log in to your dashboard to see the next steps.';
         }
 
         return (new MailMessage)
@@ -67,7 +69,7 @@ class ApplicationStatusChanged extends Notification implements ShouldBroadcast, 
                 'companyName' => $this->job->employer->company_name ?? $this->job->employer->name,
                 'status' => $this->status,
                 'message' => $message,
-                'url' => url("/dashboard/recruitment/applications")
+                'url' => url('/dashboard/recruitment/applications'),
             ]);
     }
 
@@ -108,7 +110,7 @@ class ApplicationStatusChanged extends Notification implements ShouldBroadcast, 
             'title' => $titles[$this->status] ?? 'Application Update',
             'message' => $messages[$this->status] ?? "Your application status for {$this->job->title} has been updated.",
             'type' => $types[$this->status] ?? 'info',
-            'link' => "/dashboard/recruitment/applications",
+            'link' => '/dashboard/recruitment/applications',
             'icon' => $this->status === 'rejected' ? 'user-x' : 'briefcase',
             'module' => 'recruitment',
             'status' => $this->status,

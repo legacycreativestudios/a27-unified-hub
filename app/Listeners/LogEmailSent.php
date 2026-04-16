@@ -4,24 +4,21 @@ namespace App\Listeners;
 
 use App\Models\EmailLog;
 use Illuminate\Mail\Events\MessageSent;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class LogEmailSent
 {
     /**
      * Handle the event.
      *
-     * @param  MessageSent  $event
      * @return void
      */
     public function handle(MessageSent $event)
     {
         try {
             $message = $event->message;
-            
+
             $trackingId = null;
-            
+
             // Check for our custom tracking header
             $header = $message->getHeaders()->get('X-Unified-Hub-ID');
             if ($header) {
@@ -63,7 +60,7 @@ class LogEmailSent
                 }
             }
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('LogEmailSent Failed: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('LogEmailSent Failed: '.$e->getMessage());
         }
     }
 }

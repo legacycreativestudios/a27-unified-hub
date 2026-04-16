@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { Navigate } from "react-router-dom";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -190,16 +190,16 @@ const AdminDesignHub = () => {
 
     if (isLoading) {
         return (
-            <DashboardLayout>
+            <>
                 <div className="flex items-center justify-center h-64">
                     <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground" />
                 </div>
-            </DashboardLayout>
+            </>
         );
     }
 
     return (
-        <DashboardLayout>
+        <>
             <div className="space-y-6 max-w-6xl mx-auto">
                 <div className="flex items-center justify-between">
                     <div>
@@ -1123,7 +1123,7 @@ const AdminDesignHub = () => {
                 onSelect={handleMediaSelect}
                 accept="images"
             />
-        </DashboardLayout >
+        </>
     );
 };
 

@@ -78,12 +78,19 @@ class JobApplication extends Model
 
     // Status workflow constants
     const STATUS_PENDING = 'pending';
+
     const STATUS_REVIEWED = 'reviewed';
+
     const STATUS_SHORTLISTED = 'shortlisted';
+
     const STATUS_INTERVIEWED = 'interviewed';
+
     const STATUS_OFFERED = 'offered';
+
     const STATUS_HIRED = 'hired';
+
     const STATUS_REJECTED = 'rejected';
+
     const STATUS_WITHDRAWN = 'withdrawn';
 
     public static function getStatuses(): array
@@ -114,6 +121,12 @@ class JobApplication extends Model
     public function scopeHired($query)
     {
         return $query->where('status', self::STATUS_HIRED);
+    }
+
+    public function scopeStale($query)
+    {
+        return $query->where('status', self::STATUS_PENDING)
+            ->where('created_at', '<', now()->subDays(7));
     }
 
     // Helpers
@@ -157,6 +170,6 @@ class JobApplication extends Model
 
     public function canBeWithdrawn(): bool
     {
-        return !in_array($this->status, [self::STATUS_HIRED, self::STATUS_REJECTED, self::STATUS_WITHDRAWN]);
+        return ! in_array($this->status, [self::STATUS_HIRED, self::STATUS_REJECTED, self::STATUS_WITHDRAWN]);
     }
 }

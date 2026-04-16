@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\JobListing;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class JobListingPolicy
 {
@@ -21,13 +20,13 @@ class JobListingPolicy
      */
     public function view(?User $user, JobListing $jobListing): bool
     {
-        // Active non-expired jobs are public
-        if ($jobListing->status === 'active' && (!$jobListing->expires_at || $jobListing->expires_at->isFuture())) {
+        // Active jobs are public
+        if ($jobListing->status === 'active') {
             return true;
         }
 
         // Otherwise only owner or admin can view
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -47,16 +46,19 @@ class JobListingPolicy
      */
     public function update(User $user, JobListing $jobListing): bool
     {
-        // 1. Owner can update (unless closed)
-        if ($user->id === $jobListing->employer_id) {
-             return $jobListing->status !== 'closed';
+        // 1. Admin can update any job
+        if ($user->isAdmin()) {
+            return true;
         }
 
-        // 2. Internal Shared Access: Admin/Staff can update jobs owned by other Admin/Staff
-        if ($user->isAdmin() || $user->role === 'staff') {
-            // Check if job owner is internal
-            // Note: We avoid heavy loading if possible, but policy requires it.
-            $employer = $jobListing->employer; 
+        // 2. Owner can update (unless closed)
+        if ($user->id === $jobListing->employer_id) {
+            return $jobListing->status !== 'closed';
+        }
+
+        // 3. Staff Internal Shared Access (Staff can update jobs owned by other Admin/Staff)
+        if ($user->role === 'staff') {
+            $employer = $jobListing->employer;
             if ($employer && ($employer->isAdmin() || $employer->isStaff())) {
                 return true;
             }
@@ -96,7 +98,7 @@ class JobListingPolicy
      */
     public function apply(User $user, JobListing $jobListing): bool
     {
-        return !$user->isCompany() && $jobListing->status === 'active' && (!$jobListing->expires_at || $jobListing->expires_at->isFuture());
+        return ! $user->isCompany() && $jobListing->status === 'active' && (! $jobListing->expires_at || $jobListing->expires_at->isFuture());
     }
 
     /**

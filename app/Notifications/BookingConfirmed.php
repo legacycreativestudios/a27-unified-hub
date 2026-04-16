@@ -3,18 +3,20 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class BookingConfirmed extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 
     public $module; // 'cleaning' or 'design'
+
     public $booking;
+
     public $serviceName;
 
     /**
@@ -42,12 +44,12 @@ class BookingConfirmed extends Notification implements ShouldBroadcast, ShouldQu
     {
         $date = \Illuminate\Support\Carbon::parse($this->booking->date ?? $this->booking->preferred_date)->format('M d, Y');
         $moduleLabel = ucfirst($this->module);
-        
+
         $title = "{$moduleLabel} Booking Confirmed: {$this->serviceName}";
 
         return (new MailMessage)
             ->subject($title)
-            ->greeting('Hello ' . $notifiable->name . ',')
+            ->greeting('Hello '.$notifiable->name.',')
             ->line("Your booking for {$this->serviceName} has been confirmed for {$date}.")
             ->line("Address: {$this->booking->address}, {$this->booking->city}, {$this->booking->state}")
             ->action('View Booking Details', url("/dashboard/{$this->module}"))

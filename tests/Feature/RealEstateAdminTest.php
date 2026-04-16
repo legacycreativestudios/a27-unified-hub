@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Property;
 use App\Models\PropertyViewing;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,9 +31,10 @@ class RealEstateAdminTest extends TestCase
     {
         // Try to find a viewing or create a dummy one if factory works
         $viewing = PropertyViewing::first();
-        
-        if (!$viewing) {
+
+        if (! $viewing) {
             $this->markTestSkipped('No viewing found to test confirmation');
+
             return;
         }
 
@@ -46,16 +46,17 @@ class RealEstateAdminTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJsonPath('viewing.status', 'confirmed');
-            
+
         $this->assertEquals('confirmed', $viewing->fresh()->status);
     }
 
     public function test_admin_can_reschedule_viewing(): void
     {
         $viewing = PropertyViewing::first();
-        
-        if (!$viewing) {
+
+        if (! $viewing) {
             $this->markTestSkipped('No viewing found to test rescheduling');
+
             return;
         }
 
@@ -68,7 +69,7 @@ class RealEstateAdminTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJsonPath('viewing.status', 'rescheduled');
-            
+
         $this->assertEquals('rescheduled', $viewing->fresh()->status);
     }
 }

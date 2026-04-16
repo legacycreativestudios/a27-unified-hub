@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { useAuth } from "@/contexts/AuthContext";
 
 // No mock data needed anymore
@@ -41,7 +41,7 @@ const StaffJobReview = () => {
                 setJob(data.item);
             } catch (err: any) {
                 toast.error(err.response?.data?.message || "Failed to load job details");
-                navigate(user?.role === 'admin' ? '/dashboard/admin/jobs' : '/dashboard/staff');
+                navigate(user?.role === 'admin' ? '/dashboard/admin/recruitment' : '/dashboard/staff');
             } finally {
                 setLoading(false);
             }
@@ -84,21 +84,21 @@ const StaffJobReview = () => {
 
     if (loading) {
         return (
-            <DashboardLayout>
+            
                 <div className="flex flex-col items-center justify-center py-24 gap-4">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     <p className="text-sm font-bold uppercase tracking-widest text-muted-foreground animate-pulse">Loading Review Portal...</p>
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
     if (!job) return null;
 
-    const backPath = user?.role === 'admin' ? '/dashboard/admin/jobs' : '/dashboard/staff';
+    const backPath = user?.role === 'admin' ? '/dashboard/admin/recruitment' : '/dashboard/staff';
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-4xl mx-auto space-y-6">
                 {/* Header */}
                 <div className="flex items-center gap-4">
@@ -263,7 +263,7 @@ const StaffJobReview = () => {
                     </div>
                 </div>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

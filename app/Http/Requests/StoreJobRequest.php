@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
 use App\Models\Setting;
+use Illuminate\Foundation\Http\FormRequest;
 
 class StoreJobRequest extends FormRequest
 {
@@ -13,6 +13,7 @@ class StoreJobRequest extends FormRequest
     public function authorize(): bool
     {
         $user = $this->user();
+
         return $user->isAdmin() || $user->isCompany() || $user->isStaff();
     }
 
@@ -44,10 +45,10 @@ class StoreJobRequest extends FormRequest
             'education_level_ids' => ['nullable', 'array'],
             'education_level_ids.*' => ['exists:education_levels,id'],
             'expires_at' => ['nullable', 'date', 'after:today'],
- 
+
             'screening_criteria' => ['nullable', 'array'],
             'screening_questions' => ['nullable', 'array'],
-            'featured_image' => ['nullable', 'image', 'max:' . Setting::getValue('max_file_size', 10240)],
+            'featured_image' => ['nullable', 'image', 'max:'.Setting::getValue('max_file_size', 10240)],
             'featured_image_id' => ['nullable', 'exists:media,id'],
         ];
     }

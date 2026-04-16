@@ -39,7 +39,7 @@ class NotificationController extends Controller
                 }
 
                 $module = $notification->data['module'] ?? ($typeMapping[$notification->type] ?? 'general');
-                
+
                 return [
                     'id' => $notification->id,
                     'type' => $notification->data['type'] ?? 'info',

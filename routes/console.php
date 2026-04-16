@@ -8,6 +8,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 use Illuminate\Support\Facades\Schedule;
+
 Schedule::command('app:send-interview-reminders')->everyMinute();
 Schedule::command('email:prune-logs')->daily();
 Schedule::command('queue:work --stop-when-empty')->everyMinute()->withoutOverlapping();
@@ -16,20 +17,26 @@ Schedule::command('invitations:expire')->daily();
 // Automated Cache Clearing
 Schedule::call(function () {
     $frequency = \App\Models\RecruitmentSetting::where('key', 'cache_auto_clear_frequency')->value('value');
-    
+
     if ($frequency) {
         $shouldRun = false;
         $now = now();
-        
+
         switch ($frequency) {
             case 'hourly':
-                if ($now->minute === 0) $shouldRun = true;
+                if ($now->minute === 0) {
+                    $shouldRun = true;
+                }
                 break;
             case 'daily':
-                if ($now->hour === 0 && $now->minute === 0) $shouldRun = true;
+                if ($now->hour === 0 && $now->minute === 0) {
+                    $shouldRun = true;
+                }
                 break;
             case 'weekly':
-                if ($now->isMonday() && $now->hour === 0 && $now->minute === 0) $shouldRun = true;
+                if ($now->isMonday() && $now->hour === 0 && $now->minute === 0) {
+                    $shouldRun = true;
+                }
                 break;
         }
 

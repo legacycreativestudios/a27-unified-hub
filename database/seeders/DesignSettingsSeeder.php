@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Setting;
+use Illuminate\Database\Seeder;
 
 class DesignSettingsSeeder extends Seeder
 {
@@ -27,9 +27,9 @@ class DesignSettingsSeeder extends Seeder
                         ['icon' => 'Briefcase', 'title' => 'Job Board', 'href' => '/jobs', 'description' => 'Browse latest career opportunities'],
                         ['icon' => 'Home', 'title' => 'Real Estate', 'href' => '/real-estate/properties', 'description' => 'Find your dream property'],
                         ['icon' => 'Sparkles', 'title' => 'Cleaning', 'href' => '/services/cleaning', 'description' => 'Professional cleaning services'],
-                        ['icon' => 'Paintbrush', 'title' => 'Interior Design', 'href' => '/services/interior-design', 'description' => 'Atmospheric engineering']
+                        ['icon' => 'Paintbrush', 'title' => 'Interior Design', 'href' => '/services/interior-design', 'description' => 'Atmospheric engineering'],
                     ],
-                    'cta' => ['text' => 'Get Started', 'href' => '/register']
+                    'cta' => ['text' => 'Get Started', 'href' => '/register'],
                 ]),
                 'type' => 'json',
                 'group' => 'design',
@@ -46,7 +46,7 @@ class DesignSettingsSeeder extends Seeder
                         ['platform' => 'twitter', 'url' => '#'],
                         ['platform' => 'instagram', 'url' => '#'],
                         ['platform' => 'linkedin', 'url' => '#'],
-                    ]
+                    ],
                 ]),
                 'type' => 'json',
                 'group' => 'design',
@@ -61,37 +61,37 @@ class DesignSettingsSeeder extends Seeder
                         'subtitle' => 'Integrated solutions for Recruitment, Real Estate, and Specialized Services.',
                         'bgImage' => 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=2069',
                         'cta1' => ['text' => 'Explore Services', 'href' => '#services'],
-                        'cta2' => ['text' => 'Our Portfolio', 'href' => '/real-estate/listings']
+                        'cta2' => ['text' => 'Our Portfolio', 'href' => '/real-estate/listings'],
                     ],
                     'real-estate' => [
                         'badge' => 'Exclusive Property',
                         'title' => 'Invest with Absolute Certainty',
                         'subtitle' => 'Institutional-grade real estate acquisition and management.',
                         'bgImage' => 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=2070',
-                        'cta1' => ['text' => 'View Portfolio', 'href' => '#portfolio']
+                        'cta1' => ['text' => 'View Portfolio', 'href' => '#portfolio'],
                     ],
                     'cleaning' => [
                         'badge' => 'Pristine Standards',
                         'title' => 'Micro-Level Maintenance',
                         'subtitle' => 'Professional cleaning services for high-value properties.',
                         'bgImage' => 'https://images.unsplash.com/photo-1581578731548-c64695cc6954?auto=format&fit=crop&q=80&w=2070',
-                        'cta1' => ['text' => 'Book a Service', 'href' => '/contact']
+                        'cta1' => ['text' => 'Book a Service', 'href' => '/contact'],
                     ],
                     'recruitment' => [
-                         'badge' => 'Talent Acquisition',
-                         'title' => 'Build Your High-Impact Team',
-                         'subtitle' => 'discreet recruitment for executive and specialized roles.',
-                         'bgImage' => 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&q=80&w=2070',
-                         'cta1' => ['text' => 'Post a Job', 'href' => '/dashboard/recruitment/jobs/new'],
-                         'cta2' => ['text' => 'Find Work', 'href' => '/jobs']
+                        'badge' => 'Talent Acquisition',
+                        'title' => 'Build Your High-Impact Team',
+                        'subtitle' => 'discreet recruitment for executive and specialized roles.',
+                        'bgImage' => 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&q=80&w=2070',
+                        'cta1' => ['text' => 'Post a Job', 'href' => '/dashboard/recruitment/jobs/new'],
+                        'cta2' => ['text' => 'Find Work', 'href' => '/jobs'],
                     ],
                     'interior-design' => [
                         'badge' => 'Atmospheric Engineering',
                         'title' => 'Spaces Defined by Purpose',
                         'subtitle' => 'End-to-end luxury interior design and logistics.',
                         'bgImage' => 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=2000',
-                        'cta1' => ['text' => 'Get a Quote', 'href' => '/contact']
-                    ]
+                        'cta1' => ['text' => 'Get a Quote', 'href' => '/contact'],
+                    ],
                 ]),
                 'type' => 'json',
                 'group' => 'design',
@@ -106,7 +106,7 @@ class DesignSettingsSeeder extends Seeder
                             ['label' => 'Assets Under Management', 'value' => '$50M+'],
                             ['label' => 'Client Retention', 'value' => '99%'],
                         ],
-                        'industries' => ['FinTech', 'Real Estate', 'Logistics', 'Energy', 'Luxury Retail']
+                        'industries' => ['FinTech', 'Real Estate', 'Logistics', 'Energy', 'Luxury Retail'],
                     ],
                     'testimonials' => [
                         ['name' => 'Sarah J.', 'role' => 'Property Owner', 'content' => 'A27 managed my Lagos portfolio with absolute transparency and high returns.'],
@@ -114,8 +114,8 @@ class DesignSettingsSeeder extends Seeder
                     ],
                     'recommended_jobs' => [
                         'title' => 'Top Opportunities For You 🌟',
-                        'subtitle' => 'Curated based on your profile and market demand.'
-                    ]
+                        'subtitle' => 'Curated based on your profile and market demand.',
+                    ],
                 ]),
                 'type' => 'json',
                 'group' => 'design',
@@ -129,34 +129,34 @@ class DesignSettingsSeeder extends Seeder
                         'icon' => 'Briefcase',
                         'title' => 'Discreet Recruitment',
                         'description' => 'We source and vet high-impact talent for leading organizations across Africa and Europe.',
-                        'features' => ['Executive Search', 'Staffing Solutions', 'Vetting Protocols']
+                        'features' => ['Executive Search', 'Staffing Solutions', 'Vetting Protocols'],
                     ],
                     [
                         'id' => 'real-estate',
                         'icon' => 'Home',
                         'title' => 'Property Investment',
                         'description' => 'Data-driven real estate acquisition and institutional-grade asset management.',
-                        'features' => ['Portfolio Mgmt', 'Due Diligence', 'Acquisition']
+                        'features' => ['Portfolio Mgmt', 'Due Diligence', 'Acquisition'],
                     ],
                     [
                         'id' => 'cleaning',
                         'icon' => 'Sparkles',
                         'title' => 'Premium Cleaning',
                         'description' => 'Specialized maintenance and hygiene solutions for residential and commercial spaces.',
-                        'features' => ['Post-Construction', 'Deep Cleaning', 'Janitorial']
+                        'features' => ['Post-Construction', 'Deep Cleaning', 'Janitorial'],
                     ],
                     [
                         'id' => 'interior-design',
                         'icon' => 'Paintbrush',
                         'title' => 'Interior Logistics',
                         'description' => 'Atmospheric engineering and turn-key interior solutions for discerning clients.',
-                        'features' => ['Space Planning', 'Procurement', 'Installation']
-                    ]
+                        'features' => ['Space Planning', 'Procurement', 'Installation'],
+                    ],
                 ]),
                 'type' => 'json',
                 'group' => 'design',
                 'label' => 'Home Services Configuration',
-            ]
+            ],
         ];
 
         foreach ($designSettings as $setting) {

@@ -14,10 +14,10 @@ class PublicSettingController extends Controller
     public function index()
     {
         $keys = [
-            'site_name', 
-            'site_logo_light', 
-            'site_logo_dark', 
-            'site_favicon', 
+            'site_name',
+            'site_logo_light',
+            'site_logo_dark',
+            'site_favicon',
             'support_email',
             'nav_config',
             'footer_config',
@@ -29,13 +29,13 @@ class PublicSettingController extends Controller
             'enable_real_estate',
             'enable_interior_design',
             'enable_finance',
-            'auth_config'
+            'auth_config',
         ];
 
         $settings = \App\Models\Setting::whereIn('key', $keys)->get();
-        
+
         return response()->json([
-            'settings' => $settings
+            'settings' => $settings,
         ])->header('Cache-Control', 'no-cache, no-store, must-revalidate');
     }
 
@@ -46,13 +46,16 @@ class PublicSettingController extends Controller
     {
         $maintenanceMode = \Illuminate\Support\Facades\Cache::remember('maintenance_mode', 60, function () {
             $setting = Setting::where('key', 'maintenance_mode')->first();
-            return $setting ? (bool)$setting->value : false;
+
+            return $setting ? (bool) $setting->value : false;
         });
+
         return response()->json([
             'maintenance_mode' => $maintenanceMode,
             'timestamp' => now()->toIso8601String(),
         ]);
     }
+
     /**
      * Get public configuration settings
      */
@@ -67,14 +70,14 @@ class PublicSettingController extends Controller
             'footer_config',
             'enable_registration',
             'max_file_size',
-            'allowed_file_types'
+            'allowed_file_types',
         ];
 
         $settings = Setting::whereIn('key', $keys)->get()->pluck('value', 'key');
 
         $registrationEnabled = $settings->get('enable_registration');
         // Strict check: if it exists and is '0' or 0 or false, it's disabled. Default is enabled (null = enabled or 1).
-        $isRegistrationEnabled = ($registrationEnabled === null || (string)$registrationEnabled === '1');
+        $isRegistrationEnabled = ($registrationEnabled === null || (string) $registrationEnabled === '1');
 
         $versionPath = storage_path('installed.json');
         $version = '1.0.0';

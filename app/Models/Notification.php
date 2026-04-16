@@ -11,6 +11,7 @@ class Notification extends Model
     use HasFactory;
 
     public $incrementing = false;
+
     protected $keyType = 'string';
 
     /**
@@ -41,7 +42,7 @@ class Notification extends Model
             'read_at' => 'datetime',
         ];
     }
-    
+
     protected $appends = ['is_read'];
 
     public function getIsReadAttribute(): bool
@@ -52,7 +53,6 @@ class Notification extends Model
     /**
      * Get the user that owns the notification.
      */
-
 
     // ...
 

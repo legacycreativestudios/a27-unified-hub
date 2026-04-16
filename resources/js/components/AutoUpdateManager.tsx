@@ -17,7 +17,7 @@ export const AutoUpdateManager = () => {
         // 1. Fetch initial version
         const fetchInitialVersion = async () => {
             try {
-                const { data } = await axios.get("/config");
+                const { data } = await axios.get("/public/config");
                 initialVersion.current = data.app_version;
                 console.log("Initial Version:", initialVersion.current);
             } catch (error) {

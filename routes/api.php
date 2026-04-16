@@ -1,23 +1,23 @@
 <?php
 
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CleaningController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DesignController;
+use App\Http\Controllers\Api\InterviewController;
 use App\Http\Controllers\Api\InvoiceController;
-use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\JobApplicationController;
+use App\Http\Controllers\Api\JobController;
+use App\Http\Controllers\Api\JobInvitationController;
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\PropertyController;
-use App\Http\Controllers\Api\AdminController;
-use App\Http\Controllers\Api\StaffController;
-use App\Http\Controllers\Api\DesignController;
-use App\Http\Controllers\Api\UserSettingsController;
-use App\Http\Controllers\Api\ResumeController;
 use App\Http\Controllers\Api\RecruitmentDashboardController;
-use App\Http\Controllers\Api\MediaController;
-use App\Http\Controllers\Api\InterviewController;
-use App\Http\Controllers\Api\JobInvitationController;
+use App\Http\Controllers\Api\ResumeController;
+use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\UserSettingsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -49,22 +49,20 @@ Route::middleware(['throttle:6,1', 'honeypot'])->group(function () {
 Route::get('/options/profile', [ProfileController::class, 'options']);
 Route::get('/attributes/{type}', [App\Http\Controllers\Api\AttributeController::class, 'index']);
 
-
-
 // Public job routes
-    Route::prefix('jobs')->middleware('feature:enable_recruitment')->group(function () {
-        Route::get('/', [JobController::class, 'index']);
-        Route::get('/categories', [JobController::class, 'categories']);
+Route::prefix('jobs')->middleware('feature:enable_recruitment')->group(function () {
+    Route::get('/', [JobController::class, 'index']);
+    Route::get('/categories', [JobController::class, 'categories']);
 
-        Route::get('/my-jobs', [JobController::class, 'myJobs'])->middleware('auth:sanctum'); // Moved here to avoid collision with {job}
-        Route::get('/recommended', [JobController::class, 'recommended'])->middleware('auth:sanctum');
-        Route::get('/featured', [JobController::class, 'featured']);
-        Route::get('/saved', [App\Http\Controllers\Api\SavedJobController::class, 'index'])->middleware('auth:sanctum');
-        Route::get('/{job}', [JobController::class, 'show']);
-    });
+    Route::get('/my-jobs', [JobController::class, 'myJobs'])->middleware('auth:sanctum'); // Moved here to avoid collision with {job}
+    Route::get('/recommended', [JobController::class, 'recommended'])->middleware('auth:sanctum');
+    Route::get('/featured', [JobController::class, 'featured']);
+    Route::get('/saved', [App\Http\Controllers\Api\SavedJobController::class, 'index'])->middleware('auth:sanctum');
+    Route::get('/{job}', [JobController::class, 'show']);
+});
 
-    // General Recommendations
-    Route::get('/recommendations', [App\Http\Controllers\Api\RecommendationController::class, 'index'])->middleware('auth:sanctum');
+// General Recommendations
+Route::get('/recommendations', [App\Http\Controllers\Api\RecommendationController::class, 'index'])->middleware('auth:sanctum');
 
 // Public cleaning routes
 Route::prefix('cleaning')->middleware('feature:enable_cleaning')->group(function () {
@@ -94,6 +92,9 @@ Route::get('/login', function () {
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
+    // Broadcaster
+    Broadcast::routes(['middleware' => ['auth:sanctum']]);
+
     // Auth
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -138,9 +139,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('interviews', InterviewController::class);
     Route::post('interviews/{interview}/feedback', [InterviewController::class, 'storeFeedback']);
 
-
-
-
     // Commissions
     Route::get('/commissions', [App\Http\Controllers\Api\EmployerCommissionController::class, 'index']);
     Route::get('/candidate/commissions', [App\Http\Controllers\Api\CandidateCommissionController::class, 'index']);
@@ -164,6 +162,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::post('/bulk', [JobController::class, 'bulkAction']); // Employer bulk actions
         Route::put('/{job}', [JobController::class, 'update']); // Update job
+        Route::put('/{job}/status', [JobController::class, 'updateStatus']); // Update status
         Route::delete('/{job}', [JobController::class, 'destroy']); // Delete job
         Route::post('/{job}/close', [JobController::class, 'close']); // Close job
         Route::post('/{job}/apply', [JobApplicationController::class, 'apply'])->middleware('throttle:3,1'); // Apply (Strict 3 per min)
@@ -177,11 +176,11 @@ Route::middleware('auth:sanctum')->group(function () {
         // Saved Jobs (Index moved to public block to avoid collision)
         Route::post('/{job}/save', [App\Http\Controllers\Api\SavedJobController::class, 'toggle']);
         Route::get('/{job}/check-saved', [App\Http\Controllers\Api\SavedJobController::class, 'check']);
-        
+
         // Moderation
-         Route::post('/{job}/report', [JobController::class, 'report']);
-         Route::post('/{job}/suspend', [JobController::class, 'suspend']); // Admin check inside controller or middleware
-         Route::put('/{job}/internal-notes', [JobController::class, 'updateInternalNotes']);
+        Route::post('/{job}/report', [JobController::class, 'report']);
+        Route::post('/{job}/suspend', [JobController::class, 'suspend']); // Admin check inside controller or middleware
+        Route::put('/{job}/internal-notes', [JobController::class, 'updateInternalNotes']);
     });
 
     // Invitations
@@ -198,7 +197,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/my-applications', [JobApplicationController::class, 'myApplications']); // My applications
         Route::get('/stats', [JobApplicationController::class, 'stats']); // Employer stats
         Route::get('/recent', [JobApplicationController::class, 'recentApplications']); // Recent applications
-        Route::get('/all', [JobApplicationController::class, 'allApplications']); 
+        Route::get('/all', [JobApplicationController::class, 'allApplications']);
         Route::post('/bulk', [JobApplicationController::class, 'bulkUpdateStatus']); // Bulk update
         Route::get('/{application}', [JobApplicationController::class, 'show']); // View application
         Route::get('/{application}/cv', [JobApplicationController::class, 'downloadCv'])->name('api.applications.download-cv');
@@ -228,7 +227,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{property:id}/inquire', [PropertyController::class, 'inquire']);
         Route::post('/{property:id}/schedule-viewing', [PropertyController::class, 'scheduleViewing']);
         Route::post('/{property:id}/toggle-save', [PropertyController::class, 'toggleSave']);
-        
+
         // Public wildcard moved here or just below
         Route::get('/{property}', [PropertyController::class, 'show'])->withoutMiddleware('auth:sanctum');
     });
@@ -254,12 +253,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/employer', [RecruitmentDashboardController::class, 'employerStats']);
         Route::get('/highlights', [App\Http\Controllers\Api\DashboardHighlightController::class, 'index']);
         Route::get('/pending-actions', [DashboardController::class, 'userPendingActions']);
-        
+
         // Admin-only Dashboard Endpoints
         Route::get('/admin/pending-actions', [DashboardController::class, 'adminPendingActions']);
         Route::get('/admin/activities', [DashboardController::class, 'adminActivities']);
         Route::get('/admin/recruitment/stats', [App\Http\Controllers\Api\AdminRecruitmentController::class, 'stats']);
-        
+        Route::get('/admin/recruitment/export', [App\Http\Controllers\Api\AdminRecruitmentController::class, 'export']);
+
         // Real Estate Dashboard
         Route::get('/real-estate/stats', [App\Http\Controllers\Api\RealEstateDashboardController::class, 'userStats']);
     });
@@ -271,6 +271,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/jobs', [AdminController::class, 'jobs']);
         Route::get('/applications', [AdminController::class, 'jobApplications']);
         Route::put('/jobs/{job}/status', [AdminController::class, 'updateJobStatus']);
+        Route::put('/jobs/reports/{id}/resolve', [App\Http\Controllers\Api\AdminRecruitmentController::class, 'resolveReport']);
         Route::post('/jobs/{job}/toggle-featured', [AdminController::class, 'toggleFeatured']);
         Route::delete('/jobs/{job}', [AdminController::class, 'destroyJob']);
         Route::get('/jobs/categories', [AdminController::class, 'categories']);
@@ -293,16 +294,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/activity', [AdminController::class, 'activity']);
         Route::get('/settings', [AdminController::class, 'settings']);
         Route::get('/health', [\App\Http\Controllers\Api\SystemHealthController::class, 'index']);
-        
+
         // Access Control
         Route::get('/access/stats', [\App\Http\Controllers\Api\AdminAccessController::class, 'stats']);
         Route::get('/access/settings', [\App\Http\Controllers\Api\AdminAccessController::class, 'getSettings']);
         Route::post('/access/settings', [\App\Http\Controllers\Api\AdminAccessController::class, 'updateSetting']);
-        
+
         // Visual Design Hub (CMS)
         Route::get('/design/config', [\App\Http\Controllers\Api\AdminDesignController::class, 'index']);
         Route::post('/design/config', [\App\Http\Controllers\Api\AdminDesignController::class, 'update']);
-        
+
         // Job management (Admin Only Operations) - MOVED TO SHARED
         // Route::put('/jobs/bulk-status', [AdminController::class, 'bulkUpdateJobStatus']);
         // Route::post('/jobs/bulk-delete', [AdminController::class, 'bulkDeleteJobs']);
@@ -352,16 +353,22 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/settings/upload', [App\Http\Controllers\Api\SettingController::class, 'uploadAsset']);
         Route::post('/settings/seo', [App\Http\Controllers\Api\SettingController::class, 'storeSeoEntry']);
         Route::delete('/settings/seo/{key}', [App\Http\Controllers\Api\SettingController::class, 'deleteSeoEntry']);
-        
+
         // Analytics
         Route::get('/analytics/overview', [App\Http\Controllers\Api\AnalyticsController::class, 'overview']);
-        
+
         // Cache Management
         Route::post('/cache/clear', [AdminController::class, 'clearCache']);
         Route::get('/cache/settings', [AdminController::class, 'getCacheSettings']);
         Route::put('/cache/settings', [AdminController::class, 'updateCacheSettings']);
 
         // Deploy Management (for shared hosting without terminal access)
+        Route::prefix('design')->middleware('feature:enable_interior_design')->group(function () {
+            Route::post('consultations', [\App\Http\Controllers\Api\DesignController::class, 'storeConsultation']);
+            Route::get('projects', [\App\Http\Controllers\Api\DesignController::class, 'index']);
+            Route::post('projects', [\App\Http\Controllers\Api\DesignController::class, 'storeProject']);
+        });
+
         Route::prefix('deploy')->group(function () {
             Route::post('/extract-files', [\App\Http\Controllers\Api\DeployController::class, 'unzip']);
             Route::get('/status', [\App\Http\Controllers\Api\DeployController::class, 'status']);
@@ -385,12 +392,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/announcements/{announcement}', [App\Http\Controllers\Api\AdminAnnouncementController::class, 'update']);
         Route::delete('/announcements/{announcement}', [App\Http\Controllers\Api\AdminAnnouncementController::class, 'destroy']);
         Route::post('/announcements/{announcement}/broadcast', [App\Http\Controllers\Api\AdminAnnouncementController::class, 'broadcast']);
-        
+
         // Email System
         Route::get('/emails/logs', [App\Http\Controllers\Api\AdminEmailController::class, 'index']);
         Route::get('/emails/logs/{id}', [App\Http\Controllers\Api\AdminEmailController::class, 'show']);
         Route::post('/emails/send-test', [App\Http\Controllers\Api\AdminEmailController::class, 'sendTest']);
-        
+
         // Email Templates
         Route::get('/email-templates', [App\Http\Controllers\Api\EmailTemplateController::class, 'index']);
         Route::get('/email-templates/{id}', [App\Http\Controllers\Api\EmailTemplateController::class, 'show']);
@@ -405,10 +412,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/properties/{property:id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'show']);
             Route::put('/properties/{property:id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'update']);
             Route::delete('/properties/{property:id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'destroy']);
-            
+
             Route::get('/inquiries', [App\Http\Controllers\Api\AdminRealEstateController::class, 'inquiries']);
             Route::delete('/inquiries/{id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'destroyInquiry']);
-            
+
             Route::get('/viewings', [App\Http\Controllers\Api\AdminRealEstateController::class, 'viewings']);
             Route::get('/viewings/{id}', [App\Http\Controllers\Api\AdminRealEstateController::class, 'showViewing']);
             Route::put('/viewings/{id}/confirm', [App\Http\Controllers\Api\AdminRealEstateController::class, 'confirmViewing']);
@@ -438,5 +445,54 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('/{inquiry}', [App\Http\Controllers\Api\InquiryController::class, 'update']);
             Route::delete('/{inquiry}', [App\Http\Controllers\Api\InquiryController::class, 'destroy']);
         });
+    });
+});
+
+// =============================================================================
+// ECOMMERCE MODULE
+// Placed outside all auth groups so public browsing works without authentication.
+// Internal sub-groups handle their own auth requirements.
+// =============================================================================
+Route::prefix('ecommerce')->middleware('feature:enable_ecommerce')->group(function () {
+
+    // --- Public: Product Catalogue & Categories ---
+    Route::get('products', [\App\Http\Controllers\Api\ProductController::class, 'index']);
+    Route::get('products/{product:slug}', [\App\Http\Controllers\Api\ProductController::class, 'show']);
+    Route::get('categories', [\App\Http\Controllers\Api\ProductController::class, 'categories']);
+
+    // --- Authenticated Users: Cart & Orders ---
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('cart', [\App\Http\Controllers\Api\CartController::class, 'index']);
+        Route::post('cart', [\App\Http\Controllers\Api\CartController::class, 'store']);
+        Route::patch('cart/{cartItem}', [\App\Http\Controllers\Api\CartController::class, 'update']);
+        Route::delete('cart/{cartItem}', [\App\Http\Controllers\Api\CartController::class, 'destroy']);
+
+        Route::get('orders', [\App\Http\Controllers\Api\OrderController::class, 'index']);
+        Route::post('checkout', [\App\Http\Controllers\Api\OrderController::class, 'store']);
+        Route::get('orders/{order}', [\App\Http\Controllers\Api\OrderController::class, 'show']);
+    });
+
+    // --- Admin: Product & Order Management ---
+    Route::middleware(['auth:sanctum', 'can:manage-system'])->prefix('admin')->group(function () {
+        // Products CRUD
+        Route::get('products', [\App\Http\Controllers\Api\Admin\AdminProductController::class, 'index']);
+        Route::post('products', [\App\Http\Controllers\Api\Admin\AdminProductController::class, 'store']);
+        Route::get('products/{product}', [\App\Http\Controllers\Api\Admin\AdminProductController::class, 'show']);
+        Route::patch('products/{product}', [\App\Http\Controllers\Api\Admin\AdminProductController::class, 'update']);
+        Route::delete('products/{product}', [\App\Http\Controllers\Api\Admin\AdminProductController::class, 'destroy']);
+
+        // Categories CRUD
+        Route::get('categories', [\App\Http\Controllers\Api\Admin\AdminProductController::class, 'indexCategories']);
+        Route::post('categories', [\App\Http\Controllers\Api\Admin\AdminProductController::class, 'storeCategory']);
+        Route::patch('categories/{category}', [\App\Http\Controllers\Api\Admin\AdminProductController::class, 'updateCategory']);
+        Route::delete('categories/{category}', [\App\Http\Controllers\Api\Admin\AdminProductController::class, 'destroyCategory']);
+
+        // Orders management
+        Route::get('orders', [\App\Http\Controllers\Api\Admin\AdminOrderController::class, 'index']);
+        Route::get('orders/{order}', [\App\Http\Controllers\Api\Admin\AdminOrderController::class, 'show']);
+        Route::patch('orders/{order}/status', [\App\Http\Controllers\Api\Admin\AdminOrderController::class, 'updateStatus']);
+
+        // Dashboard stats
+        Route::get('stats', [\App\Http\Controllers\Api\Admin\AdminOrderController::class, 'stats']);
     });
 });

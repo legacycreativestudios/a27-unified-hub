@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -94,7 +94,7 @@ const AdminRealEstateDashboard = () => {
 
     if (loading) {
         return (
-            <DashboardLayout>
+            
                 <div className="flex flex-col items-center justify-center h-[80vh] gap-4">
                     <motion.div
                         animate={{ rotate: 360 }}
@@ -104,24 +104,24 @@ const AdminRealEstateDashboard = () => {
                     </motion.div>
                     <p className="text-sm text-muted-foreground animate-pulse font-medium">Loading premium insights...</p>
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
     if (!stats && !loading) {
         return (
-            <DashboardLayout>
+            
                 <div className="flex flex-col items-center justify-center h-[80vh] gap-4">
                     <Activity className="h-12 w-12 text-destructive/40" />
                     <p className="text-lg font-medium text-destructive">Failed to connect to real estate engine</p>
                     <Button onClick={() => fetchStats(true)}>Reconnect</Button>
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
     return (
-        <DashboardLayout>
+        
             <div className="p-6 lg:p-10 space-y-10 max-w-7xl mx-auto">
                 {/* Premium Header */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
@@ -317,7 +317,7 @@ const AdminRealEstateDashboard = () => {
                     </motion.div>
                 </div>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

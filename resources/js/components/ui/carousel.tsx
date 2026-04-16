@@ -221,4 +221,64 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, React.ComponentProps<ty
 );
 CarouselNext.displayName = "CarouselNext";
 
-export { type CarouselApi, Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext };
+const CarouselDots = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) => {
+    const { api } = useCarousel();
+    const [selectedIndex, setSelectedIndex] = React.useState(0);
+    const [scrollSnaps, setScrollSnaps] = React.useState<number[]>([]);
+
+    const onSelect = React.useCallback((api: CarouselApi) => {
+      if (!api) return;
+      setSelectedIndex(api.selectedScrollSnap());
+    }, []);
+
+    React.useEffect(() => {
+      if (!api) return;
+
+      setScrollSnaps(api.scrollSnapList());
+      onSelect(api);
+      api.on("select", onSelect);
+      api.on("reInit", onSelect);
+
+      return () => {
+        api.off("select", onSelect);
+        api.off("reInit", onSelect);
+      };
+    }, [api, onSelect]);
+
+    if (scrollSnaps.length <= 1) return null;
+
+    return (
+      <div
+        ref={ref}
+        className={cn("flex justify-center gap-1.5", className)}
+        {...props}
+      >
+        {scrollSnaps.map((_, index) => (
+          <button
+            key={index}
+            className={cn(
+              "h-1.5 rounded-full transition-all duration-300",
+              index === selectedIndex
+                ? "bg-primary w-6"
+                : "bg-primary/20 hover:bg-primary/40 w-1.5"
+            )}
+            onClick={() => api?.scrollTo(index)}
+            aria-label={`Go to slide ${index + 1}`}
+          />
+        ))}
+      </div>
+    );
+  }
+);
+CarouselDots.displayName = "CarouselDots";
+
+export {
+  type CarouselApi,
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+  CarouselDots,
+};

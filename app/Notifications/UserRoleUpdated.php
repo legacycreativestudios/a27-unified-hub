@@ -3,13 +3,13 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
-class UserRoleUpdated extends Notification implements ShouldQueue, ShouldBroadcast
+class UserRoleUpdated extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 
@@ -39,11 +39,11 @@ class UserRoleUpdated extends Notification implements ShouldQueue, ShouldBroadca
     public function toMail(object $notifiable): MailMessage
     {
         $roleName = ucfirst($this->role);
-        
+
         return (new MailMessage)
             ->subject('Your Account Role Has Been Updated')
             ->greeting("Hello {$notifiable->name},")
-            ->line("An administrator has updated your account role on A27 Unified Hub.")
+            ->line('An administrator has updated your account role on A27 Unified Hub.')
             ->line("Your new role is: **{$roleName}**")
             ->line('Log in to your dashboard to see what features are available to you.')
             ->action('Go to Dashboard', url('/dashboard'))
@@ -60,11 +60,11 @@ class UserRoleUpdated extends Notification implements ShouldQueue, ShouldBroadca
         return [
             'id' => $this->id,
             'title' => 'Role Updated',
-            'message' => "Your role has been updated to " . ucfirst($this->role),
+            'message' => 'Your role has been updated to '.ucfirst($this->role),
             'type' => 'info',
             'action_url' => '/dashboard',
             'icon' => 'shield', // using lucide-react name
-            'module' => 'system'
+            'module' => 'system',
         ];
     }
 

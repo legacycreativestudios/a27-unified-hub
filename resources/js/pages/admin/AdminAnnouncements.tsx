@@ -1,5 +1,5 @@
 import { useState } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -174,7 +174,7 @@ const AdminAnnouncements = () => {
     };
 
     return (
-        <DashboardLayout>
+        <>
             <div className="p-6 space-y-6 max-w-7xl mx-auto">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
@@ -505,7 +505,7 @@ const AdminAnnouncements = () => {
                     </div>
                 )}
             </div>
-        </DashboardLayout>
+        </>
     );
 };
 

@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('resumes', function (Blueprint $table) {
-            if (!Schema::hasColumn('resumes', 'preferred_job_type')) {
+            if (! Schema::hasColumn('resumes', 'preferred_job_type')) {
                 $table->json('preferred_job_type')->nullable()->after('social_links');
             }
-            if (!Schema::hasColumn('resumes', 'experience_level')) {
+            if (! Schema::hasColumn('resumes', 'experience_level')) {
                 $table->string('experience_level')->nullable()->after('preferred_job_type');
             }
-            if (!Schema::hasColumn('resumes', 'education_level')) {
+            if (! Schema::hasColumn('resumes', 'education_level')) {
                 $table->json('education_level')->nullable()->after('experience_level'); // Summary levels
             }
         });

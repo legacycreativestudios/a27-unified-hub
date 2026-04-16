@@ -22,7 +22,7 @@ return new class extends Migration
     {
         // We are permanently removing these, so down() can be empty or recreate them if we really wanted to support rollback.
         // For this task, we assume permanent removal.
-        
+
         Schema::create('wallets', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();

@@ -50,16 +50,16 @@ const UserStatsWidget = ({ modules, userRole }: UserStatsWidgetProps) => {
     return (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {stats.map((stat, index) => (
-                <div key={index} className="flex items-center space-x-4 p-4">
-                    <div className={`p-3 rounded-full ${stat.bg}`}>
-                        <stat.icon className={`h-5 w-5 ${stat.color}`} />
-                    </div>
-                    <div>
-                        <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
-                        <div className="flex items-baseline gap-2">
-                            <h4 className="text-2xl font-bold">{stat.value}</h4>
-                            {stat.subtext && <span className="text-xs text-muted-foreground hidden lg:inline-block truncate max-w-[80px]">{stat.subtext}</span>}
+                <div key={index} className="p-4 rounded-xl border border-border bg-card">
+                    <div className="flex items-center gap-3 mb-3">
+                        <div className={`p-2 rounded-lg ${stat.bg}`}>
+                            <stat.icon className={`h-5 w-5 ${stat.color}`} />
                         </div>
+                        <p className="text-sm font-medium text-muted-foreground line-clamp-1">{stat.label}</p>
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                        <h4 className="text-2xl font-bold">{stat.value}</h4>
+                        {stat.subtext && <span className="text-xs text-muted-foreground hidden lg:inline-block truncate max-w-[80px]">{stat.subtext}</span>}
                     </div>
                 </div>
             ))}

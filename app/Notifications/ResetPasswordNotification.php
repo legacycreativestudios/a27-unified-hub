@@ -12,6 +12,7 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
     use Queueable;
 
     public $token;
+
     public $email;
 
     /**
@@ -38,7 +39,7 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $resetUrl = config('app.frontend_url', 'http://localhost:5173') . '/reset-password?token=' . $this->token . '&email=' . urlencode($this->email);
+        $resetUrl = config('app.frontend_url', 'http://localhost:5173').'/reset-password?token='.$this->token.'&email='.urlencode($this->email);
 
         return (new MailMessage)
             ->subject('Reset Your Password')

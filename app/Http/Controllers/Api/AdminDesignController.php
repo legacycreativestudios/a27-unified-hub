@@ -51,7 +51,7 @@ class AdminDesignController extends Controller
 
         return response()->json([
             'message' => 'Design configuration updated successfully',
-            'setting' => $setting
+            'setting' => $setting,
         ]);
     }
 }

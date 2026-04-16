@@ -2,22 +2,20 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\PendingRegistration;
 use App\Models\User;
-use App\Models\UserProfile;
-use Illuminate\Http\Request;
+use App\Notifications\RegistrationOTPNotification;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\WelcomeNotification;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Str;
-use App\Notifications\WelcomeNotification;
-use App\Notifications\ResetPasswordNotification;
-use App\Notifications\RegistrationOTPNotification;
-use App\Models\PendingRegistration;
-use App\Models\ActivityLog;
-use App\Http\Controllers\Controller;
+use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
@@ -31,7 +29,7 @@ class AuthController extends Controller
         ]);
 
         $otp = rand(100000, 999999);
-        
+
         PendingRegistration::updateOrCreate(
             ['email' => $request->email],
             [
@@ -47,10 +45,11 @@ class AuthController extends Controller
             // Using a dummy notifiable object for email only
             \Illuminate\Support\Facades\Notification::route('mail', $request->email)
                 ->notify(new RegistrationOTPNotification($otp));
-            
+
             return response()->json(['message' => 'Verification code sent to your email.']);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error("OTP notification failed: " . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('OTP notification failed: '.$e->getMessage());
+
             return response()->json(['message' => 'Failed to send verification code. Please try again later.'], 500);
         }
     }
@@ -69,12 +68,12 @@ class AuthController extends Controller
             ->where('expires_at', '>', now())
             ->first();
 
-        if (!$pending || !Hash::check($request->otp, $pending->otp)) {
+        if (! $pending || ! Hash::check($request->otp, $pending->otp)) {
             return response()->json(['message' => 'Invalid or expired verification code.'], 422);
         }
 
         $token = Str::random(64);
-        
+
         $pending->update([
             'verified_at' => now(),
             'token' => $token,
@@ -93,16 +92,16 @@ class AuthController extends Controller
     {
         // Check if public registration is enabled
         $isRegistrationEnabled = \App\Models\Setting::where('key', 'enable_registration')->value('value');
-        
+
         // Default to true (1) if setting missing, or strict check?
         // Seeder sets it to '1' or '0'.
         // If it's literally '0' (string) or 0 (int) or false, we block.
         // Let's use strict logic: if it exists and is falsy, block.
-        if ($isRegistrationEnabled !== null && !$isRegistrationEnabled && $isRegistrationEnabled !== '1') {
-             return response()->json(['message' => 'Public registration is currently disabled.'], 403);
+        if ($isRegistrationEnabled !== null && ! $isRegistrationEnabled && $isRegistrationEnabled !== '1') {
+            return response()->json(['message' => 'Public registration is currently disabled.'], 403);
         }
 
-        $isFirstUser = !User::where('role', 'admin')->exists();
+        $isFirstUser = ! User::where('role', 'admin')->exists();
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -114,16 +113,16 @@ class AuthController extends Controller
         ]);
 
         // Verify registration token (unless it's the first user and they don't have one)
-        if (!$isFirstUser || $request->registration_token) {
+        if (! $isFirstUser || $request->registration_token) {
             $pending = PendingRegistration::where('email', $request->email)
                 ->where('token', $request->registration_token)
                 ->where('verified_at', '>', now()->subHour())
                 ->first();
 
-            if (!$pending) {
+            if (! $pending) {
                 return response()->json(['message' => 'Email not verified or registration session expired.'], 422);
             }
-            
+
             // Delete pending registration if it exists
             $pending->delete();
         }
@@ -145,9 +144,9 @@ class AuthController extends Controller
 
         // Send Welcome Notification
         try {
-            $user->notify(new WelcomeNotification());
+            $user->notify(new WelcomeNotification);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Welcome notification failed for user {$user->id}: " . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning("Welcome notification failed for user {$user->id}: ".$e->getMessage());
         }
 
         return response()->json([
@@ -167,9 +166,9 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
-        if (!Auth::attempt($request->only('email', 'password'))) {
+        if (! Auth::attempt($request->only('email', 'password'))) {
             ActivityLog::log('login_failed', "Failed login attempt for email: {$request->email}", null, ['email' => $request->email]);
-            
+
             return response()->json([
                 'message' => 'Invalid login credentials',
             ], 401);
@@ -177,7 +176,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (!$user->is_active) {
+        if (! $user->is_active) {
             return response()->json([
                 'message' => 'Your account has been suspended. Please contact support.',
             ], 403);
@@ -207,8 +206,8 @@ class AuthController extends Controller
             $accessToken->delete();
         }
 
-        // intended for both web/api? If web, we might want to kill session too, 
-        // but often API logout just kills the token. 
+        // intended for both web/api? If web, we might want to kill session too,
+        // but often API logout just kills the token.
         // If it was a TransientToken (cookie auth), we can't 'delete' it.
         // The frontend usually handles clearing the cookie/state.
 
@@ -239,7 +238,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (!$user) {
+        if (! $user) {
             // We return success even if user not found for security reasons
             return response()->json(['message' => 'If your email is in our system, you will receive a reset link shortly.']);
         }
@@ -249,9 +248,11 @@ class AuthController extends Controller
 
         try {
             $user->notify(new ResetPasswordNotification($token, $user->email));
+
             return response()->json(['message' => 'Password reset link sent successfully.']);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error("Password reset notification failed for user {$user->id}: " . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error("Password reset notification failed for user {$user->id}: ".$e->getMessage());
+
             return response()->json(['message' => 'Failed to send reset link. Please try again later.'], 500);
         }
     }
@@ -273,13 +274,13 @@ class AuthController extends Controller
             function ($user, $password) {
                 // Activate user if they were invited (pending/unverified)
                 $user->password = Hash::make($password);
-                
+
                 if ($user->verification_status !== 'verified') {
                     $user->is_active = true;
                     $user->verification_status = 'verified';
                     $user->email_verified_at = now();
                 }
-                
+
                 $user->save();
             }
         );
@@ -291,12 +292,12 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Password reset successful. You are now logged in.',
                 'user' => $this->formatUserResponse($user),
-                'token' => $token
+                'token' => $token,
             ]);
         }
 
         // Map Laravel broker failure statuses to readable messages
-        $message = match($status) {
+        $message = match ($status) {
             PasswordBroker::INVALID_TOKEN => 'Invalid or expired token.',
             PasswordBroker::INVALID_USER => 'User not found.',
             default => 'Unable to reset password. Please try again.'
@@ -328,7 +329,7 @@ class AuthController extends Controller
 
             // Onboarding status
             'onboarding' => $this->getOnboardingStatus($user),
-            
+
             // Module Access (Staff/Admin)
             'module_access' => $this->getModuleAccess($user),
         ];
@@ -353,8 +354,8 @@ class AuthController extends Controller
         // Staff: fetch from settings
         if ($user->role === 'staff') {
             $settings = \App\Models\Setting::where('key', 'like', 'access.modules.%')->get();
-            
-            // Default to true if setting missing? Or false? 
+
+            // Default to true if setting missing? Or false?
             // Usually if not set, we assume enabled.
             $access = [
                 'recruitment' => true,
@@ -367,17 +368,17 @@ class AuthController extends Controller
             foreach ($settings as $setting) {
                 // key: access.modules.recruitment -> recruitment
                 $module = str_replace('access.modules.', '', $setting->key);
-                
+
                 // Value is stored as '1'/'0' string usually for boolean settings
                 $value = $setting->value === '1' || $setting->value === 'true' || $setting->value === true || $setting->value === 1;
-                
+
                 $access[$module] = $value;
             }
-            
+
             return $access;
         }
 
-        // Standard users (employers/candidates) - access depends on their account type usually 
+        // Standard users (employers/candidates) - access depends on their account type usually
         // but for this specific "module access control" feature, it targeted staff.
         // Users have all enabled by default, restricted by middleware/subscription elsewhere.
         return [
@@ -385,7 +386,7 @@ class AuthController extends Controller
             'real_estate' => true,
             'cleaning' => true,
             'design' => true,
-            'finance' => false, 
+            'finance' => false,
         ];
     }
 
@@ -404,34 +405,34 @@ class AuthController extends Controller
                 'basic_info' => [
                     'label' => 'Basic Information',
                     'description' => 'Industry, Company Size, City, State',
-                    'completed' => !empty($profile?->industry) && 
-                                  !empty($profile?->company_size) && 
-                                  !empty($profile?->city) && 
-                                  !empty($profile?->state),
+                    'completed' => ! empty($profile?->industry) &&
+                                  ! empty($profile?->company_size) &&
+                                  ! empty($profile?->city) &&
+                                  ! empty($profile?->state),
                     'required' => true,
                 ],
                 'company_profile' => [
                     'label' => 'Company Profile',
                     'description' => 'Company Description',
-                    'completed' => !empty($profile?->company_description),
+                    'completed' => ! empty($profile?->company_description),
                     'required' => true,
                 ],
                 'contact_details' => [
                     'label' => 'Contact Details',
                     'description' => 'Phone, Address, Contact Person',
-                    'completed' => !empty($profile?->phone) && !empty($profile?->address) && !empty($profile?->contact_person),
+                    'completed' => ! empty($profile?->phone) && ! empty($profile?->address) && ! empty($profile?->contact_person),
                     'required' => true,
                 ],
                 'business_verification' => [
                     'label' => 'Business Verification',
                     'description' => 'CAC Registration Number',
-                    'completed' => !empty($profile?->company_registration),
+                    'completed' => ! empty($profile?->company_registration),
                     'required' => false, // Optional for now, enforced elsewhere if needed or just nice to have
                 ],
                 'billing_info' => [
                     'label' => 'Billing Information',
                     'description' => 'Billing Email',
-                    'completed' => !empty($profile?->billing_email),
+                    'completed' => ! empty($profile?->billing_email),
                     'required' => false,
                 ],
             ];
@@ -441,19 +442,19 @@ class AuthController extends Controller
                 'basic_info' => [
                     'label' => 'Personal Details',
                     'description' => 'Phone, City, and State',
-                    'completed' => !empty($profile?->phone) && !empty($profile?->city) && !empty($profile?->state),
+                    'completed' => ! empty($profile?->phone) && ! empty($profile?->city) && ! empty($profile?->state),
                     'required' => true,
                 ],
                 'profile_bio' => [
                     'label' => 'Professional Summary',
                     'description' => 'A brief overview of your background',
-                    'completed' => !empty($profile?->bio) && strlen($profile->bio) >= 20,
+                    'completed' => ! empty($profile?->bio) && strlen($profile->bio) >= 20,
                     'required' => true,
                 ],
                 'cv_upload' => [
                     'label' => 'Resume / CV',
                     'description' => 'Upload CV or Create Resume',
-                    'completed' => !empty($profile?->cv_file) || $user->resumes()->exists(),
+                    'completed' => ! empty($profile?->cv_file) || $user->resumes()->exists(),
                     'required' => true, // Enforced for applying
                 ],
             ];
@@ -485,7 +486,7 @@ class AuthController extends Controller
             'total_steps' => $totalSteps,
             'percent_complete' => $percentComplete,
             'is_complete' => $isComplete,
-            'show_prompt' => !$isComplete, // Show onboarding prompt if required steps incomplete
+            'show_prompt' => ! $isComplete, // Show onboarding prompt if required steps incomplete
         ];
     }
 }

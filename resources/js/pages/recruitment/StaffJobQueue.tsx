@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 // import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,7 +78,7 @@ const StaffJobQueue = () => {
     };
 
     return (
-        <DashboardLayout>
+        <>
             <div className="p-6 space-y-6">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight">Job Review Queue</h1>
@@ -207,7 +207,7 @@ const StaffJobQueue = () => {
                     )}
                 </div>
             </div>
-        </DashboardLayout>
+        </>
     );
 };
 

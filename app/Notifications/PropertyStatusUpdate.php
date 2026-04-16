@@ -2,20 +2,22 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use App\Models\Property;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class PropertyStatusUpdate extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 
     public $property;
+
     public $oldStatus;
+
     public $newStatus;
 
     /**
@@ -53,9 +55,9 @@ class PropertyStatusUpdate extends Notification implements ShouldBroadcast, Shou
 
         return (new MailMessage)
             ->subject($subject)
-            ->greeting('Hello ' . $notifiable->name . ',')
+            ->greeting('Hello '.$notifiable->name.',')
             ->line("The property you were interested in, {$this->property->title}, {$label}.")
-            ->action('View Alternatives', url("/dashboard/real-estate/browse"))
+            ->action('View Alternatives', url('/dashboard/real-estate/browse'))
             ->line('Thank you for using our application!');
     }
 
@@ -74,9 +76,9 @@ class PropertyStatusUpdate extends Notification implements ShouldBroadcast, Shou
         return [
             'id' => $this->id,
             'title' => $titles[$this->newStatus] ?? 'Property Update',
-            'message' => "The status of {$this->property->title} is now " . ucfirst($this->newStatus) . ".",
+            'message' => "The status of {$this->property->title} is now ".ucfirst($this->newStatus).'.',
             'type' => $this->newStatus === 'available' ? 'success' : 'info',
-            'link' => "/dashboard/real-estate/browse",
+            'link' => '/dashboard/real-estate/browse',
             'icon' => 'home',
             'module' => 'real-estate',
             'property_id' => $this->property->id,

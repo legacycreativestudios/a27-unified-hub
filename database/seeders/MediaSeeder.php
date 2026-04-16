@@ -16,9 +16,10 @@ class MediaSeeder extends Seeder
     {
         // Get admin user or first user
         $user = User::where('role', 'admin')->first() ?? User::first();
-        
-        if (!$user) {
+
+        if (! $user) {
             $this->command->warn('No user found. Skipping media seeder.');
+
             return;
         }
 
@@ -90,13 +91,14 @@ class MediaSeeder extends Seeder
             if (Media::where('external_url', $image['url'])->exists()) {
                 $skipped++;
                 $bar->advance();
+
                 continue;
             }
 
             // Get image info
             $urlPath = parse_url($image['url'], PHP_URL_PATH);
             $originalName = basename($urlPath) ?: 'unsplash-image.jpg';
-            $filename = Str::slug($image['title']) . '.jpg';
+            $filename = Str::slug($image['title']).'.jpg';
 
             // Try to get dimensions
             $metadata = [];
@@ -129,7 +131,7 @@ class MediaSeeder extends Seeder
         $bar->finish();
         $this->command->newLine(2);
         $this->command->info("✓ Imported: {$imported} images");
-        
+
         if ($skipped > 0) {
             $this->command->warn("⚠ Skipped: {$skipped} images (already exist)");
         }

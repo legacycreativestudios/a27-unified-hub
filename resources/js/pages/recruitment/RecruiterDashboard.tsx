@@ -1,98 +1,512 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { Plus, AlertCircle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
 import axios from "axios";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
-import StatsCards from "@/components/dashboard/recruitment/StatsCards";
-import PipelineSummary from "@/components/dashboard/recruitment/PipelineSummary";
-import InterviewWidget from "@/components/dashboard/recruitment/InterviewWidget";
-import CollapsibleSection from "@/components/dashboard/CollapsibleSection";
 
-interface DashboardData {
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Checkbox } from "@/components/ui/checkbox";
+import { 
+    Loader2, Clock, Star,
+    RotateCcw, XCircle,
+    Calendar, Plus, Filter,
+    Eye, Edit, ChevronRight
+} from "lucide-react";
+import { 
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Link, useNavigate } from "react-router-dom";
+
+interface QueueItem {
+    id: number;
+    title?: string;
+    applicant?: string;
+    avatar?: string;
+    job?: string;
+    employer?: string;
+    reason?: string;
+    reporter?: string;
+    created_at: string;
+    scheduled_at?: string;
+    is_featured?: boolean;
+    status?: string;
+    match_score?: number;
+    screening_score?: number;
+}
+
+interface StatsData {
     kpis: {
         active_jobs: number;
         total_applications: number;
         interviews_scheduled: number;
         hired_candidates: number;
+        safety_alerts: number;
     };
-    pipeline: {
-        pending: number;
-        reviewed: number;
-        shortlisted: number;
-        interviewed: number;
-        hired: number;
-        rejected: number;
+    queues: {
+        jobs: QueueItem[];
+        applications: QueueItem[];
+        pending: QueueItem[];
+        interviews: QueueItem[];
     };
-    upcoming_interviews: any[];
 }
 
 const RecruiterDashboard = () => {
-    const [data, setData] = useState<DashboardData | null>(null);
+    const navigate = useNavigate();
     const [loading, setLoading] = useState(true);
-    const { user } = useAuth();
-    const isProfileIncomplete = user?.account_type === 'company' && user?.onboarding && !user.onboarding.is_complete;
+    const [data, setData] = useState<StatsData | null>(null);
+    const [activeTab, setActiveTab] = useState("jobs");
+    const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    const [jobStatus, setJobStatus] = useState<string>("all");
+    const [appStatus, setAppStatus] = useState<string>("all");
+
+    const fetchData = async () => {
+        try {
+            const params = new URLSearchParams();
+            if (jobStatus !== "all") params.append("job_status", jobStatus);
+            if (appStatus !== "all") params.append("app_status", appStatus);
+            
+            const response = await axios.get(`/dashboard/employer?${params.toString()}`);
+            setData(response.data);
+        } catch (error) {
+            console.error("Failed to fetch recruitment stats", error);
+            toast.error("Failed to load dashboard data");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const fetchDashboardData = async () => {
-            setLoading(true);
-            try {
-                const response = await axios.get('/dashboard/employer');
-                setData(response.data);
-            } catch (error) {
-                console.error("Failed to fetch dashboard data", error);
-            } finally {
-                setLoading(false);
+        fetchData();
+        setSelectedIds([]);
+    }, [activeTab, jobStatus, appStatus]);
+
+    const handleTabChange = (value: string) => {
+        setActiveTab(value);
+        setSelectedIds([]);
+    };
+
+    const toggleSelection = (id: number) => {
+        setSelectedIds(prev => 
+            prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+        );
+    };
+
+    const toggleAll = () => {
+        const currentQueue = data?.queues[activeTab as keyof typeof data.queues] || [];
+        if (selectedIds.length === currentQueue.length) {
+            setSelectedIds([]);
+        } else {
+            setSelectedIds(currentQueue.map(item => item.id));
+        }
+    };
+
+    const handleAction = async (type: 'job' | 'app' | 'interview', ids: number[], actionName: string, status: string) => {
+        try {
+            if (ids.length === 1) {
+                let endpoint = "";
+                let method = "put";
+                let payload = { status };
+
+                if (type === 'job') {
+                    endpoint = `/jobs/${ids[0]}/status`;
+                } else if (type === 'app') {
+                    endpoint = `/applications/${ids[0]}/status`;
+                }
+
+                await axios({ method, url: endpoint, data: payload });
+            } else {
+                if (type === 'job') {
+                    await axios.post('/jobs/bulk', { job_ids: ids, action: 'status', status });
+                } else if (type === 'app') {
+                    await axios.post('/applications/bulk', { application_ids: ids, status });
+                }
             }
+
+            toast.success(`${actionName} completed`);
+            fetchData();
+            setSelectedIds([]);
+        } catch (error) {
+            toast.error(`Operation failed`);
+        }
+    };
+
+    if (loading) {
+        return (
+            
+                <div className="flex h-[80vh] items-center justify-center">
+                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+            
+        );
+    }
+
+    if (!data) return null;
+
+    const getStatusIndicator = (status?: string) => {
+        if (!status) return null;
+        const variants: Record<string, string> = {
+            active: "bg-emerald-500",
+            pending: "bg-amber-500",
+            closed: "bg-slate-500",
+            rejected: "bg-rose-500",
+            shortlisted: "bg-blue-500",
         };
-        fetchDashboardData();
-    }, []);
+        return (
+            <div className="flex items-center gap-1.5 ml-1">
+                <div className={cn("h-1.5 w-1.5 rounded-full shrink-0", variants[status] || "bg-muted")} />
+                <span className="text-[10px] uppercase font-bold text-muted-foreground/70 tracking-tight">{status}</span>
+            </div>
+        );
+    };
+
+    const getScoreIndicator = (score?: number) => {
+        if (score === undefined || score === null) return null;
+        
+        const colors: Record<string, string> = {
+            high: "bg-emerald-500",
+            medium: "bg-amber-500",
+            low: "bg-rose-500",
+        };
+
+        let type = "low";
+        if (score >= 80) type = "high";
+        else if (score >= 50) type = "medium";
+
+        return (
+            <div className="flex items-center gap-1 ml-1 bg-muted/30 px-1.5 py-0.5 rounded-full border border-muted/20 shrink-0">
+                <div className={cn("h-1 w-1 rounded-full", colors[type])} />
+                <span className="text-[10px] font-black tracking-tight">{Math.round(score)}%</span>
+            </div>
+        );
+    };
 
     return (
-        <DashboardLayout>
-            <div className="space-y-6">
-                {isProfileIncomplete && (
-                    <Alert variant="destructive">
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertTitle>Incomplete Profile</AlertTitle>
-                        <AlertDescription>
-                            Your organization profile is incomplete. <Link to="/dashboard/profile" className="underline font-bold">Complete it now</Link> to post jobs.
-                        </AlertDescription>
-                    </Alert>
-                )}
-
+        <>
+            <div className="p-4 md:p-10 space-y-10 max-w-7xl mx-auto pb-32">
                 {/* Header */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Recruitment Overview</h1>
-                        <p className="text-muted-foreground mt-1">
-                            Welcome back, {user?.company_name || user?.name}. Here's what's happening today.
-                        </p>
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2">
+                    <div className="space-y-1">
+                        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Organization Recruitment</h1>
+                        <p className="text-muted-foreground font-medium text-xs md:text-sm">Manage your hiring pipeline & job listings</p>
                     </div>
-                    <Button asChild className="gap-2">
+                    <Button asChild className="md:w-auto w-full font-bold">
                         <Link to="/dashboard/recruitment/jobs/new">
-                            <Plus className="h-4 w-4" /> Post New Job
+                            <Plus className="mr-2 h-4 w-4" /> Post New Job
                         </Link>
                     </Button>
                 </div>
 
-                {/* KPI Cards */}
-                <StatsCards stats={data?.kpis || null} loading={loading} />
+                <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full space-y-6 md:space-y-8">
+                    <div className="w-full overflow-x-auto no-scrollbar pb-1">
+                        <TabsList className="bg-transparent border-b rounded-none w-full justify-start h-auto p-0 gap-4 md:gap-8 flex-nowrap min-w-max">
+                            <TabsTrigger 
+                                value="jobs" 
+                                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-2 py-4 font-bold text-sm bg-transparent shadow-none transition-none"
+                            >
+                                Manage jobs
+                            </TabsTrigger>
+                            <TabsTrigger 
+                                value="applications" 
+                                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-2 py-4 font-bold text-sm bg-transparent shadow-none transition-none"
+                            >
+                                Job applications
+                                {data.kpis.total_applications > 0 && (
+                                    <span className="ml-2 bg-primary/10 text-primary text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                                        {data.kpis.total_applications}
+                                    </span>
+                                )}
+                            </TabsTrigger>
+                            <TabsTrigger 
+                                value="pending" 
+                                className="rounded-none border-b-2 border-transparent data-[state=active]:border-amber-500 data-[state=active]:bg-transparent px-2 py-4 font-bold text-sm bg-transparent shadow-none transition-none"
+                            >
+                                Pending approvals
+                                {data.queues.pending.length > 0 && (
+                                    <span className="ml-2 bg-amber-50 text-amber-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                                        {data.queues.pending.length}
+                                    </span>
+                                )}
+                            </TabsTrigger>
+                            <TabsTrigger 
+                                value="interviews" 
+                                className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent px-2 py-4 font-bold text-sm bg-transparent shadow-none transition-none"
+                            >
+                                Interviews
+                            </TabsTrigger>
+                        </TabsList>
+                    </div>
 
-                {/* Collapsible Widgets Stack */}
-                <div className="space-y-6">
-                    <CollapsibleSection title="Candidate Pipeline" defaultOpen={true}>
-                        <PipelineSummary data={data?.pipeline || null} loading={loading} />
-                    </CollapsibleSection>
+                    <TabsContent value="jobs" className="space-y-1 outline-none">
+                        <div className="flex items-center justify-between gap-4 py-2 px-2 border-b-2 border-muted/20">
+                            {data.queues.jobs.length > 0 && (
+                                <div className="flex items-center gap-3">
+                                    <Checkbox checked={selectedIds.length === data.queues.jobs.length} onCheckedChange={toggleAll} />
+                                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Select All Jobs</span>
+                                </div>
+                            )}
+                            <div className="flex items-center gap-2 ml-auto">
+                                <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+                                <Select value={jobStatus} onValueChange={setJobStatus}>
+                                    <SelectTrigger className="h-8 w-[130px] text-xs font-bold">
+                                        <SelectValue placeholder="Status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Jobs</SelectItem>
+                                        <SelectItem value="active">Active Only</SelectItem>
+                                        <SelectItem value="pending">Pending Only</SelectItem>
+                                        <SelectItem value="closed">Closed Only</SelectItem>
+                                        <SelectItem value="draft">Drafts Only</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                        {data.queues.jobs.length === 0 ? (
+                            <div className="py-20 text-center text-muted-foreground italic text-sm">No jobs posted yet.</div>
+                        ) : (
+                            data.queues.jobs.map(job => (
+                                <div key={job.id} 
+                                    className={cn(
+                                        "group flex items-center justify-between py-3 md:py-4 px-3 md:px-2 border-b last:border-0 hover:bg-muted/30 transition-colors gap-3 md:gap-4 cursor-pointer",
+                                        selectedIds.includes(job.id) && "bg-primary/5"
+                                    )}
+                                    onClick={() => navigate(`/dashboard/recruitment/employer/jobs/${job.id}`)}
+                                >
+                                    <div className="flex items-center gap-4 flex-1 min-w-0">
+                                        <div onClick={(e) => e.stopPropagation()}>
+                                            <Checkbox checked={selectedIds.includes(job.id)} onCheckedChange={() => toggleSelection(job.id)} />
+                                        </div>
+                                        <div className="space-y-0.5 min-w-0 flex-1">
+                                            <div className="flex items-center gap-2 min-w-0 w-full overflow-hidden">
+                                                <h3 className="font-bold text-sm md:text-base truncate flex-1 min-w-0">{job.title}</h3>
+                                                <div className="shrink-0">
+                                                    {getStatusIndicator(job.status)}
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-3 text-[10px] md:text-xs text-muted-foreground font-medium truncate">
+                                                <span className="flex items-center gap-1 shrink-0">
+                                                    <Clock className="h-3 w-3" />
+                                                    {job.created_at}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1 md:gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                                        <Button variant="ghost" size="icon" asChild className="h-8 w-8 md:h-9 md:w-9 text-muted-foreground/40 hover:text-primary">
+                                            <Link to={`/dashboard/recruitment/employer/jobs/${job.id}`}><Eye className="h-4 w-4" /></Link>
+                                        </Button>
+                                        <Button variant="ghost" size="icon" asChild className="h-8 w-8 md:h-9 md:w-9 text-muted-foreground/40 hover:text-amber-600">
+                                            <Link to={`/dashboard/recruitment/jobs/${job.id}/edit`}><Edit className="h-4 w-4" /></Link>
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </TabsContent>
 
-                    <CollapsibleSection title="Upcoming Interviews" defaultOpen={true}>
-                        <InterviewWidget interviews={data?.upcoming_interviews || null} loading={loading} />
-                    </CollapsibleSection>
-                </div>
+                    <TabsContent value="applications" className="space-y-1 outline-none">
+                        <div className="flex items-center justify-between gap-4 py-2 px-2 border-b-2 border-muted/20">
+                            {data.queues.applications.length > 0 && (
+                                <div className="flex items-center gap-3">
+                                    <Checkbox checked={selectedIds.length === data.queues.applications.length} onCheckedChange={toggleAll} />
+                                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Select All Candidates</span>
+                                </div>
+                            )}
+                            <div className="flex items-center gap-2 ml-auto">
+                                <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+                                <Select value={appStatus} onValueChange={setAppStatus}>
+                                    <SelectTrigger className="h-8 w-[130px] text-xs font-bold">
+                                        <SelectValue placeholder="All Stages" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Stages</SelectItem>
+                                        <SelectItem value="pending">New/Pending</SelectItem>
+                                        <SelectItem value="reviewed">Reviewed</SelectItem>
+                                        <SelectItem value="shortlisted">Shortlisted</SelectItem>
+                                        <SelectItem value="interviewed">Interviewed</SelectItem>
+                                        <SelectItem value="offered">Offered</SelectItem>
+                                        <SelectItem value="hired">Hired</SelectItem>
+                                        <SelectItem value="rejected">Rejected</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                        {data.queues.applications.length === 0 ? (
+                            <div className="py-20 text-center text-muted-foreground italic text-sm">No applications received yet.</div>
+                        ) : (
+                            data.queues.applications.map(app => (
+                                <div key={app.id} 
+                                    className={cn(
+                                        "group flex items-center justify-between py-3 md:py-4 px-3 md:px-2 border-b last:border-0 hover:bg-muted/30 transition-colors gap-3 md:gap-4 cursor-pointer",
+                                        selectedIds.includes(app.id) && "bg-primary/5"
+                                    )}
+                                    onClick={() => navigate(`/dashboard/recruitment/employer/applications/${app.id}`)}
+                                >
+                                    <div className="flex items-center gap-4 flex-1 min-w-0">
+                                        <div onClick={(e) => e.stopPropagation()}>
+                                            <Checkbox checked={selectedIds.includes(app.id)} onCheckedChange={() => toggleSelection(app.id)} />
+                                        </div>
+                                        <Avatar className="h-9 w-9 border shrink-0">
+                                            <AvatarImage src={app.avatar} />
+                                            <AvatarFallback className="bg-primary/5 text-[10px] font-bold text-primary">{app.applicant?.substring(0, 2).toUpperCase()}</AvatarFallback>
+                                        </Avatar>
+                                        <div className="space-y-0.5 min-w-0 flex-1">
+                                            <div className="flex items-center gap-2 min-w-0 w-full overflow-hidden">
+                                                <h3 className="font-bold text-sm md:text-base truncate flex-1 min-w-0">{app.applicant}</h3>
+                                                <div className="flex items-center gap-2 shrink-0">
+                                                    {getScoreIndicator(app.match_score)}
+                                                    {getStatusIndicator(app.status)}
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-3 text-[10px] md:text-xs text-muted-foreground font-medium truncate">
+                                                <span className="text-blue-600 font-bold truncate max-w-[120px]">{app.job}</span>
+                                                <span className="flex items-center gap-1 shrink-0">
+                                                    {app.created_at}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center shrink-0" onClick={(e) => e.stopPropagation()}>
+                                        <Button 
+                                            variant="ghost" 
+                                            size="icon" 
+                                            className="h-8 w-8 md:h-9 md:w-9 text-muted-foreground/40"
+                                            onClick={() => navigate(`/dashboard/recruitment/employer/applications/${app.id}`)}
+                                        >
+                                            <ChevronRight className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </TabsContent>
+
+                    <TabsContent value="pending" className="space-y-1 outline-none">
+                        {data.queues.pending.length === 0 ? (
+                            <div className="py-20 text-center text-muted-foreground italic text-sm">All jobs are currently active or resolved.</div>
+                        ) : (
+                            data.queues.pending.map(job => (
+                                <div key={job.id} className="group flex flex-col md:flex-row md:items-center justify-between py-4 md:py-5 px-3 md:px-2 border-b last:border-0 hover:bg-muted/30 transition-colors gap-3 md:gap-4">
+                                    <div className="flex items-start md:items-center gap-4 flex-1">
+                                        <div className="space-y-1">
+                                            <div className="flex items-center gap-2">
+                                                <h3 className="font-bold text-lg md:text-base">{job.title}</h3>
+                                                <Badge variant="outline" className="bg-amber-50 text-amber-600 border-amber-100 text-[10px] uppercase font-bold py-0">Pending Review</Badge>
+                                            </div>
+                                            <p className="text-xs text-muted-foreground font-medium">Posted {job.created_at}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <span className="text-[10px] font-bold text-muted-foreground/60 italic">Awaiting Admin Approval</span>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </TabsContent>
+
+                    <TabsContent value="interviews" className="space-y-1 outline-none">
+                        {data.queues.interviews.length === 0 ? (
+                            <div className="py-20 text-center text-muted-foreground italic text-sm">No interviews scheduled yet.</div>
+                        ) : (
+                            data.queues.interviews.map(int => (
+                                <div key={int.id} className="group flex flex-col md:flex-row md:items-center justify-between py-4 md:py-5 px-3 md:px-2 border-b last:border-0 hover:bg-muted/30 transition-colors gap-3 md:gap-4">
+                                    <div className="flex-1 space-y-1">
+                                        <div className="flex items-center gap-2">
+                                            <Calendar className="h-4 w-4 text-blue-500" />
+                                            <h3 className="font-bold text-lg md:text-base">{int.applicant}</h3>
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground font-medium">
+                                            <span className="font-bold text-foreground">{int.job}</span>
+                                            <span className="flex items-center gap-1.5 text-blue-600 font-bold">
+                                                {int.scheduled_at}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <Badge variant="outline" className="capitalize font-bold">{int.status}</Badge>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </TabsContent>
+                </Tabs>
+
+                {/* Floating Bulk Action Bar */}
+                {selectedIds.length > 0 && (
+                    <div className="fixed bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-4 duration-300 w-[calc(100%-1.5rem)] md:w-auto">
+                        <div className="bg-slate-900 border border-white/10 text-white rounded-2xl md:rounded-full px-4 md:px-6 py-3 md:py-4 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-center gap-4 md:gap-8 max-w-lg mx-auto">
+                            <div className="flex items-center justify-between w-full md:w-auto md:pr-6 md:border-r border-white/10">
+                                <div className="flex items-center gap-3">
+                                    <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center text-[10px] font-bold">
+                                        {selectedIds.length}
+                                    </div>
+                                    <span className="text-xs font-bold uppercase tracking-widest whitespace-nowrap">Selected</span>
+                                </div>
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 text-white/40 hover:text-white rounded-full md:hidden"
+                                    onClick={() => setSelectedIds([])}
+                                >
+                                    <RotateCcw className="h-4 w-4" />
+                                </Button>
+                            </div>
+
+                            <div className="flex items-center gap-2 md:gap-4 w-full md:w-auto justify-center">
+                                {activeTab === "jobs" && (
+                                    <>
+                                        <Button 
+                                            size="sm" 
+                                            className="h-10 bg-rose-500 hover:bg-rose-600 text-white font-bold px-6 rounded-full transition-all hover:scale-105 active:scale-95"
+                                            onClick={() => handleAction('job', selectedIds, 'Bulk Closure', 'closed')}
+                                        >
+                                            <XCircle className="mr-2 h-4 w-4" />
+                                            Close Selection
+                                        </Button>
+                                    </>
+                                )}
+
+                                {activeTab === "applications" && (
+                                    <>
+                                        <Button 
+                                            size="sm" 
+                                            className="h-10 bg-blue-500 hover:bg-blue-600 text-white font-bold px-6 rounded-full transition-all hover:scale-105 active:scale-95"
+                                            onClick={() => handleAction('app', selectedIds, 'Bulk Shortlist', 'shortlisted')}
+                                        >
+                                            <Star className="mr-2 h-4 w-4 fill-current" />
+                                            Shortlist Selection
+                                        </Button>
+                                        <Button 
+                                            variant="ghost" 
+                                            size="sm" 
+                                            className="h-10 text-white/60 hover:text-rose-400 font-bold px-4 hover:bg-white/5 rounded-full"
+                                            onClick={() => handleAction('app', selectedIds, 'Bulk Rejection', 'rejected')}
+                                        >
+                                            <XCircle className="mr-2 h-4 w-4" />
+                                            Reject
+                                        </Button>
+                                    </>
+                                )}
+                            </div>
+
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-10 w-10 text-white/40 hover:text-white rounded-full ml-auto hidden md:flex"
+                                onClick={() => setSelectedIds([])}
+                            >
+                                <RotateCcw className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
+                )}
             </div>
-        </DashboardLayout>
+        </>
     );
 };
 

@@ -1,6 +1,4 @@
 import { useState, useEffect } from "react";
-import CandidateLayout from "@/components/recruitment/CandidateLayout";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,7 +17,6 @@ import InterviewFeedbackModal from "@/components/recruitment/InterviewFeedbackMo
 
 const MyInterviews = () => {
     const { isCompany, isAdmin, isStaff, user } = useAuth();
-    const Layout = (isCompany || isAdmin || isStaff) ? DashboardLayout : CandidateLayout;
 
     const [interviews, setInterviews] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -37,15 +34,22 @@ const MyInterviews = () => {
         const fetchInterviews = async () => {
             setLoading(true);
             try {
-                const { data } = await axios.get("/interviews", {
-                    params: { scope: (isAdmin || isStaff) ? viewScope : undefined }
-                });
-                const fetchedInterviews = data.data || data;
+                // Fetch interviews and invitations in parallel to avoid waterfalls
+                const [intRes, invRes] = await Promise.all([
+                    axios.get("/interviews", {
+                        params: { scope: (isAdmin || isStaff) ? viewScope : undefined }
+                    }),
+                    // Only fetch invitations for candidates
+                    (!isCompany && !isAdmin && !isStaff) 
+                        ? axios.get("/invitations") 
+                        : Promise.resolve({ data: { total: 0 } })
+                ]);
+
+                const fetchedInterviews = intRes.data.data || intRes.data;
                 setInterviews(fetchedInterviews);
 
-                // If candidate and no interviews, check for invitations
-                if (!isCompany && !isAdmin && !isStaff && fetchedInterviews.length === 0) {
-                    const invRes = await axios.get("/invitations");
+                // Handle invitations count if candidate
+                if (!isCompany && !isAdmin && !isStaff) {
                     setInvitationsCount(invRes.data.total || invRes.data.length || 0);
                 }
             } catch (error) {
@@ -60,9 +64,9 @@ const MyInterviews = () => {
 
     const getTypeIcon = (type: string) => {
         switch (type) {
-            case 'video': return <Video className="h-4 w-4" />;
-            case 'phone': return <Phone className="h-4 w-4" />;
-            case 'in-person': return <MapPin className="h-4 w-4" />;
+            case 'video'   : return <Video className="h-4 w-4" />;
+            case 'phone'   : return <Phone className="h-4 w-4" />;
+            case 'in-person' : return <MapPin className="h-4 w-4" />;
             default: return <Calendar className="h-4 w-4" />;
         }
     };
@@ -91,7 +95,7 @@ const MyInterviews = () => {
 
     if (loading) {
         return (
-            <Layout>
+            <>
                 <div className="space-y-6">
                     <div className="flex justify-between items-end">
                         <div className="space-y-2">
@@ -101,7 +105,7 @@ const MyInterviews = () => {
                     </div>
                     {[1, 2, 3].map(i => <Skeleton key={i} className="h-40 w-full rounded-xl" />)}
                 </div>
-            </Layout>
+            </>
         );
     }
 
@@ -110,7 +114,7 @@ const MyInterviews = () => {
     );
 
     return (
-        <Layout>
+        <>
             <div className="max-w-5xl mx-auto space-y-8">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
@@ -195,7 +199,7 @@ const MyInterviews = () => {
                                         </p>
                                         {(isCompany || isAdmin || isStaff) && (
                                             <Button asChild variant="default" className="mt-6">
-                                                <Link to={(isAdmin || isStaff) ? "/dashboard/admin/jobs/applications" : "/dashboard/recruitment/employer/applications"}>
+                                                <Link to={(isAdmin || isStaff) ? "/dashboard/admin/recruitment" : "/dashboard/recruitment/employer/applications"}>
                                                     Go to Applications
                                                 </Link>
                                             </Button>
@@ -440,7 +444,7 @@ const MyInterviews = () => {
                     onSuccess={handleFeedbackSuccess}
                 />
             </div>
-        </Layout>
+        </>
     );
 };
 

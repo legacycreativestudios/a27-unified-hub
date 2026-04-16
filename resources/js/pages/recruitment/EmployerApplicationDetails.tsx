@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useParams, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -175,11 +175,11 @@ const EmployerApplicationDetails = () => {
 
     if (isLoading || !application) {
         return (
-            <DashboardLayout>
+            <>
                 <div className="flex items-center justify-center min-h-[60vh]">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
-            </DashboardLayout>
+            </>
         );
     }
 
@@ -195,7 +195,7 @@ const EmployerApplicationDetails = () => {
     };
 
     return (
-        <DashboardLayout>
+        <>
             <div className="space-y-6 max-w-5xl mx-auto p-6">
                 <Button variant="ghost" asChild className="mb-4">
                     <Link to={`/dashboard/recruitment/employer/applications?job=${application.job_id}`}>
@@ -991,7 +991,7 @@ const EmployerApplicationDetails = () => {
                     }}
                 />
             )}
-        </DashboardLayout>
+        </>
     );
 };
 

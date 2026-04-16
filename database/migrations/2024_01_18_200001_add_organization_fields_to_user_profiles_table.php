@@ -8,7 +8,7 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
-     * 
+     *
      * Adds organization-specific fields to user_profiles table for company accounts.
      */
     public function up(): void
@@ -20,16 +20,16 @@ return new class extends Migration
             $table->string('company_logo')->nullable()->after('industry');
             $table->text('company_description')->nullable()->after('company_logo');
             $table->string('company_website')->nullable()->after('company_description');
-            
+
             // Contact information
             $table->string('contact_person')->nullable()->after('company_website');
             $table->string('contact_phone')->nullable()->after('contact_person');
-            
+
             // Billing information for organizations
             $table->string('billing_email')->nullable()->after('contact_phone');
             $table->text('billing_address')->nullable()->after('billing_email');
             $table->string('tax_id')->nullable()->after('billing_address'); // TIN for Nigerian businesses
-            
+
             // Index for filtering
             $table->index('industry');
             $table->index('company_size');
@@ -44,7 +44,7 @@ return new class extends Migration
         Schema::table('user_profiles', function (Blueprint $table) {
             $table->dropIndex(['industry']);
             $table->dropIndex(['company_size']);
-            
+
             $table->dropColumn([
                 'company_size',
                 'industry',

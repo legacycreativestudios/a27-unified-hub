@@ -2,21 +2,23 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
-use App\Models\JobListing;
 use App\Models\JobApplication;
+use App\Models\JobListing;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class JobApplicationSubmitted extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 
     public $job;
+
     public $application;
+
     public $recipientType; // 'candidate' or 'employer'
 
     /**
@@ -42,8 +44,8 @@ class JobApplicationSubmitted extends Notification implements ShouldBroadcast, S
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $title = $this->recipientType === 'candidate' 
-            ? "Application Received: {$this->job->title}" 
+        $title = $this->recipientType === 'candidate'
+            ? "Application Received: {$this->job->title}"
             : "New Application for {$this->job->title}";
 
         $message = $this->recipientType === 'candidate'
@@ -51,12 +53,12 @@ class JobApplicationSubmitted extends Notification implements ShouldBroadcast, S
             : "A new candidate has applied for your job posting: {$this->job->title}.";
 
         $url = $this->recipientType === 'candidate'
-            ? url("/dashboard/recruitment/applications")
+            ? url('/dashboard/recruitment/applications')
             : url("/dashboard/recruitment/employer/applications/{$this->application->id}");
 
         return (new MailMessage)
             ->subject($title)
-            ->greeting('Hello ' . $notifiable->name . ',')
+            ->greeting('Hello '.$notifiable->name.',')
             ->line($message)
             ->action('View Application', $url)
             ->line('Thank you for using our application!');
@@ -67,16 +69,16 @@ class JobApplicationSubmitted extends Notification implements ShouldBroadcast, S
      */
     public function toArray(object $notifiable): array
     {
-        $title = $this->recipientType === 'candidate' 
-            ? "Application Received" 
-            : "New Application";
+        $title = $this->recipientType === 'candidate'
+            ? 'Application Received'
+            : 'New Application';
 
         $message = $this->recipientType === 'candidate'
             ? "You applied for {$this->job->title}"
             : "New candidate for {$this->job->title}";
 
         $link = $this->recipientType === 'candidate'
-            ? "/dashboard/recruitment/applications"
+            ? '/dashboard/recruitment/applications'
             : "/dashboard/recruitment/employer/applications/{$this->application->id}";
 
         return [

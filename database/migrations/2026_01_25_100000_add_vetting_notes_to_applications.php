@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('job_applications', function (Blueprint $table) {
-            if (!Schema::hasColumn('job_applications', 'vetting_notes')) {
+            if (! Schema::hasColumn('job_applications', 'vetting_notes')) {
                 $table->json('vetting_notes')->nullable()->after('match_score');
             }
         });

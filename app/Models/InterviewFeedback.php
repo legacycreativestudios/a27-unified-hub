@@ -12,7 +12,7 @@ class InterviewFeedback extends Model
         'technical_rating',
         'cultural_rating',
         'feedback',
-        'decision'
+        'decision',
     ];
 
     public function interview()

@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Traits\HasMedia;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Traits\HasMedia;
 
 class UserProfile extends Model
 {
@@ -92,12 +92,12 @@ class UserProfile extends Model
      */
     public function isOrganizationComplete(): bool
     {
-        return $this->user->isCompany() && 
-               !empty($this->industry) &&
-               !empty($this->company_size) &&
-               !empty($this->city) &&
-               !empty($this->state) &&
-               !empty($this->company_description);
+        return $this->user->isCompany() &&
+               ! empty($this->industry) &&
+               ! empty($this->company_size) &&
+               ! empty($this->city) &&
+               ! empty($this->state) &&
+               ! empty($this->company_description);
     }
 
     /**
@@ -106,7 +106,7 @@ class UserProfile extends Model
     public function isCandidateComplete(): bool
     {
         // Must have uploaded a CV OR created a Resume on the platform
-        return !empty($this->cv_file) || $this->user->resumes()->exists();
+        return ! empty($this->cv_file) || $this->user->resumes()->exists();
     }
 
     /**

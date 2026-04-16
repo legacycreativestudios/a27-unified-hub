@@ -63,7 +63,7 @@ class PropertyViewing extends Model
     public function scopeUpcoming($query)
     {
         return $query->where('status', 'confirmed')
-                     ->where('confirmed_date', '>=', now()->toDateString());
+            ->where('confirmed_date', '>=', now()->toDateString());
     }
 
     // Actions

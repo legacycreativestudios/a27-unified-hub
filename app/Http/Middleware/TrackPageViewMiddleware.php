@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\PageView;
 use Closure;
 use Illuminate\Http\Request;
-use App\Models\PageView;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -42,11 +42,11 @@ class TrackPageViewMiddleware
         $response = $next($request);
 
         // Only track GET requests that returned HTML (not API JSON)
-        if (!$request->isMethod('GET')) {
+        if (! $request->isMethod('GET')) {
             return $response;
         }
 
-        $path = '/' . ltrim($request->path(), '/');
+        $path = '/'.ltrim($request->path(), '/');
 
         // Skip excluded paths
         foreach ($this->excludePrefixes as $prefix) {
@@ -72,12 +72,12 @@ class TrackPageViewMiddleware
         try {
             app()->terminating(function () use ($request, $path, $ua) {
                 PageView::create([
-                    'path'        => $path,
-                    'ip_hash'     => hash('sha256', $request->ip() . config('app.key')),
-                    'user_agent'  => substr($request->userAgent() ?? '', 0, 500),
-                    'referrer'    => substr($request->header('referer', '') ?? '', 0, 500),
+                    'path' => $path,
+                    'ip_hash' => hash('sha256', $request->ip().config('app.key')),
+                    'user_agent' => substr($request->userAgent() ?? '', 0, 500),
+                    'referrer' => substr($request->header('referer', '') ?? '', 0, 500),
                     'device_type' => $this->detectDevice($ua),
-                    'created_at'  => now(),
+                    'created_at' => now(),
                 ]);
             });
         } catch (\Throwable) {
@@ -89,8 +89,13 @@ class TrackPageViewMiddleware
 
     private function detectDevice(string $ua): string
     {
-        if (preg_match('/mobile|android|iphone|ipod/i', $ua)) return 'mobile';
-        if (preg_match('/tablet|ipad/i', $ua)) return 'tablet';
+        if (preg_match('/mobile|android|iphone|ipod/i', $ua)) {
+            return 'mobile';
+        }
+        if (preg_match('/tablet|ipad/i', $ua)) {
+            return 'tablet';
+        }
+
         return 'desktop';
     }
 }

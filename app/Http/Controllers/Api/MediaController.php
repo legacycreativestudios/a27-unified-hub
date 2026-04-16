@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Media;
+use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\File;
-use App\Models\Setting;
 
 class MediaController extends Controller
 {
@@ -28,8 +28,8 @@ class MediaController extends Controller
         // Non-admin users can only see their own files
         // Staff can see all unless 'mine' param is present (for their personal library)
         // Regular users (Employer, Candidate, etc.) are ALWAYS restricted to their own files
-        if (!$isAdmin) {
-            if (!$isStaff || $request->boolean('mine')) {
+        if (! $isAdmin) {
+            if (! $isStaff || $request->boolean('mine')) {
                 $query->where('user_id', $user->id);
                 \Illuminate\Support\Facades\Log::info("MediaController: Filtering by user_id: {$user->id} (Role: {$user->role})");
             }
@@ -38,7 +38,7 @@ class MediaController extends Controller
             if ($request->boolean('mine')) {
                 $query->where('user_id', $user->id);
             }
-            \Illuminate\Support\Facades\Log::info("MediaController: Admin view" . ($request->boolean('mine') ? " (Filtered to Mine)" : " (All Media)"));
+            \Illuminate\Support\Facades\Log::info('MediaController: Admin view'.($request->boolean('mine') ? ' (Filtered to Mine)' : ' (All Media)'));
         }
 
         // Filter by type
@@ -61,8 +61,8 @@ class MediaController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('filename', 'like', "%{$search}%")
-                  ->orWhere('original_name', 'like', "%{$search}%")
-                  ->orWhere('title', 'like', "%{$search}%");
+                    ->orWhere('original_name', 'like', "%{$search}%")
+                    ->orWhere('title', 'like', "%{$search}%");
             });
         }
 
@@ -81,26 +81,27 @@ class MediaController extends Controller
         $allowedTypesArray = array_map('trim', explode(',', $allowedTypes));
 
         $file = $request->file('file');
-        
-        if (!$file || !$file->isValid()) {
+
+        if (! $file || ! $file->isValid()) {
             $error = $file ? $file->getErrorMessage() : 'No file uploaded';
-            \Illuminate\Support\Facades\Log::error("Media Upload Failed at PHP Level: " . $error, [
-                'has_file' => !!$file,
+            \Illuminate\Support\Facades\Log::error('Media Upload Failed at PHP Level: '.$error, [
+                'has_file' => (bool) $file,
                 'error_code' => $file ? $file->getError() : 'N/A',
-                'post_size' => $_SERVER['CONTENT_LENGTH'] ?? 'unknown'
+                'post_size' => $_SERVER['CONTENT_LENGTH'] ?? 'unknown',
             ]);
+
             return response()->json([
                 'error' => 'Upload Failed',
-                'message' => $error . '. Please check your server file size limits (upload_max_filesize/post_max_size).'
+                'message' => $error.'. Please check your server file size limits (upload_max_filesize/post_max_size).',
             ], 400);
         }
 
-        \Illuminate\Support\Facades\Log::info("Media Upload Started", [
+        \Illuminate\Support\Facades\Log::info('Media Upload Started', [
             'filename' => $file->getClientOriginalName(),
             'mime' => $file->getMimeType(),
             'size' => $file->getSize(),
             'allowed_types' => $allowedTypesArray,
-            'max_size' => $maxSize
+            'max_size' => $maxSize,
         ]);
 
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
@@ -117,10 +118,11 @@ class MediaController extends Controller
         ]);
 
         if ($validator->fails()) {
-            \Illuminate\Support\Facades\Log::error("Media Upload Validation Failed", $validator->errors()->toArray());
+            \Illuminate\Support\Facades\Log::error('Media Upload Validation Failed', $validator->errors()->toArray());
+
             return response()->json([
                 'error' => 'Validation Failed',
-                'details' => $validator->errors()
+                'details' => $validator->errors(),
             ], 422);
         }
 
@@ -133,7 +135,7 @@ class MediaController extends Controller
             if (empty($extension)) {
                 $extension = 'bin'; // Fallback
             }
-            $filename = Str::uuid() . '.' . $extension;
+            $filename = Str::uuid().'.'.$extension;
             $year = now()->format('Y');
             $month = now()->format('m');
             $path = "media/{$year}/{$month}/{$filename}";
@@ -142,9 +144,9 @@ class MediaController extends Controller
 
             // Store the file
             $stored = Storage::disk('public')->put($path, $file->getContent());
-            
-            if (!$stored) {
-                throw new \Exception("Failed to store file on disk. Check permissions for storage/app/public/media");
+
+            if (! $stored) {
+                throw new \Exception('Failed to store file on disk. Check permissions for storage/app/public/media');
             }
 
             // Get image dimensions if applicable
@@ -157,7 +159,7 @@ class MediaController extends Controller
                         $metadata['height'] = $imageInfo[1];
                     }
                 } catch (\Exception $e) {
-                    \Illuminate\Support\Facades\Log::warning("Failed to get image dimensions: " . $e->getMessage());
+                    \Illuminate\Support\Facades\Log::warning('Failed to get image dimensions: '.$e->getMessage());
                 }
             }
 
@@ -184,12 +186,13 @@ class MediaController extends Controller
             ], 201);
 
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error("Media Upload 500 Error: " . $e->getMessage(), [
-                'trace' => $e->getTraceAsString()
+            \Illuminate\Support\Facades\Log::error('Media Upload 500 Error: '.$e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
             ]);
+
             return response()->json([
                 'error' => 'Internal Server Error during upload',
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 500);
         }
     }
@@ -221,7 +224,7 @@ class MediaController extends Controller
         // Extract filename from URL
         $urlPath = parse_url($url, PHP_URL_PATH);
         $originalName = basename($urlPath) ?: 'external-image';
-        $filename = Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) . '.' . (pathinfo($originalName, PATHINFO_EXTENSION) ?: 'jpg');
+        $filename = Str::slug(pathinfo($originalName, PATHINFO_FILENAME)).'.'.(pathinfo($originalName, PATHINFO_EXTENSION) ?: 'jpg');
 
         // Try to get image dimensions
         $metadata = [];
@@ -266,7 +269,7 @@ class MediaController extends Controller
         $isStaff = $user->role === 'staff';
 
         // Check ownership for non-admin/staff
-        if (!$isAdmin && !$isStaff && $media->user_id !== $user->id) {
+        if (! $isAdmin && ! $isStaff && $media->user_id !== $user->id) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -285,7 +288,7 @@ class MediaController extends Controller
         $isStaff = $user->role === 'staff';
 
         // Check ownership for non-admin/staff
-        if (!$isAdmin && !$isStaff && $media->user_id !== $user->id) {
+        if (! $isAdmin && ! $isStaff && $media->user_id !== $user->id) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -314,12 +317,12 @@ class MediaController extends Controller
         $isStaff = $user->role === 'staff';
 
         // Check ownership for non-admin/staff
-        if (!$isAdmin && !$isStaff && $media->user_id !== $user->id) {
+        if (! $isAdmin && ! $isStaff && $media->user_id !== $user->id) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
         // Delete the actual file if it's local
-        if (!$media->is_external && $media->path) {
+        if (! $media->is_external && $media->path) {
             Storage::disk($media->disk)->delete($media->path);
         }
 

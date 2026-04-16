@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\User;
 use App\Notifications\SystemNotification;
 use App\Notifications\UpgradeApproved;
@@ -10,7 +9,7 @@ use App\Notifications\UpgradeRejected;
 use App\Notifications\UpgradeRequested;
 use App\Notifications\UserInvited;
 use App\Notifications\UserRoleUpdated;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Console\Command;
 
 class TestNotifications extends Command
 {
@@ -38,8 +37,9 @@ class TestNotifications extends Command
         // Create or get a test user
         $user = User::first();
 
-        if (!$user) {
+        if (! $user) {
             $this->error('No users found in database to test with.');
+
             return 1;
         }
 
@@ -53,7 +53,7 @@ class TestNotifications extends Command
 
             // 2. UpgradeApproved
             $this->info('Testing UpgradeApproved...');
-            $user->notify(new UpgradeApproved());
+            $user->notify(new UpgradeApproved);
             $this->info('✓ UpgradeApproved sent');
 
             // 3. UpgradeRejected
@@ -79,8 +79,9 @@ class TestNotifications extends Command
             $this->info('All notifications tested successfully! Check Reverb console or frontend to see if they arrived.');
 
         } catch (\Exception $e) {
-            $this->error('Error sending notification: ' . $e->getMessage());
+            $this->error('Error sending notification: '.$e->getMessage());
             $this->error($e->getTraceAsString());
+
             return 1;
         }
 

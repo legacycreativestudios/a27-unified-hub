@@ -297,7 +297,7 @@ const JobDetails = () => {
         try {
             await axios.post(`/jobs/${job.id}/suspend`);
             toast.success("Job suspended successfully");
-            navigate("/dashboard/admin/jobs"); // or refresh
+            navigate("/dashboard/admin/recruitment"); // Updated from /dashboard/admin/jobs
         } catch (error) {
             toast.error("Failed to suspend job");
         }

@@ -44,12 +44,13 @@ class ImportMedia extends Command
     {
         // Get user
         $userId = $this->option('user');
-        $user = $userId 
-            ? User::find($userId) 
+        $user = $userId
+            ? User::find($userId)
             : User::where('role', 'admin')->first();
 
-        if (!$user) {
+        if (! $user) {
             $this->error('No user found. Please specify a valid user ID with --user=ID');
+
             return 1;
         }
 
@@ -72,7 +73,7 @@ class ImportMedia extends Command
         $this->line('  php artisan media:import public/images --user=1');
         $this->line('  php artisan media:import --url="https://example.com/image.jpg"');
         $this->line('  php artisan media:import storage/app/public/uploads');
-        
+
         return 0;
     }
 
@@ -83,19 +84,21 @@ class ImportMedia extends Command
     {
         $fullPath = base_path($path);
 
-        if (!is_dir($fullPath)) {
+        if (! is_dir($fullPath)) {
             $this->error("Directory not found: {$fullPath}");
+
             return 1;
         }
 
         $files = $this->scanDirectory($fullPath);
-        
+
         if (empty($files)) {
             $this->warn('No supported media files found.');
+
             return 0;
         }
 
-        $this->info("Found " . count($files) . " files to import.");
+        $this->info('Found '.count($files).' files to import.');
         $bar = $this->output->createProgressBar(count($files));
         $bar->start();
 
@@ -115,7 +118,7 @@ class ImportMedia extends Command
         $bar->finish();
         $this->newLine(2);
         $this->info("✓ Imported: {$imported} files");
-        
+
         if ($skipped > 0) {
             $this->warn("⚠ Skipped: {$skipped} files (already exist or errors)");
         }
@@ -152,14 +155,14 @@ class ImportMedia extends Command
     {
         $filename = basename($filePath);
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        
+
         // Check if already imported (by original name)
         if (Media::where('original_name', $filename)->where('user_id', $user->id)->exists()) {
             return false;
         }
 
         // Generate new filename
-        $newFilename = Str::uuid() . '.' . $ext;
+        $newFilename = Str::uuid().'.'.$ext;
         $year = now()->format('Y');
         $month = now()->format('m');
         $storagePath = "media/{$year}/{$month}/{$newFilename}";
@@ -170,13 +173,14 @@ class ImportMedia extends Command
             Storage::disk('public')->put($storagePath, $contents);
         } catch (\Exception $e) {
             $this->error("Failed to copy: {$filename} - {$e->getMessage()}");
+
             return false;
         }
 
         // Get metadata
         $metadata = [];
         $mimeType = $this->supportedTypes[$ext] ?? 'application/octet-stream';
-        
+
         if (str_starts_with($mimeType, 'image/')) {
             $imageInfo = @getimagesize($filePath);
             if ($imageInfo) {
@@ -213,29 +217,31 @@ class ImportMedia extends Command
         // Check if already imported
         if (Media::where('external_url', $url)->exists()) {
             $this->warn('This URL has already been imported.');
+
             return 0;
         }
 
         // Try to get file info
         $headers = @get_headers($url, 1);
-        if (!$headers) {
+        if (! $headers) {
             $this->error('Could not fetch URL headers.');
+
             return 1;
         }
 
-        $mimeType = is_array($headers['Content-Type'] ?? null) 
-            ? $headers['Content-Type'][0] 
+        $mimeType = is_array($headers['Content-Type'] ?? null)
+            ? $headers['Content-Type'][0]
             : ($headers['Content-Type'] ?? 'image/jpeg');
-        
-        $size = (int) (is_array($headers['Content-Length'] ?? null) 
-            ? $headers['Content-Length'][0] 
+
+        $size = (int) (is_array($headers['Content-Length'] ?? null)
+            ? $headers['Content-Length'][0]
             : ($headers['Content-Length'] ?? 0));
 
         // Extract filename from URL
         $urlPath = parse_url($url, PHP_URL_PATH);
         $originalName = basename($urlPath) ?: 'external-image.jpg';
-        $filename = Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) 
-            . '.' . (pathinfo($originalName, PATHINFO_EXTENSION) ?: 'jpg');
+        $filename = Str::slug(pathinfo($originalName, PATHINFO_FILENAME))
+            .'.'.(pathinfo($originalName, PATHINFO_EXTENSION) ?: 'jpg');
 
         // Get image dimensions
         $metadata = [];
@@ -263,6 +269,7 @@ class ImportMedia extends Command
         ]);
 
         $this->info('✓ External URL imported successfully.');
+
         return 0;
     }
 }

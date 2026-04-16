@@ -1,6 +1,6 @@
 
 import { Navigate } from "react-router-dom";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import RecentActivity from "@/components/dashboard/RecentActivity";
 import AdminStatsGrid from "@/components/dashboard/AdminStatsGrid";
 
@@ -26,7 +26,7 @@ const AdminDashboard = () => {
     }
 
     return (
-        <DashboardLayout>
+        
             <div className="px-4 md:px-6 py-6 space-y-8 max-w-7xl mx-auto">
                 {/* Page Header */}
                 <div>
@@ -70,7 +70,7 @@ const AdminDashboard = () => {
                     )}
                 </section>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Property;
 use App\Models\PropertyInquiry;
 use App\Models\PropertyViewing;
-use App\Models\Property;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,13 +19,13 @@ class RealEstateDashboardController extends Controller
     public function userStats(Request $request): JsonResponse
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
         $cacheKey = "user_real_estate_stats_{$user->id}";
 
-        $data = Cache::remember($cacheKey, 300, function() use ($user) {
+        $data = Cache::remember($cacheKey, 300, function () use ($user) {
             $stats = [
                 'saved' => $user->savedProperties()->count(),
                 'viewings' => PropertyViewing::where('user_id', $user->id)->count(),
@@ -42,7 +42,7 @@ class RealEstateDashboardController extends Controller
                     return [
                         'id' => $inquiry->id,
                         'title' => $this->getActivityTitle($inquiry),
-                        'description' => "Property: " . ($inquiry->property->title ?? 'Deleted Property'),
+                        'description' => 'Property: '.($inquiry->property->title ?? 'Deleted Property'),
                         'time' => $inquiry->created_at->diffForHumans(),
                         'status' => $inquiry->status,
                     ];
@@ -50,7 +50,7 @@ class RealEstateDashboardController extends Controller
 
             // Featured/Recommended
             $recommendedQuery = Property::where('status', 'available');
-            
+
             if ($user->city) {
                 $recommendedQuery->where('city', $user->city);
             }

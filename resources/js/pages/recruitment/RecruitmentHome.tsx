@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import axios from "axios";
 import { format } from "date-fns";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import RecommendedJobsWidget from "@/components/dashboard/RecommendedJobsWidget";
 
 const isValidDate = (date: any) => {
@@ -96,7 +96,7 @@ const RecruitmentHome = () => {
     const showIncompleteAlert = !user?.onboarding?.is_complete;
 
     return (
-        <DashboardLayout>
+        <>
             <div className="space-y-8 pb-8">
                 {/* Dynamic Commission Notice */}
                 {(stats.outstanding_fees > 0 || isCommissionNoticeOpen) && (
@@ -412,7 +412,7 @@ const RecruitmentHome = () => {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </DashboardLayout>
+        </>
     );
 };
 

@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
+import { useCallback } from 'react';
 
 interface Setting {
     key: string;
@@ -53,14 +54,14 @@ export const useSettings = (group?: string) => {
         retry: 1 // Don't retry too much if 403
     });
 
-    const getSetting = (key: string, defaultValue: string = "") => {
+    const getSetting = useCallback((key: string, defaultValue: string = "") => {
         return settings.find(s => s.key === key)?.value || defaultValue;
-    };
+    }, [settings]);
 
     // Helper to invalidate settings cache (can be used after updates)
-    const invalidateSettings = () => {
+    const invalidateSettings = useCallback(() => {
         queryClient.invalidateQueries({ queryKey: ['settings'] });
-    };
+    }, [queryClient]);
 
     return { settings, loading, getSetting, refetch, invalidateSettings };
 };

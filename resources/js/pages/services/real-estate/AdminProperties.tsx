@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -95,7 +95,7 @@ const AdminProperties = () => {
     };
 
     return (
-        <DashboardLayout>
+        
             <div className="p-6 space-y-6">
                 <div className="flex justify-between items-center">
                     <div>
@@ -321,7 +321,7 @@ const AdminProperties = () => {
                     </div>
                 )}
             </div>
-        </DashboardLayout>
+        
     );
 };
 

@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use Closure;
 use Illuminate\Http\Request;
-use App\Models\Setting;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckFeatureEnabled
@@ -17,7 +17,7 @@ class CheckFeatureEnabled
     public function handle(Request $request, Closure $next, string $feature): Response
     {
         $user = $request->user();
-        
+
         // Bypass for Admin and Staff
         if ($user && ($user->role === 'admin' || $user->role === 'staff')) {
             return $next($request);
@@ -31,7 +31,7 @@ class CheckFeatureEnabled
             if ($request->expectsJson()) {
                 return response()->json([
                     'message' => 'This module is currently disabled.',
-                    'feature' => $feature
+                    'feature' => $feature,
                 ], 403);
             }
 

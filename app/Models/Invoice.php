@@ -51,6 +51,7 @@ class Invoice extends Model
         $prefix = 'A27-INV';
         $date = now()->format('Ymd');
         $random = strtoupper(substr(uniqid(), -4));
+
         return "{$prefix}-{$date}-{$random}";
     }
 

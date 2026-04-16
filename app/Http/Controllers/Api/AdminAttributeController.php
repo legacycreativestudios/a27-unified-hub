@@ -3,34 +3,36 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Str;
-use App\Models\Skill;
+use App\Models\EducationLevel;
+use App\Models\EmploymentType;
+use App\Models\ExperienceLevel;
+use App\Models\JobBenefit;
+use App\Models\JobCategory;
 use App\Models\JobIndustry;
 use App\Models\JobRole;
-use App\Models\EmploymentType;
+use App\Models\Skill;
 use App\Models\WorkMode;
-use App\Models\EducationLevel;
-use App\Models\ExperienceLevel;
-use App\Models\JobCategory;
-use App\Models\JobBenefit;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class AdminAttributeController extends Controller
 {
     private function authorize(Request $request, bool $requireAdmin = true)
     {
         $user = $request->user();
-        if (!$user) abort(401);
+        if (! $user) {
+            abort(401);
+        }
 
         $isAdmin = $user->isAdmin();
         $isStaff = $user->role === 'staff';
 
-        if (!$isAdmin && !$isStaff) {
+        if (! $isAdmin && ! $isStaff) {
             abort(403, 'Unauthorized');
         }
 
-        if ($requireAdmin && !$isAdmin) {
+        if ($requireAdmin && ! $isAdmin) {
             abort(403, 'Unauthorized. Admin access required for this action.');
         }
     }
@@ -40,7 +42,9 @@ class AdminAttributeController extends Controller
         $this->authorize($request, false); // Staff can view
 
         $model = $this->getModelByType($type);
-        if (!$model) return response()->json(['message' => 'Invalid type'], 400);
+        if (! $model) {
+            return response()->json(['message' => 'Invalid type'], 400);
+        }
 
         $query = $model::query();
         if ($request->filled('search')) {
@@ -55,7 +59,9 @@ class AdminAttributeController extends Controller
         $this->authorize($request, true); // Admin only
 
         $model = $this->getModelByType($type);
-        if (!$model) return response()->json(['message' => 'Invalid type'], 400);
+        if (! $model) {
+            return response()->json(['message' => 'Invalid type'], 400);
+        }
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -90,7 +96,9 @@ class AdminAttributeController extends Controller
         $this->authorize($request, true); // Admin only
 
         $model = $this->getModelByType($type);
-        if (!$model) return response()->json(['message' => 'Invalid type'], 400);
+        if (! $model) {
+            return response()->json(['message' => 'Invalid type'], 400);
+        }
 
         $item = $model::findOrFail($id);
 
@@ -126,7 +134,9 @@ class AdminAttributeController extends Controller
         $this->authorize($request, true); // Admin only
 
         $model = $this->getModelByType($type);
-        if (!$model) return response()->json(['message' => 'Invalid type'], 400);
+        if (! $model) {
+            return response()->json(['message' => 'Invalid type'], 400);
+        }
 
         $item = $model::findOrFail($id);
         $item->delete();
@@ -139,7 +149,9 @@ class AdminAttributeController extends Controller
         $this->authorize($request, true); // Admin only
 
         $model = $this->getModelByType($type);
-        if (!$model) return response()->json(['message' => 'Invalid type'], 400);
+        if (! $model) {
+            return response()->json(['message' => 'Invalid type'], 400);
+        }
 
         $validated = $request->validate([
             'ids' => 'required|array',

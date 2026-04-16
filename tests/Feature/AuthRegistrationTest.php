@@ -35,10 +35,10 @@ class AuthRegistrationTest extends TestCase
 
         // 3. Get OTP from DB (since we can't read emails in test easily)
         // Note: The OTP is hashed in the DB, so we'd need to mock the RNG or just check the record exists.
-        // However, the verifyOTP method uses Hash::check. 
-        // For testing purposes, let's manually update the record with a known OTP if needed, 
+        // However, the verifyOTP method uses Hash::check.
+        // For testing purposes, let's manually update the record with a known OTP if needed,
         // or just mock the random generator.
-        
+
         // Actually, let's just find the record and update the OTP to something known
         $pending = PendingRegistration::where('email', $email)->first();
         $otp = '123456';
@@ -73,7 +73,7 @@ class AuthRegistrationTest extends TestCase
             'email' => $email,
             'name' => 'Test User',
         ]);
-        
+
         $this->assertDatabaseMissing('pending_registrations', [
             'email' => $email,
         ]);

@@ -58,7 +58,7 @@ const RecommendedJobs = ({ jobs, isAuthenticated, isLoading }: RecommendedJobsPr
 
     if (isLoading) {
         return (
-            <section className="py-10 bg-secondary/5 rounded-[2.5rem] border border-border/50 px-6 md:px-10 overflow-hidden">
+            <section className="py-6 overflow-hidden">
                 <div className="flex items-center gap-4 mb-8">
                     <div className="w-12 h-12 bg-secondary/50 animate-pulse rounded-2xl" />
                     <div className="space-y-2">
@@ -66,8 +66,8 @@ const RecommendedJobs = ({ jobs, isAuthenticated, isLoading }: RecommendedJobsPr
                         <div className="w-32 h-4 bg-secondary/50 animate-pulse rounded-md" />
                     </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {[1, 2, 3, 4].map((i) => (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                    {[1, 2, 3, 4, 5].map((i) => (
                         <div key={i} className="h-64 bg-secondary/30 animate-pulse rounded-3xl" />
                     ))}
                 </div>
@@ -77,7 +77,7 @@ const RecommendedJobs = ({ jobs, isAuthenticated, isLoading }: RecommendedJobsPr
 
     if (jobs.length === 0) {
         return (
-            <section className="py-10 bg-secondary/5 rounded-[2.5rem] border border-border/50 px-6 md:px-10 overflow-hidden">
+            <section className="py-6 overflow-hidden">
                 <div className="flex flex-col items-center text-center py-4">
                     <div className="p-4 bg-secondary/20 rounded-full mb-4">
                         <Sparkles className="h-8 w-8 text-gold opacity-50" />
@@ -95,7 +95,7 @@ const RecommendedJobs = ({ jobs, isAuthenticated, isLoading }: RecommendedJobsPr
     }
 
     return (
-        <section className="py-10 bg-secondary/5 rounded-[2.5rem] border border-border/50 px-6 md:px-10 overflow-hidden">
+        <section className="py-6 overflow-hidden">
             <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-3 md:gap-4">
                     <div className="p-2 md:p-3 bg-gold text-black rounded-xl md:rounded-2xl shadow-none">
@@ -121,7 +121,7 @@ const RecommendedJobs = ({ jobs, isAuthenticated, isLoading }: RecommendedJobsPr
                 >
                     <CarouselContent className="-ml-4">
                         {jobs.map((job) => (
-                            <CarouselItem key={job.id} className="pl-4 basis-full md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
+                            <CarouselItem key={job.id} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/5">
                                 <div className="h-full p-1 relative">
                                     {job.match_score && (
                                         <div className="absolute top-4 right-4 z-20 px-3 py-1 bg-gold text-white text-xs font-bold rounded-full">

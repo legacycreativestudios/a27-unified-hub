@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Edit, Trash, Check } from "lucide-react";
@@ -41,7 +41,7 @@ const AdminPackages = () => {
     };
 
     return (
-        <DashboardLayout>
+        
             <div className="p-6 space-y-6">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
@@ -112,7 +112,7 @@ const AdminPackages = () => {
                     )}
                 </div>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

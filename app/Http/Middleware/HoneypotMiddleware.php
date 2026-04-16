@@ -17,13 +17,13 @@ class HoneypotMiddleware
     {
         // If the hidden 'hp_field' is filled, it's likely a bot
         if ($request->filled('hp_field')) {
-            \Illuminate\Support\Facades\Log::warning('Honeypot triggered for IP: ' . $request->ip(), [
+            \Illuminate\Support\Facades\Log::warning('Honeypot triggered for IP: '.$request->ip(), [
                 'url' => $request->fullUrl(),
                 'data' => $request->except(['password', 'password_confirmation']),
             ]);
 
             return response()->json([
-                'message' => 'Suspicious activity detected. Please try again or contact support.'
+                'message' => 'Suspicious activity detected. Please try again or contact support.',
             ], 403);
         }
 

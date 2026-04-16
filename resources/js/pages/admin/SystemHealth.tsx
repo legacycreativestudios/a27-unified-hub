@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import axios from "axios";
 import { motion } from "framer-motion";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 
 interface HealthData {
     status: string;
@@ -85,7 +85,7 @@ const SystemHealth = () => {
 
     if (isLoading) {
         return (
-            <DashboardLayout>
+            
                 <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
                     <div className="relative">
                         <div className="h-12 w-12 rounded-full border-4 border-primary/20 animate-ping"></div>
@@ -93,7 +93,7 @@ const SystemHealth = () => {
                     </div>
                     <p className="text-muted-foreground animate-pulse">Running system diagnostics...</p>
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
@@ -102,7 +102,7 @@ const SystemHealth = () => {
     const { environment, database, email, queue, storage, cache, logs } = health.data;
 
     return (
-        <DashboardLayout>
+        
             <div className="space-y-8 p-6 max-w-7xl mx-auto">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
@@ -358,7 +358,7 @@ const SystemHealth = () => {
                     <p className="mt-1">All systems monitored every 60 seconds.</p>
                 </div>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

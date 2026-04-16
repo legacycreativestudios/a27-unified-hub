@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\JobListing;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Models\JobListing;
 
 class SavedJobController extends Controller
 {
@@ -36,13 +36,14 @@ class SavedJobController extends Controller
 
             return response()->json([
                 'saved' => $isSaved,
-                'message' => $isSaved ? 'Job saved successfully' : 'Job removed from saved list'
+                'message' => $isSaved ? 'Job saved successfully' : 'Job removed from saved list',
             ]);
         } catch (\Exception $e) {
-            \Log::error('SavedJob Toggle Error: ' . $e->getMessage(), [
+            \Log::error('SavedJob Toggle Error: '.$e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
                 'job_id' => $job->id,
             ]);
+
             return response()->json([
                 'message' => 'An error occurred while updating saved jobs. Please try again.',
             ], 500);

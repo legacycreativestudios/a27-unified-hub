@@ -13,12 +13,13 @@ return new class extends Migration
     {
         Schema::table('job_listings', function (Blueprint $table) {
             if (Schema::hasColumn('job_listings', 'skills')) {
-                 // Try to drop index if exists (heuristic)
-                 try {
-                     $table->dropIndex(['skills']);
-                 } catch (\Throwable $e) {}
-                 
-                 $table->dropColumn('skills');
+                // Try to drop index if exists (heuristic)
+                try {
+                    $table->dropIndex(['skills']);
+                } catch (\Throwable $e) {
+                }
+
+                $table->dropColumn('skills');
             }
         });
     }

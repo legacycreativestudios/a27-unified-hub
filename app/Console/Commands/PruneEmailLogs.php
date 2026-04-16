@@ -12,6 +12,7 @@ class PruneEmailLogs extends Command
      * @var string
      */
     protected $signature = 'email:prune-logs {--days=30 : Number of days to retain logs}';
+
     protected $description = 'Prune email logs older than X days';
 
     /**

@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\SystemUpdate;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use App\Models\User;
-use App\Events\SystemUpdate;
 
 class DeployController extends Controller
 {
@@ -20,7 +20,7 @@ class DeployController extends Controller
     public function status(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -33,10 +33,10 @@ class DeployController extends Controller
             // Get migration status
             $migrationStatus = $this->getMigrationStatus();
             $needsMigration = $migrationStatus['pending_count'] > 0;
-            
+
             // Check for seeding requirements
             $isFresh = $this->isFreshInstall();
-            $needsSeeding = $isFresh || !User::where('role', 'admin')->exists();
+            $needsSeeding = $isFresh || ! User::where('role', 'admin')->exists();
 
             // Get system info
             $systemInfo = [
@@ -69,10 +69,11 @@ class DeployController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            Log::error('Deploy status check failed: ' . $e->getMessage());
+            Log::error('Deploy status check failed: '.$e->getMessage());
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Failed to get deploy status: ' . $e->getMessage(),
+                'message' => 'Failed to get deploy status: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -83,14 +84,14 @@ class DeployController extends Controller
     public function unzip(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         $zipFile = base_path('release.zip');
         $extractPath = base_path('./');
 
-        if (!file_exists($zipFile)) {
+        if (! file_exists($zipFile)) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Update package (release.zip) not found.',
@@ -100,25 +101,25 @@ class DeployController extends Controller
         try {
             Log::info("Deploy: Unzip initiated by {$user->email}");
 
-            if (!class_exists('ZipArchive')) {
+            if (! class_exists('ZipArchive')) {
                 throw new \Exception('PHP ZipArchive extension is not enabled on this server.');
             }
 
             $zip = new \ZipArchive;
             $res = $zip->open($zipFile);
 
-            if ($res === TRUE) {
+            if ($res === true) {
                 // Extract all files
                 $zip->extractTo($extractPath);
                 $zip->close();
-                
+
                 // Delete the zip file after successful extraction
                 if (file_exists($zipFile)) {
                     unlink($zipFile);
-                    Log::info("Deploy: Removed release.zip after extraction");
+                    Log::info('Deploy: Removed release.zip after extraction');
                 }
 
-                Log::info("Deploy: Unzip completed successfully");
+                Log::info('Deploy: Unzip completed successfully');
 
                 return response()->json([
                     'status' => 'success',
@@ -126,13 +127,14 @@ class DeployController extends Controller
                     'timestamp' => now()->toIso8601String(),
                 ]);
             } else {
-                throw new \Exception('Failed to open zip file. Error code: ' . $res);
+                throw new \Exception('Failed to open zip file. Error code: '.$res);
             }
         } catch (\Exception $e) {
-            Log::error('Deploy unzip failed: ' . $e->getMessage());
+            Log::error('Deploy unzip failed: '.$e->getMessage());
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Extraction failed: ' . $e->getMessage(),
+                'message' => 'Extraction failed: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -143,7 +145,7 @@ class DeployController extends Controller
     public function migrate(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -151,16 +153,16 @@ class DeployController extends Controller
             Log::info("Deploy: Migration initiated by {$user->email}");
 
             $isFresh = $this->isFreshInstall();
-            $output = "";
+            $output = '';
 
             if ($isFresh) {
-                Log::info("Deploy: Fresh install detected. Running full migration and seeding.");
+                Log::info('Deploy: Fresh install detected. Running full migration and seeding.');
                 Artisan::call('migrate', ['--force' => true]);
                 $output .= Artisan::output();
-                
+
                 Artisan::call('db:seed', ['--force' => true]);
-                $output .= "\n" . Artisan::output();
-                
+                $output .= "\n".Artisan::output();
+
                 $this->updateInstalledVersion('initial');
             } else {
                 // Run standard migrations
@@ -169,7 +171,7 @@ class DeployController extends Controller
                 $this->updateInstalledVersion('update');
             }
 
-            Log::info("Deploy: Migration completed successfully");
+            Log::info('Deploy: Migration completed successfully');
 
             return response()->json([
                 'status' => 'success',
@@ -179,10 +181,11 @@ class DeployController extends Controller
                 'timestamp' => now()->toIso8601String(),
             ]);
         } catch (\Exception $e) {
-            Log::error('Deploy migration failed: ' . $e->getMessage());
+            Log::error('Deploy migration failed: '.$e->getMessage());
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Migration failed: ' . $e->getMessage(),
+                'message' => 'Migration failed: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -193,7 +196,7 @@ class DeployController extends Controller
     public function clearCache(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !$user->isAdmin()) {
+        if (! $user || ! $user->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -227,7 +230,7 @@ class DeployController extends Controller
                 $outputs['view_cache'] = trim(Artisan::output());
             }
 
-            Log::info("Deploy: Cache cleared and rebuilt successfully");
+            Log::info('Deploy: Cache cleared and rebuilt successfully');
 
             return response()->json([
                 'status' => 'success',
@@ -236,10 +239,11 @@ class DeployController extends Controller
                 'timestamp' => now()->toIso8601String(),
             ]);
         } catch (\Exception $e) {
-            Log::error('Deploy cache clear failed: ' . $e->getMessage());
+            Log::error('Deploy cache clear failed: '.$e->getMessage());
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Cache clear failed: ' . $e->getMessage(),
+                'message' => 'Cache clear failed: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -250,7 +254,7 @@ class DeployController extends Controller
     public function seed(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !$user->isAdmin()) {
+        if (! $user || ! $user->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -266,7 +270,7 @@ class DeployController extends Controller
             Artisan::call('db:seed', $params);
             $output = Artisan::output();
 
-            Log::info("Deploy: Seeding completed successfully");
+            Log::info('Deploy: Seeding completed successfully');
 
             return response()->json([
                 'status' => 'success',
@@ -275,10 +279,11 @@ class DeployController extends Controller
                 'timestamp' => now()->toIso8601String(),
             ]);
         } catch (\Exception $e) {
-            Log::error('Deploy seeding failed: ' . $e->getMessage());
+            Log::error('Deploy seeding failed: '.$e->getMessage());
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Seeding failed: ' . $e->getMessage(),
+                'message' => 'Seeding failed: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -286,7 +291,7 @@ class DeployController extends Controller
     public function linkStorage(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -294,8 +299,8 @@ class DeployController extends Controller
             Log::info("Deploy: Storage link initiated by {$user->email}");
 
             // Check if symlink is enabled on the server
-            if (!function_exists('symlink')) {
-                throw new \Exception('The PHP symlink() function is disabled on this server. Please contact your host to enable it or create the link manually via cPanel Terminal using: ln -s ' . storage_path('app/public') . ' ' . public_path('storage'));
+            if (! function_exists('symlink')) {
+                throw new \Exception('The PHP symlink() function is disabled on this server. Please contact your host to enable it or create the link manually via cPanel Terminal using: ln -s '.storage_path('app/public').' '.public_path('storage'));
             }
 
             // Force the removal of any existing broken link or file at public/storage
@@ -308,7 +313,7 @@ class DeployController extends Controller
             Artisan::call('storage:link', ['--force' => true]);
             $output = Artisan::output();
 
-            Log::info("Deploy: Storage link completed successfully");
+            Log::info('Deploy: Storage link completed successfully');
 
             return response()->json([
                 'status' => 'success',
@@ -317,11 +322,12 @@ class DeployController extends Controller
                 'timestamp' => now()->toIso8601String(),
             ]);
         } catch (\Throwable $e) {
-            Log::error('Deploy storage:link failed: ' . $e->getMessage());
+            Log::error('Deploy storage:link failed: '.$e->getMessage());
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Storage link failed: ' . $e->getMessage(),
-                'hint' => 'Check if symlink() is enabled or if permissions are correct on the public/ directory.'
+                'message' => 'Storage link failed: '.$e->getMessage(),
+                'hint' => 'Check if symlink() is enabled or if permissions are correct on the public/ directory.',
             ], 500);
         }
     }
@@ -332,7 +338,7 @@ class DeployController extends Controller
     public function optimize(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !$user->isAdmin()) {
+        if (! $user || ! $user->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -342,7 +348,7 @@ class DeployController extends Controller
             Artisan::call('optimize');
             $output = Artisan::output();
 
-            Log::info("Deploy: Optimization completed successfully");
+            Log::info('Deploy: Optimization completed successfully');
 
             return response()->json([
                 'status' => 'success',
@@ -351,10 +357,11 @@ class DeployController extends Controller
                 'timestamp' => now()->toIso8601String(),
             ]);
         } catch (\Exception $e) {
-            Log::error('Deploy optimize failed: ' . $e->getMessage());
+            Log::error('Deploy optimize failed: '.$e->getMessage());
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Optimization failed: ' . $e->getMessage(),
+                'message' => 'Optimization failed: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -365,7 +372,7 @@ class DeployController extends Controller
     public function logs(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !$user->isAdmin()) {
+        if (! $user || ! $user->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -378,11 +385,11 @@ class DeployController extends Controller
                 $file = new \SplFileObject($logFile, 'r');
                 $file->seek(PHP_INT_MAX);
                 $totalLines = $file->key();
-                
+
                 $startLine = max(0, $totalLines - 100);
                 $file->seek($startLine);
 
-                while (!$file->eof()) {
+                while (! $file->eof()) {
                     $line = $file->fgets();
                     if (trim($line) !== '') {
                         $lines[] = $line;
@@ -392,7 +399,7 @@ class DeployController extends Controller
 
             // Filter for deploy-related entries
             $deployLogs = array_filter($lines, function ($line) {
-                return stripos($line, 'deploy') !== false 
+                return stripos($line, 'deploy') !== false
                     || stripos($line, 'migration') !== false
                     || stripos($line, 'artisan') !== false
                     || stripos($line, 'error') !== false;
@@ -407,10 +414,11 @@ class DeployController extends Controller
                 'timestamp' => now()->toIso8601String(),
             ]);
         } catch (\Exception $e) {
-            Log::error('Deploy logs fetch failed: ' . $e->getMessage());
+            Log::error('Deploy logs fetch failed: '.$e->getMessage());
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Failed to fetch logs: ' . $e->getMessage(),
+                'message' => 'Failed to fetch logs: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -429,11 +437,11 @@ class DeployController extends Controller
 
         // Get all migration files
         $migrationPath = database_path('migrations');
-        $files = glob($migrationPath . '/*.php') ?: [];
+        $files = glob($migrationPath.'/*.php') ?: [];
 
         foreach ($files as $file) {
             $migrationName = pathinfo($file, PATHINFO_FILENAME);
-            if (!in_array($migrationName, $ran)) {
+            if (! in_array($migrationName, $ran)) {
                 $pending[] = $migrationName;
             }
         }
@@ -452,7 +460,7 @@ class DeployController extends Controller
     {
         try {
             // Check if migrations table exists
-            if (!Schema::hasTable('migrations')) {
+            if (! Schema::hasTable('migrations')) {
                 return true;
             }
 
@@ -478,14 +486,14 @@ class DeployController extends Controller
             $data = [
                 'version' => $version,
                 'last_updated' => now()->toDateTimeString(),
-                'last_deploy_trigger' => $trigger
+                'last_deploy_trigger' => $trigger,
             ];
             file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT));
-            
+
             // Broadcast the update to all connected clients
             event(new SystemUpdate($version));
         } catch (\Exception $e) {
-            Log::warning("Failed to update installed.json: " . $e->getMessage());
+            Log::warning('Failed to update installed.json: '.$e->getMessage());
         }
     }
 }

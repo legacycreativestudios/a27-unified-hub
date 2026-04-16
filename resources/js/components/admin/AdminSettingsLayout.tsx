@@ -1,6 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
 
 interface AdminSettingsLayoutProps {
@@ -14,8 +13,7 @@ const AdminSettingsLayout = ({ children, title, description }: AdminSettingsLayo
     const navigate = useNavigate();
 
     return (
-        <DashboardLayout>
-            <div className="max-w-5xl mx-auto flex flex-col gap-6">
+        <div className="max-w-5xl mx-auto flex flex-col gap-6">
                 {/* Header / Breadcrumbs */}
                 <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between">
@@ -54,8 +52,7 @@ const AdminSettingsLayout = ({ children, title, description }: AdminSettingsLayo
                 <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                     {children}
                 </div>
-            </div>
-        </DashboardLayout>
+        </div>
     );
 };
 

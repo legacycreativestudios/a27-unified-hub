@@ -2,9 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\RecruitmentSetting;
+use Illuminate\Database\Seeder;
 
 class RecruitmentSettingsSeeder extends Seeder
 {
@@ -55,7 +54,7 @@ class RecruitmentSettingsSeeder extends Seeder
                 'label' => 'Location Weight (%)',
                 'description' => 'Percentage assigned to Location match (ignored for Remote jobs).',
             ],
-            
+
             // Thresholds & Options
             [
                 'key' => 'vetting_score_threshold',

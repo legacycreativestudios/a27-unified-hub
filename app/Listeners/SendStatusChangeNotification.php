@@ -4,7 +4,6 @@ namespace App\Listeners;
 
 use App\Events\JobApplicationStatusChanged;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
 
 class SendStatusChangeNotification implements ShouldQueue
 {

@@ -13,12 +13,12 @@ class UserHandler implements DataHandlerInterface
 {
     public function getName(): string
     {
-        return "Users & Profiles";
+        return 'Users & Profiles';
     }
 
     public function getDescription(): string
     {
-        return "Export and import user accounts along with their profile details.";
+        return 'Export and import user accounts along with their profile details.';
     }
 
     public function getHeaders(): array
@@ -40,21 +40,21 @@ class UserHandler implements DataHandlerInterface
     {
         // Normalize keys to lowercase for easier validation if they come in mixed case
         $data = array_change_key_case($row, CASE_LOWER);
-        
+
         $errors = [];
         // Support both "name" and "Full Name"
         $name = $data['name'] ?? $data['full name'] ?? null;
         $email = $data['email'] ?? $data['email address'] ?? null;
 
         if (empty($name)) {
-            $errors[] = "Name is required. (Available keys: " . implode(', ', array_keys($data)) . ")";
+            $errors[] = 'Name is required. (Available keys: '.implode(', ', array_keys($data)).')';
         }
         if (empty($email)) {
-            $errors[] = "Email is required. (Available keys: " . implode(', ', array_keys($data)) . ")";
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors[] = "Invalid email format.";
+            $errors[] = 'Email is required. (Available keys: '.implode(', ', array_keys($data)).')';
+        } elseif (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors[] = 'Invalid email format.';
         }
-        
+
         return empty($errors) ? null : $errors;
     }
 
@@ -79,12 +79,14 @@ class UserHandler implements DataHandlerInterface
     {
         // Normalize keys
         $data = array_change_key_case($row, CASE_LOWER);
-        
+
         $name = $data['name'] ?? $data['full name'] ?? null;
         $email = $data['email'] ?? $data['email address'] ?? null;
-        
+
         // Skip if vital data missing (should be caught by validate)
-        if (!$email) return;
+        if (! $email) {
+            return;
+        }
 
         $user = User::where('email', $email)->first();
         $isNewUser = false;
@@ -110,7 +112,7 @@ class UserHandler implements DataHandlerInterface
         $rawStatus = strtolower($data['status'] ?? '');
         $isActive = in_array($rawStatus, ['active', '1', 'true', 'yes']);
 
-        if (!$user) {
+        if (! $user) {
             $isNewUser = true;
             $user = User::create([
                 'name' => $name,
@@ -144,17 +146,16 @@ class UserHandler implements DataHandlerInterface
         );
 
         // Send Invitation if new user AND not a dry run
-        if ($isNewUser && !$isDryRun) {
+        if ($isNewUser && ! $isDryRun) {
             $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
-            $resetUrl = url("/reset-password?token={$token}&email=" . urlencode($user->email));
-            
+            $resetUrl = url("/reset-password?token={$token}&email=".urlencode($user->email));
+
             try {
                 $user->notify(new \App\Notifications\UserInvited($resetUrl));
             } catch (\Exception $e) {
                 // Log but don't fail import
-                \Illuminate\Support\Facades\Log::error("Failed to send invite to {$user->email}: " . $e->getMessage());
+                \Illuminate\Support\Facades\Log::error("Failed to send invite to {$user->email}: ".$e->getMessage());
             }
         }
     }
 }
-

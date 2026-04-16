@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::table('properties', function (Blueprint $table) {
             // Add featured_image column
             $table->string('featured_image')->nullable()->after('images');
-            
+
             // Make fields nullable for draft support
             $table->text('description')->nullable()->change();
             $table->string('property_type')->nullable()->change();
@@ -33,8 +33,8 @@ return new class extends Migration
     {
         Schema::table('properties', function (Blueprint $table) {
             $table->dropColumn('featured_image');
-            
-            // Reverting to NOT NULL might fail if there are null values, 
+
+            // Reverting to NOT NULL might fail if there are null values,
             // so we keep them as nullable in down or handle with care.
             // For safety in this environment, we omit reverting to NOT NULL.
         });

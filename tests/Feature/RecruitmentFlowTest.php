@@ -2,29 +2,33 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Foundation\Testing\WithFaker;
-use Tests\TestCase;
-use App\Models\User;
-use App\Models\JobListing;
-use App\Models\JobApplication;
-use App\Models\JobCategory; // Add import
-use Database\Seeders\RecruitmentAuditSeeder;
-use Illuminate\Support\Facades\Notification;
 use App\Models\EmploymentType;
 use App\Models\ExperienceLevel;
-use App\Notifications\SystemNotification;
+use App\Models\JobApplication;
+use App\Models\JobCategory;
+use App\Models\JobListing;
+use App\Models\User; // Add import
+use Database\Seeders\RecruitmentAuditSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
 
 class RecruitmentFlowTest extends TestCase
 {
     use DatabaseTransactions;
 
     protected $staff;
+
     protected $incompleteCompany;
+
     protected $completeCompany;
+
     protected $candidate;
+
     protected $category;
+
     protected $employmentType;
+
     protected $experienceLevel;
 
     protected function setUp(): void
@@ -40,7 +44,7 @@ class RecruitmentFlowTest extends TestCase
         $this->incompleteCompany = User::where('email', 'audit.incomplete@example.com')->first();
         $this->completeCompany = User::where('email', 'audit.complete@example.com')->first();
         $this->candidate = User::where('email', 'audit.candidate@example.com')->first();
-        
+
         $this->category = JobCategory::firstOrCreate(['name' => 'IT', 'slug' => 'it']);
         $this->employmentType = EmploymentType::firstOrCreate(['name' => 'Full Time', 'slug' => 'full-time']);
         $this->experienceLevel = ExperienceLevel::firstOrCreate(['name' => 'Senior', 'slug' => 'senior']);
@@ -86,16 +90,16 @@ class RecruitmentFlowTest extends TestCase
             ]);
 
         $response->assertStatus(201);
-        
+
         $job = JobListing::where('title', 'Software Engineer')->first();
         // NOTE: Audit finding - Job is auto-approved? Should be pending.
         // For now, we allow active to verify flow, but we flag this.
         $this->assertContains($job->status, ['pending', 'active']);
-        
+
         // Setup for next test: Admin approves it
         $this->actingAs($this->staff)
             ->putJson("/api/admin/jobs/{$job->id}/status", [
-                'status' => 'active'
+                'status' => 'active',
             ])
             ->assertStatus(200);
 
@@ -109,29 +113,29 @@ class RecruitmentFlowTest extends TestCase
         $job = JobListing::factory()->create([
             'employer_id' => $this->completeCompany->id,
             'status' => 'active',
-            'title' => 'Privacy Job'
+            'title' => 'Privacy Job',
         ]);
 
         // 2. Candidate Applies
         $response = $this->actingAs($this->candidate)
-             ->postJson("/api/jobs/{$job->id}/apply", [
-                 'cover_letter' => 'Here is my application.'
-             ]);
-        
+            ->postJson("/api/jobs/{$job->id}/apply", [
+                'cover_letter' => 'Here is my application.',
+            ]);
+
         $response->assertStatus(201);
         $application = JobApplication::first();
 
         // 3. Employer Views Application (Should be Redacted)
         $viewResponse = $this->actingAs($this->completeCompany)
             ->getJson("/api/applications/{$application->id}");
-        
+
         $viewResponse->assertStatus(200)
             ->assertJson(['is_redacted' => true]);
-            
+
         // Check actual data in response is masked (if implementation masks it in JSON or model)
         // Based on controller analysis: email/phone are redacted in the 'applicant' relation
         $applicantData = $viewResponse->json('application.applicant');
-        
+
         // Note: Logic might return [Hidden] or null depending on implementation details found earlier
         // We look for the flag 'is_redacted' as the primary confirmation
     }
@@ -143,14 +147,14 @@ class RecruitmentFlowTest extends TestCase
         $job = JobListing::factory()->create([
             'employer_id' => $this->completeCompany->id,
             'status' => 'active',
-            'title' => 'High Paying Job'
+            'title' => 'High Paying Job',
         ]);
 
         $application = JobApplication::create([
             'job_id' => $job->id,
             'applicant_id' => $this->candidate->id,
             'status' => 'interviewed', // Ready for offer
-            'cover_letter' => 'Test'
+            'cover_letter' => 'Test',
         ]);
 
         // 2. Employer Sends Offer
@@ -159,7 +163,7 @@ class RecruitmentFlowTest extends TestCase
             ->putJson("/api/applications/{$application->id}/status", [
                 'status' => 'offered',
                 'offered_salary' => $offeredSalary,
-                'notes' => 'We want you!'
+                'notes' => 'We want you!',
             ])
             ->assertStatus(200);
 
@@ -172,7 +176,7 @@ class RecruitmentFlowTest extends TestCase
         // 3. Candidate Accepts WITHOUT Signature (Should Fail)
         $this->actingAs($this->candidate)
             ->postJson("/api/applications/{$application->id}/accept-offer", [
-                'contract_terms' => 'Terms...'
+                'contract_terms' => 'Terms...',
                 // Missing signature_name
             ])
             ->assertStatus(422);
@@ -181,7 +185,7 @@ class RecruitmentFlowTest extends TestCase
         $this->actingAs($this->candidate)
             ->postJson("/api/applications/{$application->id}/accept-offer", [
                 'signature_name' => 'John Doe',
-                'contract_terms' => 'I agree to pay 50% commission.'
+                'contract_terms' => 'I agree to pay 50% commission.',
             ])
             ->assertStatus(200);
 

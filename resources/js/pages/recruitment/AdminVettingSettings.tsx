@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -74,16 +74,16 @@ const AdminVettingSettings = () => {
 
     if (isLoading) {
         return (
-            <DashboardLayout>
+            
                 <div className="flex items-center justify-center h-[60vh]">
                     <Loader2 className="w-8 h-8 animate-spin text-primary" />
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-[1000px] mx-auto p-4 lg:p-6 mb-24">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                     <div>
@@ -196,7 +196,7 @@ const AdminVettingSettings = () => {
                     </Card>
                 </div>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

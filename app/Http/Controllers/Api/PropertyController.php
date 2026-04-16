@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification as OldNotification;
 use App\Models\Property;
 use App\Models\PropertyInquiry;
 use App\Models\PropertyViewing;
-use App\Models\Notification as OldNotification;
 use App\Notifications\PropertyInquiryReceived;
 use App\Notifications\ViewingScheduled;
 use Illuminate\Http\JsonResponse;
@@ -35,10 +35,10 @@ class PropertyController extends Controller
 
         // Filter by location
         if ($request->filled('location')) {
-            $query->where(function($q) use ($request) {
+            $query->where(function ($q) use ($request) {
                 $q->where('city', 'like', "%{$request->location}%")
-                  ->orWhere('state', 'like', "%{$request->location}%")
-                  ->orWhere('address', 'like', "%{$request->location}%");
+                    ->orWhere('state', 'like', "%{$request->location}%")
+                    ->orWhere('address', 'like', "%{$request->location}%");
             });
         }
 
@@ -72,15 +72,15 @@ class PropertyController extends Controller
         // Search by keyword
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
         // Sorting
         $sortBy = $request->get('sort', 'latest');
-        match($sortBy) {
+        match ($sortBy) {
             'price_high' => $query->orderByDesc('price'),
             'price_low' => $query->orderBy('price'),
             'popular' => $query->orderByDesc('views_count'),
@@ -91,7 +91,7 @@ class PropertyController extends Controller
 
         if ($request->user()) {
             $savedIds = $request->user()->savedProperties()->pluck('properties.id')->toArray();
-            $properties->getCollection()->each(function($property) use ($savedIds) {
+            $properties->getCollection()->each(function ($property) use ($savedIds) {
                 $property->is_saved = in_array($property->id, $savedIds);
             });
         }
@@ -147,16 +147,16 @@ class PropertyController extends Controller
         // Get similar properties
         $similar = Property::where('id', '!=', $property->id)
             ->where('status', 'available')
-            ->where(function($q) use ($property) {
+            ->where(function ($q) use ($property) {
                 $q->where('property_type', $property->property_type)
-                  ->orWhere('city', $property->city);
+                    ->orWhere('city', $property->city);
             })
             ->limit(4)
             ->get(['id', 'title', 'slug', 'price', 'listing_type', 'city', 'bedrooms', 'images', 'featured_image']);
 
         if ($request->user()) {
             $property->is_saved = $property->isSavedBy($request->user());
-            
+
             $savedIds = $request->user()->savedProperties()->pluck('properties.id')->toArray();
             foreach ($similar as $s) {
                 $s->is_saved = in_array($s->id, $savedIds);
@@ -251,17 +251,17 @@ class PropertyController extends Controller
 
         // 2. Get general inquiries that are marked as real-estate
         $generalInquiries = \App\Models\Inquiry::where('type', 'real-estate')
-            ->where(function($q) use ($user) {
+            ->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id)
-                  ->orWhere('email', $user->email);
+                    ->orWhere('email', $user->email);
             })
             ->get();
 
         // 3. Map general inquiries to match the structure of property inquiries
         // (This allows the frontend to handle them consistently)
-        $mappedGeneral = $generalInquiries->map(function($inquiry) {
+        $mappedGeneral = $generalInquiries->map(function ($inquiry) {
             return [
-                'id' => 'gen_' . $inquiry->id, // Prefix to avoid ID collision
+                'id' => 'gen_'.$inquiry->id, // Prefix to avoid ID collision
                 'message' => $inquiry->message,
                 'status' => $inquiry->status,
                 'created_at' => $inquiry->created_at,
@@ -278,7 +278,7 @@ class PropertyController extends Controller
 
         $page = $request->get('page', 1);
         $perPage = $request->get('per_page', 20);
-        
+
         $paginated = new \Illuminate\Pagination\LengthAwarePaginator(
             $allInquiries->forPage($page, $perPage),
             $allInquiries->count(),
@@ -301,7 +301,7 @@ class PropertyController extends Controller
 
         if ($user->isAdmin() || $user->isStaff()) {
             // Unify Admin and Staff properties for management
-            $query->whereHas('agent', function($q) {
+            $query->whereHas('agent', function ($q) {
                 $q->whereIn('role', ['admin', 'staff']);
             });
         } else {
@@ -330,7 +330,7 @@ class PropertyController extends Controller
         $user = $request->user();
 
         // Verify agent owns the property
-        if ($inquiry->property->agent_id !== $user->id && !$user->isStaff()) {
+        if ($inquiry->property->agent_id !== $user->id && ! $user->isStaff()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -364,15 +364,18 @@ class PropertyController extends Controller
     }
 
     /**
-     * Get featured properties for homepage
+     * Get featured properties for discovery hub
      */
     public function featured(): JsonResponse
     {
-        $properties = Property::where('status', 'available')
-            ->where('is_featured', true)
-            ->orderByDesc('created_at')
-            ->limit(6)
-            ->get(['id', 'title', 'price', 'listing_type', 'property_type', 'city', 'state', 'bedrooms', 'bathrooms', 'images']);
+        $properties = \Illuminate\Support\Facades\Cache::remember('featured_properties', 600, function () {
+            return Property::with(['agent:id,name,avatar'])
+                ->where('status', 'available')
+                ->where('is_featured', true)
+                ->latest()
+                ->take(10)
+                ->get();
+        });
 
         return response()->json($properties);
     }
@@ -425,7 +428,7 @@ class PropertyController extends Controller
             try {
                 $property->agent->notify(new ViewingScheduled($property, $viewing, 'agent'));
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error("Failed to notify agent of viewing: " . $e->getMessage());
+                \Illuminate\Support\Facades\Log::error('Failed to notify agent of viewing: '.$e->getMessage());
             }
         }
 
@@ -433,7 +436,7 @@ class PropertyController extends Controller
         try {
             $user->notify(new ViewingScheduled($property, $viewing, 'user'));
         } catch (\Throwable $e) {
-             \Illuminate\Support\Facades\Log::error("Failed to notify user of viewing: " . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Failed to notify user of viewing: '.$e->getMessage());
         }
 
         return response()->json([
@@ -451,7 +454,7 @@ class PropertyController extends Controller
 
         $viewings = PropertyViewing::with([
             'property:id,title,price,listing_type,city,images',
-            'agent:id,name,avatar'
+            'agent:id,name,avatar',
         ])
             ->where('user_id', $user->id)
             ->orderByDesc('created_at')
@@ -459,7 +462,7 @@ class PropertyController extends Controller
 
         return response()->json($viewings);
     }
-    
+
     /**
      * Get single viewing details
      */
@@ -469,7 +472,7 @@ class PropertyController extends Controller
         $viewing = PropertyViewing::with([
             'property:id,title,slug,price,listing_type,property_type,city,state,address,bedrooms,bathrooms,images,featured_image',
             'agent:id,name,avatar,email',
-            'agent.profile:user_id,phone'
+            'agent.profile:user_id,phone',
         ])
             ->where('user_id', $user->id)
             ->findOrFail($id);
@@ -482,7 +485,7 @@ class PropertyController extends Controller
      */
     public function saved(Request $request): JsonResponse
     {
-        // We use the relationship directly to avoid any default 'available' scopes 
+        // We use the relationship directly to avoid any default 'available' scopes
         // that might be applied if we used the Property model query.
         $properties = $request->user()->savedProperties()
             ->with(['agent:id,name,avatar'])
@@ -498,7 +501,7 @@ class PropertyController extends Controller
     public function toggleSave(Request $request, Property $property): JsonResponse
     {
         $user = $request->user();
-        
+
         // This assumes a ManyToMany relationship 'savedProperties' on User model
         // matching the 'savedByUsers' on Property model
         $attached = $user->savedProperties()->toggle($property->id);

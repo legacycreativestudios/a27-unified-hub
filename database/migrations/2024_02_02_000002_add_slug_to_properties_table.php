@@ -2,9 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
-use App\Models\Property;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 return new class extends Migration
@@ -27,12 +26,12 @@ return new class extends Migration
             $count = 1;
 
             while (DB::table('properties')->where('slug', $slug)->where('id', '!=', $property->id)->exists()) {
-                $slug = $originalSlug . '-' . $count++;
+                $slug = $originalSlug.'-'.$count++;
             }
 
             DB::table('properties')->where('id', $property->id)->update(['slug' => $slug]);
         }
-        
+
         // 3. Add unique constraint and make non-nullable
         Schema::table('properties', function (Blueprint $table) {
             $table->unique('slug');

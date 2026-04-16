@@ -2,34 +2,34 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Tests\TestCase;
 
 class SeoFeatureTest extends TestCase
 {
-    // We don't use RefreshDatabase here to avoid wiping the user's local dev DB, 
+    // We don't use RefreshDatabase here to avoid wiping the user's local dev DB,
     // instead we'll clean up after ourselves.
-    
+
     protected User $admin;
 
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Find or create an admin for testing
         $this->admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
-        
+
         Cache::flush();
     }
 
     /** @test */
     public function an_admin_can_create_a_custom_seo_entry()
     {
-        $path = '/test-automation-page-' . uniqid();
-        
+        $path = '/test-automation-page-'.uniqid();
+
         $response = $this->actingAs($this->admin)->postJson('/api/admin/settings/seo', [
             'path' => $path,
             'title' => 'Automation Test Title',
@@ -38,11 +38,11 @@ class SeoFeatureTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-                 ->assertJsonPath('message', 'SEO entry created successfully');
+            ->assertJsonPath('message', 'SEO entry created successfully');
 
         $this->assertDatabaseHas('settings', [
             'group' => 'seo',
-            'label' => 'Automation Test Title'
+            'label' => 'Automation Test Title',
         ]);
 
         // Verify it injects into the middleware
@@ -59,7 +59,7 @@ class SeoFeatureTest extends TestCase
     public function middleware_falls_back_to_prefix_match()
     {
         // 1. Create a parent SEO entry
-        $parentPath = '/automated-parent-' . uniqid();
+        $parentPath = '/automated-parent-'.uniqid();
         Setting::create([
             'key' => 'seo_custom_parent',
             'group' => 'seo',
@@ -68,17 +68,17 @@ class SeoFeatureTest extends TestCase
                 'path' => $parentPath,
                 'title' => 'Parent Title',
                 'description' => 'Parent Description',
-                'is_system' => false
+                'is_system' => false,
             ]),
-            'label' => 'Parent'
+            'label' => 'Parent',
         ]);
 
         Cache::flush();
 
         // 2. Request a sub-path
-        $subPath = $parentPath . '/sub-page';
+        $subPath = $parentPath.'/sub-page';
         $response = $this->get($subPath);
-        
+
         $response->assertStatus(200);
         $response->assertSee('Parent Title');
 
@@ -90,14 +90,14 @@ class SeoFeatureTest extends TestCase
     public function system_entries_cannot_be_deleted()
     {
         $systemEntry = Setting::where('group', 'seo')->where('key', 'seo_homepage')->first();
-        
-        if (!$systemEntry) {
+
+        if (! $systemEntry) {
             $this->markTestSkipped('System entry not found');
         }
 
         $response = $this->actingAs($this->admin)->deleteJson("/api/admin/settings/seo/{$systemEntry->key}");
-        
+
         $response->assertStatus(403)
-                 ->assertJsonPath('message', 'System SEO entries cannot be deleted.');
+            ->assertJsonPath('message', 'System SEO entries cannot be deleted.');
     }
 }

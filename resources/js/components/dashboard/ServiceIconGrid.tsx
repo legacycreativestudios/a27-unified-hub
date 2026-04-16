@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import {
     Briefcase, Home, Sparkles, PenTool,
-    ArrowRight
+    ArrowRight, ShoppingBag
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,14 @@ const services = [
         href: "/dashboard/real-estate"
     },
     {
+        label: "Shop",
+        description: "Premium marketplace",
+        icon: ShoppingBag,
+        color: "text-amber-600 dark:text-amber-400",
+        bg: "bg-amber-100 dark:bg-amber-900/40",
+        href: "/dashboard/ecommerce"
+    },
+    {
         label: "Cleaning",
         description: "Book home cleaning",
         icon: Sparkles,
@@ -36,7 +44,7 @@ const services = [
         icon: PenTool,
         color: "text-purple-600 dark:text-purple-400",
         bg: "bg-purple-100 dark:bg-purple-900/40",
-        href: "/dashboard/interior-design"
+        href: "/dashboard/design"
     }
 ];
 

@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AdminAccessController extends Controller
 {
-
     /**
      * Get role statistics for Access Control page
      */
@@ -51,7 +50,7 @@ class AdminAccessController extends Controller
             ->map(function ($setting) {
                 return [
                     'key' => $setting->key,
-                    'value' => $setting->type === 'boolean' ? (bool)$setting->value : $setting->value,
+                    'value' => $setting->type === 'boolean' ? (bool) $setting->value : $setting->value,
                     'type' => $setting->type,
                     'group' => $setting->group,
                     // If we stored label/desc in DB, return them. Otherwise assume frontend handles definition
@@ -75,11 +74,11 @@ class AdminAccessController extends Controller
         ]);
 
         $setting = Setting::where('key', $validated['key'])->firstOrFail();
-        
+
         // Basic type casting
         $value = $validated['value'];
         if ($setting->type === 'boolean') {
-             $value = filter_var($value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
+            $value = filter_var($value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
         }
 
         $setting->update(['value' => $value]);
@@ -88,8 +87,8 @@ class AdminAccessController extends Controller
             'message' => 'Setting updated successfully',
             'setting' => [
                 'key' => $setting->key,
-                'value' => $setting->type === 'boolean' ? (bool)$setting->value : $setting->value,
-            ]
+                'value' => $setting->type === 'boolean' ? (bool) $setting->value : $setting->value,
+            ],
         ]);
     }
 }

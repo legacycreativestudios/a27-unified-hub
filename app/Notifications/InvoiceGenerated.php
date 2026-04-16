@@ -2,13 +2,13 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use App\Models\Invoice;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class InvoiceGenerated extends Notification implements ShouldBroadcast, ShouldQueue
 {
@@ -38,15 +38,15 @@ class InvoiceGenerated extends Notification implements ShouldBroadcast, ShouldQu
     public function toMail(object $notifiable): MailMessage
     {
         $dueDate = $this->invoice->due_date ? $this->invoice->due_date->format('M d, Y') : 'N/A';
-        
+
         return (new MailMessage)
             ->subject("New Invoice Generated: {$this->invoice->invoice_number}")
-            ->greeting('Hello ' . $notifiable->name . ',')
-            ->line("A new invoice has been generated for your account.")
+            ->greeting('Hello '.$notifiable->name.',')
+            ->line('A new invoice has been generated for your account.')
             ->line("Invoice Number: {$this->invoice->invoice_number}")
-            ->line("Total Amount: ₦" . number_format($this->invoice->total, 2))
+            ->line('Total Amount: ₦'.number_format($this->invoice->total, 2))
             ->line("Due Date: {$dueDate}")
-            ->action('View Invoice', url("/dashboard/finance/invoices"))
+            ->action('View Invoice', url('/dashboard/finance/invoices'))
             ->line('Please ensure payment is made before the due date to avoid service disruption.');
     }
 
@@ -58,7 +58,7 @@ class InvoiceGenerated extends Notification implements ShouldBroadcast, ShouldQu
         return [
             'id' => $this->id,
             'title' => 'New Invoice Generated',
-            'message' => "Invoice {$this->invoice->invoice_number} for ₦" . number_format($this->invoice->total, 2) . " is ready.",
+            'message' => "Invoice {$this->invoice->invoice_number} for ₦".number_format($this->invoice->total, 2).' is ready.',
             'type' => 'info',
             'link' => '/dashboard/finance/invoices',
             'icon' => 'invoice',

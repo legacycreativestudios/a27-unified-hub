@@ -30,27 +30,11 @@ const services = [
         href: "/dashboard/admin/finance"
     },
     {
-        label: "Jobs",
-        description: "Recruitment queue",
+        label: "Recruitment",
+        description: "Unified command center",
         icon: Briefcase,
         color: "text-purple-600 dark:text-purple-400",
         bg: "bg-purple-100 dark:bg-purple-900/40",
-        href: "/dashboard/admin/jobs"
-    },
-    {
-        label: "Applications",
-        description: "Review candidates",
-        icon: FileText,
-        color: "text-pink-600 dark:text-pink-400",
-        bg: "bg-pink-100 dark:bg-pink-900/40",
-        href: "/dashboard/admin/jobs/applications"
-    },
-    {
-        label: "Recruitment",
-        description: "Module stats",
-        icon: BarChart3,
-        color: "text-amber-600 dark:text-amber-400",
-        bg: "bg-amber-100 dark:bg-amber-900/40",
         href: "/dashboard/admin/recruitment"
     },
     {

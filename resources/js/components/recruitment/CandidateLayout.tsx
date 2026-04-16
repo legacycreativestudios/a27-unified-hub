@@ -1,4 +1,4 @@
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 
 interface CandidateLayoutProps {
     children: React.ReactNode;
@@ -7,13 +7,11 @@ interface CandidateLayoutProps {
 const CandidateLayout = ({ children }: CandidateLayoutProps) => {
 
     return (
-        <DashboardLayout>
-            <div className="max-w-6xl mx-auto space-y-6">
+        <div className="max-w-6xl mx-auto space-y-6">
                 <div className="min-h-[60vh]">
                     {children}
                 </div>
-            </div>
-        </DashboardLayout>
+        </div>
     );
 };
 

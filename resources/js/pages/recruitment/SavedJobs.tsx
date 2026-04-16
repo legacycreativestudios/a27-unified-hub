@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import JobCard from "@/components/jobs/JobCard";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Loader2, Bookmark, LayoutGrid, List } from "lucide-react";
 import { useJobs } from "@/hooks/useJobs";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ const SavedJobs = () => {
     }, [user, fetchSavedJobs]);
 
     return (
-        <DashboardLayout>
+        
             <div className="flex flex-col gap-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
@@ -58,7 +58,7 @@ const SavedJobs = () => {
                     </div>
                 ) : savedJobs.length > 0 ? (
                     <div className={viewMode === 'grid'
-                        ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                        ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6"
                         : "flex flex-col gap-4"
                     }>
                         {savedJobs.map((job) => (
@@ -83,7 +83,7 @@ const SavedJobs = () => {
                     </div>
                 )}
             </div>
-        </DashboardLayout>
+        
     );
 };
 

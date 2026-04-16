@@ -184,6 +184,36 @@ export const structuredData = {
         } : undefined,
     }),
 
+    product: (product: {
+        name: string;
+        description: string;
+        image?: string;
+        sku?: string;
+        brand?: string;
+        offers?: {
+            price: number;
+            currency: string;
+            availability?: string;
+        };
+    }) => ({
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: product.name,
+        description: product.description,
+        image: product.image,
+        sku: product.sku,
+        brand: {
+            '@type': 'Brand',
+            name: product.brand || SITE_NAME,
+        },
+        offers: product.offers ? {
+            '@type': 'Offer',
+            price: product.offers.price,
+            priceCurrency: product.offers.currency || 'NGN',
+            availability: product.offers.availability || 'https://schema.org/InStock',
+        } : undefined,
+    }),
+
     breadcrumbList: (items: { name: string; url: string }[]) => ({
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',

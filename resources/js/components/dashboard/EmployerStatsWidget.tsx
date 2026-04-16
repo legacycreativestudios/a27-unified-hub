@@ -43,13 +43,13 @@ const EmployerStatsWidget = ({ stats }: EmployerStatsWidgetProps) => {
                         whileHover={{ scale: 1.02 }}
                         className="p-4 rounded-xl border border-border bg-card hover:bg-secondary/20 transition-colors"
                     >
-                        <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-3 mb-3">
                             <div className={`p-2 rounded-lg ${item.bg}`}>
                                 <item.icon className={`h-5 w-5 ${item.color}`} />
                             </div>
+                            <div className="text-sm font-medium text-muted-foreground line-clamp-1">{item.label}</div>
                         </div>
-                        <div className="text-2xl font-bold mb-1">{item.value}</div>
-                        <div className="text-sm text-muted-foreground">{item.label}</div>
+                        <div className="text-2xl font-bold">{item.value}</div>
                     </motion.div>
                 </Link>
             ))}

@@ -11,12 +11,12 @@ class PropertyHandler implements DataHandlerInterface
 {
     public function getName(): string
     {
-        return "Properties";
+        return 'Properties';
     }
 
     public function getDescription(): string
     {
-        return "Export and import real estate listings, pricing, and features.";
+        return 'Export and import real estate listings, pricing, and features.';
     }
 
     public function getHeaders(): array
@@ -33,17 +33,21 @@ class PropertyHandler implements DataHandlerInterface
             'bathrooms' => 'Bathrooms',
             'sqft' => 'Square Feet',
             'status' => 'Status (available, sold, rented)',
-            'is_featured' => 'Featured (0/1)'
+            'is_featured' => 'Featured (0/1)',
         ];
     }
 
     public function validate(array $row): ?array
     {
         $errors = [];
-        if (empty($row['title'])) $errors[] = "Title is required.";
-        if (empty($row['address'])) $errors[] = "Address is required.";
-        if (empty($row['price']) || !is_numeric($row['price'])) {
-            $errors[] = "Valid numeric price is required.";
+        if (empty($row['title'])) {
+            $errors[] = 'Title is required.';
+        }
+        if (empty($row['address'])) {
+            $errors[] = 'Address is required.';
+        }
+        if (empty($row['price']) || ! is_numeric($row['price'])) {
+            $errors[] = 'Valid numeric price is required.';
         }
 
         return empty($errors) ? null : $errors;
@@ -82,11 +86,11 @@ class PropertyHandler implements DataHandlerInterface
             'bathrooms' => $row['bathrooms'] ?? 0,
             'sqft' => $row['sqft'] ?? 0,
             'status' => $row['status'] ?? 'available',
-            'is_featured' => (bool)$row['is_featured'],
-            'slug' => Str::slug($row['title']) . '-' . rand(1000, 9999),
+            'is_featured' => (bool) $row['is_featured'],
+            'slug' => Str::slug($row['title']).'-'.rand(1000, 9999),
         ];
 
-        if (!empty($row['id'])) {
+        if (! empty($row['id'])) {
             Property::updateOrCreate(['id' => $row['id']], $data);
         } else {
             Property::create($data);

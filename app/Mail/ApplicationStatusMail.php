@@ -2,12 +2,8 @@
 
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
 class ApplicationStatusMail extends BaseMailable
 {
@@ -26,7 +22,7 @@ class ApplicationStatusMail extends BaseMailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Update on your application for ' . $this->application->job->title,
+            subject: 'Update on your application for '.$this->application->job->title,
         );
     }
 

@@ -40,7 +40,7 @@ class JobInvitationController extends Controller
         $validated = $request->validate([
             'job_id' => 'required|exists:job_listings,id',
             'candidate_id' => 'required|exists:users,id',
-            'message' => 'nullable|string|max:500'
+            'message' => 'nullable|string|max:500',
         ]);
 
         $employer = $request->user();
@@ -53,7 +53,7 @@ class JobInvitationController extends Controller
         $isInternalUser = $employer->isAdmin() || $employer->isStaff();
         $isInternalJob = $job->employer && ($job->employer->isAdmin() || $job->employer->isStaff());
 
-        if (!$isOwner && !($isInternalUser && $isInternalJob)) {
+        if (! $isOwner && ! ($isInternalUser && $isInternalJob)) {
             abort(403, 'You are not authorized to invite candidates to this job.');
         }
 
@@ -73,7 +73,7 @@ class JobInvitationController extends Controller
             'employer_id' => $employer->id,
             'candidate_id' => $validated['candidate_id'],
             'status' => JobInvitation::STATUS_PENDING,
-            'message' => $validated['message'] ?? null
+            'message' => $validated['message'] ?? null,
         ]);
 
         // 4. Send Notification
@@ -82,7 +82,7 @@ class JobInvitationController extends Controller
 
         return response()->json([
             'message' => 'Invitation sent successfully',
-            'invitation' => $invitation
+            'invitation' => $invitation,
         ], 201);
     }
 
@@ -92,7 +92,7 @@ class JobInvitationController extends Controller
     public function show(JobInvitation $invitation): JsonResponse
     {
         $invitation->load(['job', 'employer:id,name,company_name,avatar', 'candidate:id,name,avatar']);
-        
+
         $this->authorizeAccess($invitation);
 
         return response()->json($invitation);
@@ -106,14 +106,14 @@ class JobInvitationController extends Controller
         $this->authorizeAccess($invitation, 'candidate');
 
         if ($invitation->status !== JobInvitation::STATUS_PENDING) {
-            return response()->json(['message' => 'Invitation is already ' . $invitation->status], 400);
+            return response()->json(['message' => 'Invitation is already '.$invitation->status], 400);
         }
 
         $invitation->update(['status' => JobInvitation::STATUS_ACCEPTED]);
 
         return response()->json([
             'message' => 'Invitation accepted successfully',
-            'invitation' => $invitation
+            'invitation' => $invitation,
         ]);
     }
 
@@ -125,14 +125,14 @@ class JobInvitationController extends Controller
         $this->authorizeAccess($invitation, 'candidate');
 
         if ($invitation->status !== JobInvitation::STATUS_PENDING) {
-            return response()->json(['message' => 'Invitation is already ' . $invitation->status], 400);
+            return response()->json(['message' => 'Invitation is already '.$invitation->status], 400);
         }
 
         $invitation->update(['status' => JobInvitation::STATUS_REJECTED]);
 
         return response()->json([
             'message' => 'Invitation rejected',
-            'invitation' => $invitation
+            'invitation' => $invitation,
         ]);
     }
 
@@ -142,12 +142,12 @@ class JobInvitationController extends Controller
     protected function authorizeAccess(JobInvitation $invitation, ?string $role = null)
     {
         $user = auth()->user();
-        
+
         if ($role === 'candidate' && $invitation->candidate_id !== $user->id) {
             abort(403, 'Unauthorized action.');
         }
 
-        if (!$role && $invitation->candidate_id !== $user->id && $invitation->employer_id !== $user->id) {
+        if (! $role && $invitation->candidate_id !== $user->id && $invitation->employer_id !== $user->id) {
             abort(403, 'Unauthorized access.');
         }
     }

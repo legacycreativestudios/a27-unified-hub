@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\JobApplication;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class AdminCommissionController extends Controller
 {
@@ -31,7 +31,7 @@ class AdminCommissionController extends Controller
         // Calculate totals
         $totalCommission = JobApplication::whereIn('status', ['hired'])
             ->sum('commission_amount');
-            
+
         $pendingCommission = JobApplication::whereIn('status', ['offered'])
             ->sum('commission_amount');
 
@@ -39,8 +39,8 @@ class AdminCommissionController extends Controller
             'commissions' => $commissions,
             'stats' => [
                 'total_collected' => $totalCommission, // Assuming hired = collected/due
-                'total_pending' => $pendingCommission
-            ]
+                'total_pending' => $pendingCommission,
+            ],
         ]);
     }
 }

@@ -18,7 +18,7 @@ class RecruitmentModerationTest extends TestCase
 
         $job = JobListing::factory()->create([
             'employer_id' => $employer->id,
-            'status' => 'pending'
+            'status' => 'pending',
         ]);
 
         $response = $this->actingAs($staff)
@@ -35,13 +35,13 @@ class RecruitmentModerationTest extends TestCase
 
         $job = JobListing::factory()->create([
             'employer_id' => $employer->id,
-            'status' => 'pending'
+            'status' => 'pending',
         ]);
 
         $reason = 'Missing salary information';
         $response = $this->actingAs($staff)
             ->postJson("/api/staff/reject/job/{$job->id}", [
-                'reason' => $reason
+                'reason' => $reason,
             ]);
 
         $response->assertStatus(200);
@@ -56,7 +56,7 @@ class RecruitmentModerationTest extends TestCase
 
         $job = JobListing::factory()->create([
             'employer_id' => $employer->id,
-            'status' => 'pending'
+            'status' => 'pending',
         ]);
 
         $response = $this->actingAs($user)

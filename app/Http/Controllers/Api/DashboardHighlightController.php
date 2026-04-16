@@ -20,16 +20,14 @@ class DashboardHighlightController extends Controller
         $user = Auth::user();
 
         // 1. URGENT CHECKS
-        
+
         // Note: Profile completion is handled by the OnboardingBanner component on the frontend.
         // We skip it here to avoid duplicate cards.
-
-
 
         // 2. CONTEXTUAL CHECKS (Mocked for now)
         // If user recently applied to a job...
         // If user recently viewed a property...
-        
+
         // 3. DISCOVERY (Random Rotation or Fallback)
         $discoveryOptions = [
             [
@@ -40,7 +38,7 @@ class DashboardHighlightController extends Controller
                 'cta_text' => 'Book Now',
                 'cta_link' => '/dashboard/cleaning',
                 'icon' => 'sparkles',
-                'color' => 'bg-cyan-600'
+                'color' => 'bg-cyan-600',
             ],
             [
                 'id' => 'promo_real_estate',
@@ -50,7 +48,7 @@ class DashboardHighlightController extends Controller
                 'cta_text' => 'Explore',
                 'cta_link' => '/dashboard/real-estate',
                 'icon' => 'home',
-                'color' => 'bg-emerald-600'
+                'color' => 'bg-emerald-600',
             ],
             [
                 'id' => 'promo_recruitment',
@@ -60,8 +58,8 @@ class DashboardHighlightController extends Controller
                 'cta_text' => 'Edit CV',
                 'cta_link' => '/dashboard/recruitment/cv',
                 'icon' => 'briefcase',
-                'color' => 'bg-indigo-600'
-            ]
+                'color' => 'bg-indigo-600',
+            ],
         ];
 
         // Return a random discovery item for variety

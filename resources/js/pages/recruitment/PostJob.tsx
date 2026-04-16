@@ -13,7 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useUnsavedChangesContext } from "@/contexts/UnsavedChangesContext";
 
 // Components
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -343,7 +343,7 @@ const PostJob = () => {
 
             // Navigate back to appropriate page
             const redirectPath = isAdmin
-                ? "/dashboard/admin/jobs"
+                ? "/dashboard/admin/recruitment"
                 : "/dashboard/recruitment/employer/manage";
 
             navigate(redirectPath);
@@ -378,7 +378,7 @@ const PostJob = () => {
     // Incomplete profile screen
     if (isProfileIncomplete) {
         return (
-            <DashboardLayout>
+            <>
                 <div className="max-w-3xl mx-auto px-4 py-8 pointer-events-none opacity-50 filter blur-sm h-[80vh] overflow-hidden">
                     <div className="space-y-6">
                         <div className="h-8 w-48 bg-muted rounded animate-pulse" />
@@ -408,23 +408,23 @@ const PostJob = () => {
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
-            </DashboardLayout>
+            </>
         );
     }
 
     // Loading state
     if (isEditMode && isLoading && !loadedJob) {
         return (
-            <DashboardLayout>
+            <>
                 <div className="flex items-center justify-center h-[50vh]">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
-            </DashboardLayout>
+            </>
         );
     }
 
     return (
-        <DashboardLayout>
+        <>
             <div className="max-w-[1000px] mx-auto p-4 lg:p-6 mb-24">
                 {/* Header */}
                 <div className="flex items-center gap-4 mb-8">
@@ -766,7 +766,7 @@ const PostJob = () => {
                                                 />
                                             </FormControl>
                                             <FormDescription className="text-xs">
-                                                If empty, expires in 30 days.
+                                                Leave empty if there is no specific application deadline.
                                             </FormDescription>
                                             <FormMessage />
                                         </FormItem>
@@ -1123,7 +1123,7 @@ const PostJob = () => {
                     }
                 }}
             />
-        </DashboardLayout>
+        </>
     );
 };
 

@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\JobApplication;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class EmployerCommissionController extends Controller
 {
@@ -34,14 +34,14 @@ class EmployerCommissionController extends Controller
 
         // Calculate totals for this employer
         $totalCommission = JobApplication::whereHas('job', function ($q) use ($employerId) {
-                $q->where('employer_id', $employerId);
-            })
+            $q->where('employer_id', $employerId);
+        })
             ->where('status', 'hired')
             ->sum('commission_amount');
-            
+
         $pendingCommission = JobApplication::whereHas('job', function ($q) use ($employerId) {
-                $q->where('employer_id', $employerId);
-            })
+            $q->where('employer_id', $employerId);
+        })
             ->where('status', 'offered')
             ->sum('commission_amount');
 
@@ -49,8 +49,8 @@ class EmployerCommissionController extends Controller
             'commissions' => $commissions,
             'stats' => [
                 'total_due' => $totalCommission,
-                'total_pending' => $pendingCommission
-            ]
+                'total_pending' => $pendingCommission,
+            ],
         ]);
     }
 }

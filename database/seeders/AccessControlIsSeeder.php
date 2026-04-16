@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Setting;
+use Illuminate\Database\Seeder;
 
 class AccessControlIsSeeder extends Seeder
 {
@@ -20,7 +20,7 @@ class AccessControlIsSeeder extends Seeder
                 'type' => 'boolean',
                 'group' => 'access',
                 'label' => 'Recruitment Management',
-                'description' => 'Post jobs, view applications, and manage interviews.'
+                'description' => 'Post jobs, view applications, and manage interviews.',
             ],
             [
                 'key' => 'access.modules.real_estate',
@@ -28,7 +28,7 @@ class AccessControlIsSeeder extends Seeder
                 'type' => 'boolean',
                 'group' => 'access',
                 'label' => 'Real Estate Management',
-                'description' => 'Manage property listings, viewings, and inquiries.'
+                'description' => 'Manage property listings, viewings, and inquiries.',
             ],
             [
                 'key' => 'access.modules.cleaning',
@@ -36,7 +36,7 @@ class AccessControlIsSeeder extends Seeder
                 'type' => 'boolean',
                 'group' => 'access',
                 'label' => 'Cleaning Services',
-                'description' => 'View bookings and assign cleaners.'
+                'description' => 'View bookings and assign cleaners.',
             ],
             [
                 'key' => 'access.modules.design',
@@ -44,7 +44,7 @@ class AccessControlIsSeeder extends Seeder
                 'type' => 'boolean',
                 'group' => 'access',
                 'label' => 'Interior Design',
-                'description' => 'Manage design project requests.'
+                'description' => 'Manage design project requests.',
             ],
             [
                 'key' => 'access.modules.design_hub',
@@ -52,7 +52,7 @@ class AccessControlIsSeeder extends Seeder
                 'type' => 'boolean',
                 'group' => 'access',
                 'label' => 'Visual Design Hub',
-                'description' => 'Manage navbar, footer, and branding sliders. (Recommended: Admin Only)'
+                'description' => 'Manage navbar, footer, and branding sliders. (Recommended: Admin Only)',
             ],
             [
                 'key' => 'access.modules.finance',
@@ -60,7 +60,7 @@ class AccessControlIsSeeder extends Seeder
                 'type' => 'boolean',
                 'group' => 'access',
                 'label' => 'Financial Data View',
-                'description' => 'Access to revenue stats and transaction logs. (Recommended: Off)'
+                'description' => 'Access to revenue stats and transaction logs. (Recommended: Off)',
             ],
 
             // Security Policies
@@ -70,7 +70,7 @@ class AccessControlIsSeeder extends Seeder
                 'type' => 'boolean',
                 'group' => 'security',
                 'label' => 'Public Registration',
-                'description' => 'Allow anyone to create an account'
+                'description' => 'Allow anyone to create an account',
             ],
             [
                 'key' => 'security.force_logout',
@@ -78,8 +78,8 @@ class AccessControlIsSeeder extends Seeder
                 'type' => 'boolean',
                 'group' => 'security',
                 'label' => 'Force Logout on Browser Close',
-                'description' => 'Require login every session'
-            ]
+                'description' => 'Require login every session',
+            ],
         ];
 
         foreach ($settings as $setting) {

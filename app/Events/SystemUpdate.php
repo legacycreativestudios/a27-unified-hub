@@ -13,6 +13,7 @@ class SystemUpdate implements ShouldBroadcast
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public $version;
+
     public $timestamp;
 
     /**

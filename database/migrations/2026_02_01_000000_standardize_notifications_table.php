@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -14,8 +14,8 @@ return new class extends Migration
     {
         Schema::table('notifications', function (Blueprint $table) {
             // Drop foreign key first if it exists (laravel standard constraint naming)
-            $table->dropForeign(['user_id']); 
-            
+            $table->dropForeign(['user_id']);
+
             // Rename to standard polymorphic ID
             $table->renameColumn('user_id', 'notifiable_id');
         });
@@ -29,7 +29,7 @@ return new class extends Migration
 
         // Migrate existing data: assume all existing notifications belong to User model
         DB::table('notifications')->update([
-            'notifiable_type' => 'App\\Models\\User'
+            'notifiable_type' => 'App\\Models\\User',
         ]);
     }
 
@@ -43,9 +43,9 @@ return new class extends Migration
             $table->dropColumn('notifiable_type');
             $table->renameColumn('notifiable_id', 'user_id');
         });
-        
+
         Schema::table('notifications', function (Blueprint $table) {
-             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
         });
     }
 };

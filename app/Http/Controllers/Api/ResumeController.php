@@ -15,6 +15,7 @@ class ResumeController extends Controller
     public function index()
     {
         $resumes = Auth::user()->resumes()->orderByDesc('updated_at')->get();
+
         return response()->json($resumes);
     }
 
@@ -52,6 +53,7 @@ class ResumeController extends Controller
     public function show($id)
     {
         $resume = Auth::user()->resumes()->findOrFail($id);
+
         return response()->json($resume);
     }
 
@@ -91,6 +93,7 @@ class ResumeController extends Controller
     {
         $resume = Auth::user()->resumes()->findOrFail($id);
         $resume->delete();
+
         return response()->json(['message' => 'Resume deleted successfully']);
     }
 }

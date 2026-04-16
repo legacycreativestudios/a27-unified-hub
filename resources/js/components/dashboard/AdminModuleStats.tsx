@@ -38,7 +38,7 @@ const colorMap: Record<string, { bg: string; text: string; border: string }> = {
 };
 
 const linkMap: Record<string, string> = {
-    recruitment: '/dashboard/admin/jobs',
+    recruitment: '/dashboard/admin/recruitment',
     cleaning: '/dashboard/admin/cleaning',
     real_estate: '/dashboard/admin/real-estate',
     interiors: '/dashboard/admin/design',

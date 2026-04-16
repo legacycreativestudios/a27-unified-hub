@@ -3,17 +3,18 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class UserInvited extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 
     public $resetUrl;
+
     public $tempPassword; // Optional, if we were sending it, but we use reset flow
 
     /**
@@ -42,17 +43,17 @@ class UserInvited extends Notification implements ShouldBroadcast, ShouldQueue
         return (new MailMessage)
             ->subject('Invitation to A27 Unified Hub')
             ->view('emails.generic', [
-                'greeting' => 'Hello ' . $notifiable->name . ',',
+                'greeting' => 'Hello '.$notifiable->name.',',
                 'introLines' => [
                     'You have been invited to join the <strong>A27 Unified Hub</strong>.',
-                    'An account has been created for you. Please click the button below to set your password and access your account.'
+                    'An account has been created for you. Please click the button below to set your password and access your account.',
                 ],
                 'actionText' => 'Set Password & Login',
                 'actionUrl' => $this->resetUrl,
                 'outroLines' => [
                     'This invitation link will expire in 60 minutes.',
-                    'If you did not expect this invitation, no further action is required.'
-                ]
+                    'If you did not expect this invitation, no further action is required.',
+                ],
             ]);
     }
 

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\CleaningBooking;
 use App\Notifications\SystemNotification;
-use App\Notifications\BookingConfirmed;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -101,7 +100,7 @@ class CleaningController extends Controller
         $service = $prices[$validated['service_type']];
         $hours = max($validated['duration_hours'], $service['min']);
         $extraHours = max(0, $hours - $service['min']);
-        
+
         $total = $service['base'] + ($extraHours * $service['hourly']);
 
         return response()->json([
@@ -156,7 +155,7 @@ class CleaningController extends Controller
         $price = $service['base'] + ($extraHours * $service['hourly']);
 
         // Create booking
-        $paymentReference = 'MAN-' . strtoupper(uniqid());
+        $paymentReference = 'MAN-'.strtoupper(uniqid());
         $booking = CleaningBooking::create([
             'user_id' => $user->id,
             'service_type' => $validated['service_type'],
@@ -185,7 +184,7 @@ class CleaningController extends Controller
             'Cleaning Booked',
             "Your {$serviceNames[$validated['service_type']]} is scheduled for {$validated['date']} at {$validated['time_slot']}",
             'success',
-            "/dashboard/cleaning/my-bookings",
+            '/dashboard/cleaning/my-bookings',
             'calendar',
             'cleaning'
         ));
@@ -220,7 +219,7 @@ class CleaningController extends Controller
      */
     public function show(Request $request, CleaningBooking $booking): JsonResponse
     {
-        if ($booking->user_id !== $request->user()->id && !$request->user()->isStaff()) {
+        if ($booking->user_id !== $request->user()->id && ! $request->user()->isStaff()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -239,14 +238,14 @@ class CleaningController extends Controller
         }
 
         // Can only cancel pending or confirmed bookings
-        if (!in_array($booking->status, ['pending', 'confirmed'])) {
+        if (! in_array($booking->status, ['pending', 'confirmed'])) {
             return response()->json([
                 'message' => 'Cannot cancel booking at this stage',
             ], 400);
         }
 
         // Check if cancellation is at least 24 hours before
-        $bookingDateTime = \Carbon\Carbon::parse($booking->date . ' ' . $booking->time_slot);
+        $bookingDateTime = \Carbon\Carbon::parse($booking->date.' '.$booking->time_slot);
         $hoursUntilBooking = now()->diffInHours($bookingDateTime, false);
 
         if ($hoursUntilBooking < 24) {
@@ -263,9 +262,9 @@ class CleaningController extends Controller
 
         $user->notify(new SystemNotification(
             'Booking Cancelled',
-            "Your cleaning booking has been cancelled. ₦" . number_format($refundAmount) . " refunded to your wallet.",
+            'Your cleaning booking has been cancelled. ₦'.number_format($refundAmount).' refunded to your wallet.',
             'info',
-            "/dashboard/cleaning/my-bookings",
+            '/dashboard/cleaning/my-bookings',
             'x-circle',
             'cleaning'
         ));
@@ -287,7 +286,7 @@ class CleaningController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        if (!in_array($booking->status, ['pending', 'confirmed'])) {
+        if (! in_array($booking->status, ['pending', 'confirmed'])) {
             return response()->json([
                 'message' => 'Cannot reschedule booking at this stage',
             ], 400);
@@ -307,7 +306,7 @@ class CleaningController extends Controller
             'Booking Rescheduled',
             "Your cleaning has been rescheduled to {$validated['date']} at {$validated['time_slot']}",
             'info',
-            "/dashboard/cleaning/my-bookings",
+            '/dashboard/cleaning/my-bookings',
             'calendar',
             'cleaning'
         ));
@@ -352,7 +351,7 @@ class CleaningController extends Controller
             $availableSlots[] = [
                 'time' => $key,
                 'label' => $label,
-                'available' => !in_array($key, $bookedSlots),
+                'available' => ! in_array($key, $bookedSlots),
             ];
         }
 

@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
-use App\Services\DataManagementService;
-use App\Handlers\Data\UserHandler;
+use App\Handlers\Data\ApplicationHandler;
 use App\Handlers\Data\JobHandler;
 use App\Handlers\Data\PropertyHandler;
-use App\Handlers\Data\ApplicationHandler;
+use App\Handlers\Data\UserHandler;
+use App\Http\Controllers\Controller;
+use App\Services\DataManagementService;
+use Exception;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Exception;
+use Illuminate\Support\Facades\Response;
 
 class DataManagementController extends Controller
 {
@@ -23,10 +23,10 @@ class DataManagementController extends Controller
         $this->service = $service;
 
         // Register Handlers manually
-        $this->service->registerHandler('users', new UserHandler());
-        $this->service->registerHandler('jobs', new JobHandler());
-        $this->service->registerHandler('properties', new PropertyHandler());
-        $this->service->registerHandler('applications', new ApplicationHandler());
+        $this->service->registerHandler('users', new UserHandler);
+        $this->service->registerHandler('jobs', new JobHandler);
+        $this->service->registerHandler('properties', new PropertyHandler);
+        $this->service->registerHandler('applications', new ApplicationHandler);
     }
 
     /**
@@ -35,7 +35,7 @@ class DataManagementController extends Controller
     public function index()
     {
         return response()->json([
-            'modules' => $this->service->getModules()
+            'modules' => $this->service->getModules(),
         ]);
     }
 
@@ -47,19 +47,19 @@ class DataManagementController extends Controller
         try {
             $handler = $this->service->getHandler($module);
             $headers = $handler->getHeaders();
-            
+
             // Map module to Model (this could also be inside the handler)
             $query = $this->getQueryForModule($module);
             $data = $query->get();
-            
+
             $rows = $handler->export($data);
 
-            $callback = function() use ($headers, $rows) {
+            $callback = function () use ($headers, $rows) {
                 $file = fopen('php://output', 'w');
-                
+
                 // Add UTF-8 BOM for Excel compatibility
                 fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-                
+
                 fputcsv($file, array_values($headers));
 
                 foreach ($rows as $row) {
@@ -70,11 +70,11 @@ class DataManagementController extends Controller
             };
 
             return Response::stream($callback, 200, [
-                "Content-type" => "text/csv",
-                "Content-Disposition" => "attachment; filename={$module}_export_" . date('Y-m-d') . ".csv",
-                "Pragma" => "no-cache",
-                "Cache-Control" => "must-revalidate, post-check=0, pre-check=0",
-                "Expires" => "0"
+                'Content-type' => 'text/csv',
+                'Content-Disposition' => "attachment; filename={$module}_export_".date('Y-m-d').'.csv',
+                'Pragma' => 'no-cache',
+                'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+                'Expires' => '0',
             ]);
 
         } catch (Exception $e) {
@@ -88,21 +88,22 @@ class DataManagementController extends Controller
     public function import(Request $request, $module)
     {
         Log::info("Import request started for module: {$module}");
-        Log::info("Files: ", $request->allFiles());
-        
+        Log::info('Files: ', $request->allFiles());
+
         Log::info("Import request started for module: {$module}");
-        Log::info("Files: ", $request->allFiles());
-        Log::info("Post Data: ", $request->all());
+        Log::info('Files: ', $request->allFiles());
+        Log::info('Post Data: ', $request->all());
 
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'file' => 'required', // Relaxed to just debug if it's arriving at all
         ]);
 
         if ($validator->fails()) {
-            Log::error("Validation failed for import: ", $validator->errors()->toArray());
+            Log::error('Validation failed for import: ', $validator->errors()->toArray());
+
             return response()->json([
                 'error' => 'Validation Failed',
-                'details' => $validator->errors()
+                'details' => $validator->errors(),
             ], 422);
         }
 
@@ -111,7 +112,7 @@ class DataManagementController extends Controller
         try {
             // Increase execution time for imports
             set_time_limit(180);
-            
+
             $handler = $this->service->getHandler($module);
             $path = $request->file('file')->getRealPath();
             $file = fopen($path, 'r');
@@ -123,24 +124,24 @@ class DataManagementController extends Controller
             }
 
             $headers = fgetcsv($file);
-            if (!$headers) {
+            if (! $headers) {
                 return response()->json(['error' => 'Empty CSV file.'], 422);
             }
 
             // Trim headers to handle accidental spaces like "Name " AND non-breaking spaces
-            $headers = array_map(function($h) {
+            $headers = array_map(function ($h) {
                 return trim(preg_replace('/[\x00-\x1F\x7F\xA0]/u', '', $h));
             }, $headers);
-            
-            Log::info("Parsed CSV Headers: ", $headers);
+
+            Log::info('Parsed CSV Headers: ', $headers);
 
             $expectedHeaders = array_values($handler->getHeaders());
 
             // Simple header validation (allow some flexibility)
             // WE REMOVED STRICT CHECKING HERE to allow handlers to support aliases (e.g. "name" vs "Full Name")
-            
+
             DB::beginTransaction();
-            
+
             $successCount = 0;
             $failureCount = 0;
             $errors = [];
@@ -155,19 +156,22 @@ class DataManagementController extends Controller
                         $data[$label] = $rowValues[$index];
                     }
                 }
-                
-                if (empty(array_filter($data))) continue;
+
+                if (empty(array_filter($data))) {
+                    continue;
+                }
 
                 // Validation
                 $rowErrors = $handler->validate($data);
-                
+
                 if ($rowErrors) {
                     $failureCount++;
                     $errors[] = [
                         'row' => $rowNum,
                         'message' => implode(', ', $rowErrors),
-                        'data' => $data
+                        'data' => $data,
                     ];
+
                     continue;
                 }
 
@@ -179,19 +183,19 @@ class DataManagementController extends Controller
                     $errors[] = [
                         'row' => $rowNum,
                         'message' => $e->getMessage(),
-                        'data' => $data
+                        'data' => $data,
                     ];
                 }
             }
 
             if ($isDryRun) {
                 DB::rollBack();
-                $message = "Validation complete (Dry Run). Items checked: " . ($successCount + $failureCount);
+                $message = 'Validation complete (Dry Run). Items checked: '.($successCount + $failureCount);
             } else {
                 DB::commit();
-                $message = "Import processing complete.";
+                $message = 'Import processing complete.';
             }
-            
+
             fclose($file);
 
             return response()->json([
@@ -201,13 +205,14 @@ class DataManagementController extends Controller
                     'success_count' => $successCount,
                     'failure_count' => $failureCount,
                     'total_count' => $successCount + $failureCount,
-                    'is_dry_run' => $isDryRun
+                    'is_dry_run' => $isDryRun,
                 ],
-                'errors' => $errors
+                'errors' => $errors,
             ]);
 
         } catch (Exception $e) {
             DB::rollBack();
+
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }

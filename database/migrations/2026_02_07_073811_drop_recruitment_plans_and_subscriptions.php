@@ -15,13 +15,13 @@ return new class extends Migration
         Schema::dropIfExists('employer_subscriptions');
         Schema::dropIfExists('recruitment_plans');
         Schema::enableForeignKeyConstraints();
-        
+
         Schema::table('job_listings', function (Blueprint $table) {
             if (Schema::hasColumn('job_listings', 'package')) {
                 $table->dropColumn('package');
             }
             if (Schema::hasColumn('job_listings', 'amount_paid')) {
-                 $table->dropColumn('amount_paid');
+                $table->dropColumn('amount_paid');
             }
         });
     }
@@ -33,9 +33,9 @@ return new class extends Migration
     {
         // This is a destructive migration, but we can attempt to restore structure
         Schema::create('recruitment_plans', function (Blueprint $table) {
-             $table->id();
-             $table->string('name');
-             $table->timestamps();
+            $table->id();
+            $table->string('name');
+            $table->timestamps();
         });
     }
 };

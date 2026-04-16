@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasMedia;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,11 +10,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
-use App\Traits\HasMedia;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, HasMedia;
+    use HasApiTokens, HasFactory, HasMedia, Notifiable;
 
     protected $fillable = [
         'name',
@@ -62,13 +62,11 @@ class User extends Authenticatable
         return $this->hasMany(Activity::class);
     }
 
-
-
     public function announcements(): BelongsToMany
     {
         return $this->belongsToMany(Announcement::class, 'announcement_user')
-                    ->withPivot('read_at')
-                    ->withTimestamps();
+            ->withPivot('read_at')
+            ->withTimestamps();
     }
 
     public function transactions(): HasMany
@@ -79,6 +77,16 @@ class User extends Authenticatable
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    public function ecommerceOrders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function cartItems(): HasMany
+    {
+        return $this->hasMany(CartItem::class);
     }
 
     // Recruitment - Employer relationships
@@ -108,8 +116,6 @@ class User extends Authenticatable
         return $this->hasMany(Placement::class, 'candidate_id');
     }
 
-
-
     // Cleaning
     public function cleaningBookings(): HasMany
     {
@@ -135,13 +141,13 @@ class User extends Authenticatable
     public function savedProperties(): BelongsToMany
     {
         return $this->belongsToMany(Property::class, 'saved_properties')
-                    ->withTimestamps();
+            ->withTimestamps();
     }
 
     public function savedJobs(): BelongsToMany
     {
         return $this->belongsToMany(JobListing::class, 'saved_jobs')
-                    ->withTimestamps();
+            ->withTimestamps();
     }
 
     // Interior Design
@@ -213,8 +219,6 @@ class User extends Authenticatable
     {
         return $this->company_name ?? $this->name;
     }
-
-
 
     public function recordLogin(): void
     {

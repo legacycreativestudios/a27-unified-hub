@@ -13,7 +13,7 @@ class UserObserver
     public function created(User $user): void
     {
         // Automatically create a profile if one doesn't exist
-        if (!$user->profile()->exists()) {
+        if (! $user->profile()->exists()) {
             UserProfile::create([
                 'user_id' => $user->id,
                 'country' => 'Nigeria',

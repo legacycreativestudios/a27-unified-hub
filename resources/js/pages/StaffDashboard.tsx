@@ -1,9 +1,9 @@
 import { Navigate } from "react-router-dom";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
-import RecentActivity from "@/components/dashboard/RecentActivity";
+
+
 import AdminStatsGrid from "@/components/dashboard/AdminStatsGrid";
 import ActionFeedWidget from "@/components/dashboard/ActionFeedWidget";
-import StaffQuickActions from "@/components/dashboard/StaffQuickActions";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useDashboardData } from "@/hooks/useDashboardData";
 
@@ -19,7 +19,7 @@ const StaffDashboard = () => {
     }
 
     return (
-        <DashboardLayout>
+        
             <div className="px-4 md:px-6 py-6 space-y-8 max-w-7xl mx-auto">
                 {/* Page Header */}
                 <div>
@@ -41,29 +41,16 @@ const StaffDashboard = () => {
                     )}
                 </section>
 
-                {/* Quick Actions */}
-                <section className="space-y-4">
-                    <h2 className="text-lg font-semibold tracking-tight">Quick Actions</h2>
-                    <StaffQuickActions />
-                </section>
+
 
                 {/* Pending Actions Queue - Staff specific (e.g. Assigned Cleanings, pending reviews) */}
                 <section>
                     <ActionFeedWidget actions={pendingActions} title="My Tasks & Assignments" />
                 </section>
 
-                {/* Activity Feed */}
-                <section>
-                    {activities.length > 0 ? (
-                        <RecentActivity activities={activities} />
-                    ) : (
-                        <div className="rounded-xl border border-border bg-card p-6 text-muted-foreground text-sm">
-                            No recent activity to display.
-                        </div>
-                    )}
-                </section>
+
             </div>
-        </DashboardLayout>
+        
     );
 };
 

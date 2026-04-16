@@ -62,7 +62,7 @@ class DesignConsultation extends Model
     public function scopeUpcoming($query)
     {
         return $query->where('status', 'confirmed')
-                     ->where('date', '>=', now()->toDateString());
+            ->where('date', '>=', now()->toDateString());
     }
 
     public function scopePendingPayment($query)

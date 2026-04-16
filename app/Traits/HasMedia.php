@@ -39,6 +39,7 @@ trait HasMedia
     public function getFirstMediaUrl(string $collection = 'default', ?string $fallback = null): ?string
     {
         $media = $this->getFirstMedia($collection);
+
         return $media?->url ?? $fallback;
     }
 
@@ -76,13 +77,13 @@ trait HasMedia
     public function detachMedia(int|Media $media, ?string $collection = null): void
     {
         $mediaId = $media instanceof Media ? $media->id : $media;
-        
+
         $query = $this->media()->where('media.id', $mediaId);
-        
+
         if ($collection) {
             $query->wherePivot('collection', $collection);
         }
-        
+
         $query->detach();
     }
 

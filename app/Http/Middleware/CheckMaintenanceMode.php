@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use Closure;
 use Illuminate\Http\Request;
-use App\Models\Setting;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckMaintenanceMode
@@ -19,7 +19,8 @@ class CheckMaintenanceMode
         // 1. Check if maintenance mode is enabled in the database (Cached for 60s to reduce socket usage)
         $isEnabled = \Illuminate\Support\Facades\Cache::remember('maintenance_mode', 60, function () {
             $maintenance = Setting::where('key', 'maintenance_mode')->first();
-            return $maintenance ? (bool)$maintenance->value : false;
+
+            return $maintenance ? (bool) $maintenance->value : false;
         });
 
         if ($isEnabled) {
@@ -27,7 +28,7 @@ class CheckMaintenanceMode
             $user = $request->user();
 
             // Priority 2: Try resolving via Sanctum if not already set (for global middleware scenarios)
-            if (!$user) {
+            if (! $user) {
                 try {
                     $user = auth('sanctum')->user();
                 } catch (\Exception $e) {
@@ -61,7 +62,7 @@ class CheckMaintenanceMode
             }
 
             // Restriction B: Block ALL non-GET requests (Data entry/Mutation)
-            if (!$request->isMethod('GET')) {
+            if (! $request->isMethod('GET')) {
                 return $this->maintenanceResponse();
             }
         }
@@ -76,7 +77,7 @@ class CheckMaintenanceMode
     {
         return response()->json([
             'message' => 'System is currently under maintenance. Please try again later.',
-            'maintenance' => true
+            'maintenance' => true,
         ], 503);
     }
 }

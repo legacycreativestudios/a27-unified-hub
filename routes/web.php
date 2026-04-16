@@ -1,14 +1,14 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SitemapController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
 | Web Routes
 |--------------------------------------------------------------------------
 |
-| This file contains the web routes for the application. The SPA React 
+| This file contains the web routes for the application. The SPA React
 | application handles all routing on the frontend.
 |
 */
@@ -21,4 +21,4 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index']);
 Route::get('/{any?}', function () {
     return view('app');
 })->where('any', '^(?!api|sanctum|sitemap\.xml).*$')
-  ->middleware(\App\Http\Middleware\SeoMiddleware::class);
+    ->middleware(\App\Http\Middleware\SeoMiddleware::class);

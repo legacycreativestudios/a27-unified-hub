@@ -22,7 +22,7 @@ class UserSettingsController extends Controller
 
         return response()->json([
             'success' => true,
-            'settings' => $settings
+            'settings' => $settings,
         ]);
     }
 
@@ -33,7 +33,7 @@ class UserSettingsController extends Controller
     {
         $validated = $request->validate([
             'type' => 'required|string|max:50',
-            'settings' => 'required|array'
+            'settings' => 'required|array',
         ]);
 
         $userSetting = UserSetting::updateOrCreate(
@@ -43,8 +43,8 @@ class UserSettingsController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => ucfirst($validated['type']) . ' settings updated successfully.',
-            'settings' => $userSetting->settings
+            'message' => ucfirst($validated['type']).' settings updated successfully.',
+            'settings' => $userSetting->settings,
         ]);
     }
 
@@ -60,20 +60,20 @@ class UserSettingsController extends Controller
 
         $user = $request->user();
 
-        if (!Hash::check($validated['current_password'], $user->password)) {
+        if (! Hash::check($validated['current_password'], $user->password)) {
             return response()->json([
                 'success' => false,
-                'message' => 'The provided password does not match your current password.'
+                'message' => 'The provided password does not match your current password.',
             ], 422);
         }
 
         $user->update([
-            'password' => Hash::make($validated['password'])
+            'password' => Hash::make($validated['password']),
         ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'Password updated successfully.'
+            'message' => 'Password updated successfully.',
         ]);
     }
 
@@ -83,19 +83,19 @@ class UserSettingsController extends Controller
     public function updateProfile(Request $request): JsonResponse
     {
         $user = $request->user();
-        
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
+            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
             'current_password' => 'nullable|string',
         ]);
 
         // If email is changing, require the current password for security
         if ($validated['email'] !== $user->email) {
-            if (empty($validated['current_password']) || !Hash::check($validated['current_password'], $user->password)) {
+            if (empty($validated['current_password']) || ! Hash::check($validated['current_password'], $user->password)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Your current password is required to change your email address for security reasons.'
+                    'message' => 'Your current password is required to change your email address for security reasons.',
                 ], 422);
             }
         }
@@ -108,7 +108,7 @@ class UserSettingsController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Profile updated successfully.',
-            'user' => $user
+            'user' => $user,
         ]);
     }
 }

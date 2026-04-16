@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import axios from "axios";
 import { format } from "date-fns";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -49,7 +49,7 @@ const RealEstateHome = () => {
 
     if (authLoading || loading) {
         return (
-            <DashboardLayout>
+            
                 <div className="flex flex-col items-center justify-center h-[80vh] gap-4">
                     <motion.div
                         animate={{ rotate: 360 }}
@@ -59,19 +59,19 @@ const RealEstateHome = () => {
                     </motion.div>
                     <p className="text-sm text-muted-foreground animate-pulse font-medium">Preparing your real estate hub...</p>
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
     if (!stats && !loading) {
         return (
-            <DashboardLayout>
+            
                 <div className="flex flex-col items-center justify-center h-[80vh] gap-4">
                     <Activity className="h-12 w-12 text-destructive/40" />
                     <p className="text-lg font-medium text-destructive">Failed to load dashboard data</p>
                     <Button onClick={() => fetchData(true)}>Retry Connection</Button>
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
@@ -108,7 +108,7 @@ const RealEstateHome = () => {
     ];
 
     return (
-        <DashboardLayout>
+        
             <div className="p-6 lg:p-10 space-y-12 max-w-7xl mx-auto">
 
                 {/* Header matching Recruitment style */}
@@ -353,7 +353,7 @@ const RealEstateHome = () => {
                     </div>
                 </div>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

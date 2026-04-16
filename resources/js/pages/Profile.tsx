@@ -30,7 +30,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile, ProfileUpdateData, ProfileOptions } from "@/hooks/useProfile";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import MediaPickerModal from "@/components/media/MediaPickerModal";
 import { MediaItem } from "../types/media";
 import CVBuilderComponent from "@/components/recruitment/CVBuilderComponent";
@@ -182,7 +182,7 @@ const Profile = () => {
     const onboarding = user?.onboarding;
 
     return (
-        <DashboardLayout>
+        <>
             <div className="max-w-4xl mx-auto">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
@@ -747,7 +747,7 @@ const Profile = () => {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </DashboardLayout >
+        </>
     );
 };
 

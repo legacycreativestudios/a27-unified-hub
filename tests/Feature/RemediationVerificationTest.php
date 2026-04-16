@@ -3,11 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Models\UserProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
-use Tests\TestCase;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
 
 class RemediationVerificationTest extends TestCase
 {
@@ -17,22 +15,22 @@ class RemediationVerificationTest extends TestCase
     public function test_invite_user_is_secure()
     {
         $admin = User::firstWhere('role', 'admin');
-        if (!$admin) {
+        if (! $admin) {
             $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         }
 
-        $email = 'test_invite_' . time() . '@example.com';
+        $email = 'test_invite_'.time().'@example.com';
 
         $response = $this->actingAs($admin)
             ->postJson('/api/admin/users/invite', [
                 'email' => $email,
                 'role' => 'user',
                 'account_type' => 'individual',
-                'name' => 'Test Invitee'
+                'name' => 'Test Invitee',
             ]);
 
         $response->assertStatus(201);
-        
+
         // Security check: debug_link should NOT be in response
         $response->assertJsonMissing(['debug_link']);
         $response->assertJsonStructure(['message', 'user']);
@@ -42,7 +40,7 @@ class RemediationVerificationTest extends TestCase
         $this->assertNotNull($user);
         $this->assertNull($user->email_verified_at);
         $this->assertEquals('user', $user->role);
-        
+
         // Cleanup
         $user->forceDelete();
     }
@@ -51,14 +49,14 @@ class RemediationVerificationTest extends TestCase
     public function test_resend_invite_works()
     {
         $admin = User::firstWhere('role', 'admin');
-        if (!$admin) {
+        if (! $admin) {
             $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         }
 
         // Create a dummy unverified user
         $user = User::create([
             'name' => 'Resend Test',
-            'email' => 'resend_' . time() . '@example.com',
+            'email' => 'resend_'.time().'@example.com',
             'password' => bcrypt('password'),
             'role' => 'user',
             'account_type' => 'individual',
@@ -93,8 +91,8 @@ class RemediationVerificationTest extends TestCase
     #[Test]
     public function test_user_observer_creates_profile()
     {
-        $email = 'observer_test_' . time() . '@example.com';
-        
+        $email = 'observer_test_'.time().'@example.com';
+
         // Manually create user (simulating registration or other creation methods)
         // We use the eloquent model to trigger the observer
         $user = User::create([

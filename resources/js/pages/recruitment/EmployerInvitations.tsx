@@ -22,7 +22,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { useJobs, JobInvitation } from "@/hooks/useJobs";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 
 const EmployerInvitations = () => {
     const { fetchInvitations, isLoading } = useJobs();
@@ -61,7 +61,7 @@ const EmployerInvitations = () => {
     };
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-6xl mx-auto space-y-8 p-6 pb-20 font-body">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
@@ -176,7 +176,7 @@ const EmployerInvitations = () => {
                     </CardContent>
                 </Card>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

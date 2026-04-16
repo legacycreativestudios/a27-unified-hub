@@ -2,15 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Activity;
-use App\Models\CleaningBooking;
-use App\Models\DesignProject;
-use App\Models\Invoice;
-use App\Models\JobApplication;
-use App\Models\JobCategory;
-use App\Models\JobListing;
-use App\Models\Notification;
-use App\Models\Property;
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\Wallet;
@@ -37,7 +28,7 @@ class DatabaseSeeder extends Seeder
         $adminEmail = 'qudusyusuf94@gmail.com';
 
         // 3. Create/Reset Admin User (ONLY if no admin exists)
-        if (!User::where('role', 'admin')->exists()) {
+        if (! User::where('role', 'admin')->exists()) {
             $user = User::firstOrCreate(
                 ['email' => $adminEmail],
                 [
@@ -47,17 +38,17 @@ class DatabaseSeeder extends Seeder
                     'email_verified_at' => now(),
                 ]
             );
-            
+
             // Ensure user profile and wallet exist (if needed by system)
             UserProfile::firstOrCreate(['user_id' => $user->id]);
-            
+
             if (Schema::hasTable('wallets')) {
                 Wallet::firstOrCreate(['user_id' => $user->id], ['balance' => 0]);
             }
 
             Log::info("Seeding: Default Admin user created: {$adminEmail}");
         } else {
-            Log::info("Seeding: Admin already exists. Skipping default admin creation.");
+            Log::info('Seeding: Admin already exists. Skipping default admin creation.');
         }
     }
 }

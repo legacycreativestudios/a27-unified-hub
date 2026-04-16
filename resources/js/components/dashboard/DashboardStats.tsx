@@ -38,8 +38,11 @@ const DashboardStats = ({ stats, columns = 4 }: DashboardStatsProps) => {
                             }`}
                     >
                         <div className="flex items-center justify-between mb-3">
-                            <div className={`p-2.5 rounded-xl bg-secondary ${stat.color}`}>
-                                <StatIcon size={20} />
+                            <div className="flex items-center gap-3">
+                                <div className={`p-2.5 rounded-xl bg-secondary ${stat.color}`}>
+                                    <StatIcon size={20} />
+                                </div>
+                                <div className="text-sm font-medium text-muted-foreground line-clamp-1">{stat.label}</div>
                             </div>
                             {stat.badge && (
                                 <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
@@ -48,7 +51,6 @@ const DashboardStats = ({ stats, columns = 4 }: DashboardStatsProps) => {
                             )}
                         </div>
                         <div className="text-2xl font-heading font-bold">{stat.value}</div>
-                        <div className="text-sm text-muted-foreground">{stat.label}</div>
                     </div>
                 );
 

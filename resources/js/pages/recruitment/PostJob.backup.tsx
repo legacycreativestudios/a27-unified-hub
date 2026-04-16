@@ -27,7 +27,7 @@ const formatImageUrl = (path: string | null | undefined) => {
     return `/storage/${path}`;
 };
 
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -219,7 +219,7 @@ const PostJob = () => {
 
     if (isProfileIncomplete) {
         return (
-            <DashboardLayout>
+            
                 <div className="max-w-3xl mx-auto px-4 py-8 pointer-events-none opacity-50 filter blur-sm h-[80vh] overflow-hidden">
                     {/* Render a dummy/disabled view behind the dialog */}
                     <div className="space-y-6">
@@ -254,7 +254,7 @@ const PostJob = () => {
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
-            </DashboardLayout>
+            
         );
     }
 
@@ -405,7 +405,7 @@ const PostJob = () => {
     });
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-[1000px] mx-auto p-4 lg:p-6 mb-24">
                 <div className="flex items-center gap-4 mb-8">
                     <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-full hover:bg-muted/50">
@@ -1053,7 +1053,7 @@ const PostJob = () => {
                     }
                 }}
             />
-        </DashboardLayout >
+        
     );
 };
 

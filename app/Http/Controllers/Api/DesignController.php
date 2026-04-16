@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\DesignProject;
-use App\Notifications\BookingConfirmed;
-use App\Notifications\ServiceCompleted;
-use App\Notifications\DesignConsultationRequest;
 use App\Models\User;
+use App\Notifications\BookingConfirmed;
+use App\Notifications\DesignConsultationRequest;
+use App\Notifications\ServiceCompleted;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -152,7 +152,7 @@ class DesignController extends Controller
         $price = $prices[$validated['package']];
 
         // Create project
-        $paymentReference = 'MAN-' . strtoupper(uniqid());
+        $paymentReference = 'MAN-'.strtoupper(uniqid());
         $project = DesignProject::create([
             'user_id' => $user->id,
             'package' => $validated['package'],
@@ -190,10 +190,11 @@ class DesignController extends Controller
                 try {
                     $admin->notify(new DesignConsultationRequest($project));
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning("Consultation notification failed for admin {$admin->id}: " . $e->getMessage());
+                    \Illuminate\Support\Facades\Log::warning("Consultation notification failed for admin {$admin->id}: ".$e->getMessage());
                 }
             }
         }
+
         return response()->json([
             'message' => 'Design project booked successfully',
             'project' => $project,
@@ -211,7 +212,7 @@ class DesignController extends Controller
 
         if ($user->isAdmin() || $user->isStaff()) {
             // Unify Admin and Staff projects for management view
-            $query->whereHas('user', function($q) {
+            $query->whereHas('user', function ($q) {
                 $q->whereIn('role', ['admin', 'staff']);
             });
         } else {
@@ -231,7 +232,7 @@ class DesignController extends Controller
     {
         $user = $request->user();
 
-        if ($project->user_id !== $user->id && !$user->isStaff()) {
+        if ($project->user_id !== $user->id && ! $user->isStaff()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -245,14 +246,14 @@ class DesignController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->isStaff() && !$user->isAdmin()) {
+        if (! $user->isStaff() && ! $user->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         $validated = $request->validate([
             'status' => ['required', Rule::in([
-                'pending', 'assigned', 'in_progress', 'review', 
-                'revision', 'completed', 'cancelled'
+                'pending', 'assigned', 'in_progress', 'review',
+                'revision', 'completed', 'cancelled',
             ])],
             'designer_notes' => ['nullable', 'string', 'max:1000'],
             'assigned_to' => ['nullable', 'exists:users,id'],
@@ -285,7 +286,7 @@ class DesignController extends Controller
                     'Design Project Update',
                     $statusMessages[$validated['status']],
                     'info',
-                    "/dashboard/design/my-projects",
+                    '/dashboard/design/my-projects',
                     'palette',
                     'design'
                 ));
@@ -365,9 +366,9 @@ class DesignController extends Controller
 
         $project->user->notify(new SystemNotification(
             'Design Project Cancelled',
-            "Your design project has been cancelled. ₦" . number_format($refundAmount) . " refunded to your wallet.",
+            'Your design project has been cancelled. ₦'.number_format($refundAmount).' refunded to your wallet.',
             'info',
-            "/dashboard/design/my-projects",
+            '/dashboard/design/my-projects',
             'x-circle',
             'design'
         ));

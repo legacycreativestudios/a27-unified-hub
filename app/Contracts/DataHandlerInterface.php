@@ -26,16 +26,8 @@ interface DataHandlerInterface
 
     /**
      * Prepare data for export.
-     *
-     * @param Collection $data
-     * @return array
      */
     public function export(Collection $data): array;
 
-    /**
-     * @param array $row
-     * @param bool $isDryRun
-     * @return void
-     */
     public function import(array $row, bool $isDryRun = false): void;
 }

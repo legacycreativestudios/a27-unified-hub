@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Navigate } from "react-router-dom";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import OnboardingBanner from "@/components/dashboard/OnboardingBanner";
 import DashboardBanner from "@/components/dashboard/DashboardBanner";
 import TimeGreeting from "@/components/dashboard/TimeGreeting";
@@ -23,7 +23,7 @@ const Dashboard = () => {
   if (isStaff) return <Navigate to="/dashboard/staff" replace />;
 
   return (
-    <DashboardLayout>
+    
       <div className="max-w-5xl mx-auto space-y-6 pb-10">
 
         {/* 1. Welcome Greeting */}
@@ -43,16 +43,6 @@ const Dashboard = () => {
           <DashboardBanner />
         </motion.div>
 
-        {/* 2. Stats Section (New) */}
-        {!isStaff && !isAdmin && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-          >
-            <UserStatsWidget modules={modules} userRole={user.role} />
-          </motion.div>
-        )}
 
         {/* 3. Service Grid (Super App Style) */}
         <motion.div
@@ -63,6 +53,21 @@ const Dashboard = () => {
           <h3 className="text-sm font-semibold text-muted-foreground mb-4 px-1">Services</h3>
           <ServiceIconGrid />
         </motion.div>
+
+        {/* 3. Pending Actions (Moved from below) */}
+        {!isCompany && (user?.role as string) !== 'employer' && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+          >
+            <ActionFeedWidget
+              actions={pendingActions}
+              title="Pending Actions"
+              emptyMessage="No pending actions. Explore services below!"
+            />
+          </motion.div>
+        )}
 
         {/* 3. Onboarding (If incomplete) */}
         <OnboardingBanner />
@@ -94,24 +99,11 @@ const Dashboard = () => {
               <RecommendedMixedWidget />
             </motion.div>
 
-            {/* Action Feed - Full Width */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.25 }}
-            >
-              <ActionFeedWidget
-                actions={pendingActions}
-                title="Recommended Actions"
-                emptyMessage="No pending actions. Explore services below!"
-              />
-            </motion.div>
-
           </div>
         )}
 
       </div>
-    </DashboardLayout >
+    
   );
 };
 

@@ -5,10 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class SystemHealthController extends Controller
 {
@@ -18,7 +17,7 @@ class SystemHealthController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -58,6 +57,7 @@ class SystemHealthController extends Controller
     {
         try {
             DB::connection()->getPdo();
+
             return [
                 'status' => 'healthy',
                 'message' => 'Database connection is active.',
@@ -66,7 +66,7 @@ class SystemHealthController extends Controller
         } catch (\Exception $e) {
             return [
                 'status' => 'error',
-                'message' => 'Database connection failed: ' . $e->getMessage(),
+                'message' => 'Database connection failed: '.$e->getMessage(),
             ];
         }
     }
@@ -78,20 +78,20 @@ class SystemHealthController extends Controller
     {
         $mailer = config('mail.default');
         $fromAddress = config('mail.from.address');
-        
+
         $status = 'healthy';
         $message = "Email system is using '{$mailer}' mailer.";
 
         // Check if DB settings exist (based on AppServiceProvider logic)
-        $hasDbConfig = !empty(config('mail.mailers.smtp_db.host')) && config('mail.mailers.smtp_db.host') !== '127.0.0.1';
-        
+        $hasDbConfig = ! empty(config('mail.mailers.smtp_db.host')) && config('mail.mailers.smtp_db.host') !== '127.0.0.1';
+
         if ($mailer === 'log') {
             $status = 'warning';
-            $message = "Emails are currently being logged instead of sent (LOG driver).";
+            $message = 'Emails are currently being logged instead of sent (LOG driver).';
         } elseif ($mailer === 'failover') {
-            if (!$hasDbConfig) {
+            if (! $hasDbConfig) {
                 $status = 'warning';
-                $message = "Failover is active but primary database SMTP credentials are empty.";
+                $message = 'Failover is active but primary database SMTP credentials are empty.';
             }
         }
 
@@ -111,7 +111,7 @@ class SystemHealthController extends Controller
         try {
             $pendingJobs = DB::table('jobs')->count();
             $failedJobs = DB::table('failed_jobs')->count();
-            
+
             return [
                 'status' => $pendingJobs > 10 ? 'warning' : 'healthy',
                 'message' => "{$pendingJobs} pending jobs, {$failedJobs} failed jobs.",
@@ -122,7 +122,7 @@ class SystemHealthController extends Controller
         } catch (\Exception $e) {
             return [
                 'status' => 'error',
-                'message' => 'Could not check queue status: ' . $e->getMessage(),
+                'message' => 'Could not check queue status: '.$e->getMessage(),
             ];
         }
     }
@@ -138,7 +138,7 @@ class SystemHealthController extends Controller
 
         foreach ($disks as $disk) {
             try {
-                $testFile = "health-check-" . time() . ".txt";
+                $testFile = 'health-check-'.time().'.txt';
                 Storage::disk($disk)->put($testFile, 'health check');
                 Storage::disk($disk)->delete($testFile);
                 $results[$disk] = 'writable';
@@ -173,7 +173,7 @@ class SystemHealthController extends Controller
         } catch (\Exception $e) {
             return [
                 'status' => 'error',
-                'message' => 'Cache check failed: ' . $e->getMessage(),
+                'message' => 'Cache check failed: '.$e->getMessage(),
             ];
         }
     }
@@ -184,12 +184,12 @@ class SystemHealthController extends Controller
     private function checkLogs(): array
     {
         $logFile = storage_path('logs/laravel.log');
-        
-        if (!file_exists($logFile)) {
+
+        if (! file_exists($logFile)) {
             return [
                 'status' => 'healthy',
                 'message' => 'System log file does not exist yet.',
-                'size' => '0 B'
+                'size' => '0 B',
             ];
         }
 
@@ -198,9 +198,9 @@ class SystemHealthController extends Controller
 
         return [
             'status' => $size > 100 * 1024 * 1024 ? 'warning' : 'healthy', // Warn if > 100MB
-            'message' => "System log is active and writable.",
+            'message' => 'System log is active and writable.',
             'size' => $sizeFormatted,
-            'path' => 'storage/logs/laravel.log'
+            'path' => 'storage/logs/laravel.log',
         ];
     }
 
@@ -217,6 +217,6 @@ class SystemHealthController extends Controller
 
         $bytes /= pow(1024, $pow);
 
-        return round($bytes, $precision) . ' ' . $units[$pow];
+        return round($bytes, $precision).' '.$units[$pow];
     }
 }

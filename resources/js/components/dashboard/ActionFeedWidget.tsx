@@ -44,21 +44,21 @@ const getIcon = (iconName: string): LucideIcon => {
 };
 
 const PriorityBadge = ({ priority }: { priority: string }) => {
-    const styles = {
-        critical: "text-red-600 bg-red-100 dark:text-red-400 dark:bg-red-900/20 border-red-200 dark:border-red-800",
-        high: "text-orange-600 bg-orange-100 dark:text-orange-400 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800",
-        medium: "text-blue-600 bg-blue-100 dark:text-blue-400 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800",
-        low: "text-slate-600 bg-slate-100 dark:text-slate-400 dark:bg-slate-800 border-slate-200 dark:border-slate-700",
-    };
+  const styles = {
+    critical: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/50",
+    high: "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-900/50",
+    medium: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900/50",
+    low: "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800",
+  };
 
-    const label = priority.charAt(0).toUpperCase() + priority.slice(1);
-    const style = styles[priority as keyof typeof styles] || styles.low;
+  const label = priority.charAt(0).toUpperCase() + priority.slice(1);
+  const style = styles[priority as keyof typeof styles] || styles.low;
 
-    return (
-        <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full border", style)}>
-            {label}
-        </span>
-    );
+  return (
+    <span className={cn("text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-md border backdrop-blur-sm", style)}>
+      {label}
+    </span>
+  );
 };
 
 const ActionFeedWidget = ({
@@ -107,82 +107,86 @@ const ActionFeedWidget = ({
                 </span>
             </div>
 
-            <div className="grid gap-3">
-                {sortedActions.map((action, index) => {
-                    const Icon = getIcon(action.icon);
-                    const isCritical = action.priority === 'critical';
+      <div className="grid gap-2">
+        {sortedActions.map((action, index) => {
+          const Icon = getIcon(action.icon);
+          const isCritical = action.priority === 'critical';
 
-                    return (
-                        <motion.div
-                            key={action.id}
-                            initial={{ opacity: 0, x: -20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: index * 0.05 }}
-                        >
-                            <Link to={action.link} className="block group">
-                                <div className={cn(
-                                    "relative overflow-hidden bg-card rounded-xl border p-4 transition-all duration-200",
-                                    isCritical ? "border-red-200 dark:border-red-900/50 bg-red-50/10" : "border-border hover:border-primary/20"
-                                )}>
-                                    {/* Critical Indicator Strip */}
-                                    {isCritical && (
-                                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-red-500" />
-                                    )}
+          return (
+            <motion.div
+              key={action.id}
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: index * 0.05 }}
+            >
+              <Link to={action.link} className="block group">
+                <div className={cn(
+                  "relative overflow-hidden bg-card/40 backdrop-blur-sm rounded-xl border p-3 md:p-4 transition-all duration-200",
+                  isCritical ? "border-red-500/30 bg-red-500/5" : "border-border/50 hover:border-primary/30 hover:bg-card/80"
+                )}>
+                  {/* Critical Indicator Strip */}
+                  {isCritical && (
+                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-red-500/80" />
+                  )}
 
-                                    <div className="flex items-start gap-4">
-                                        {/* Icon Box */}
-                                        <div className={cn(
-                                            "flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center transition-colors",
-                                            `bg-${action.color}-100 dark:bg-${action.color}-900/20 text-${action.color}-600 dark:text-${action.color}-400`,
-                                            isCritical && "bg-red-100 text-red-600"
-                                        )}>
-                                            <Icon className="w-5 h-5" />
-                                        </div>
+                  <div className="flex items-start gap-3 md:gap-4">
+                    {/* Icon Box */}
+                    <div className={cn(
+                      "flex-shrink-0 w-8 h-8 md:w-10 md:h-10 rounded-lg flex items-center justify-center transition-colors",
+                      `bg-${action.color}-500/10 text-${action.color}-600 dark:text-${action.color}-400`,
+                      isCritical && "bg-red-500/10 text-red-600"
+                    )}>
+                      <Icon className="w-4 h-4 md:w-5 md:h-5" />
+                    </div>
 
-                                        {/* Content */}
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center justify-between mb-1">
-                                                <h3 className="font-semibold text-sm truncate pr-2 group-hover:text-primary transition-colors">
-                                                    {action.title}
-                                                </h3>
-                                                <PriorityBadge priority={action.priority} />
-                                            </div>
+                    {/* Content */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between mb-0.5 md:mb-1">
+                        <h3 className="font-bold text-sm md:text-base truncate pr-2 group-hover:text-primary transition-colors">
+                          {action.title}
+                        </h3>
+                        <PriorityBadge priority={action.priority} />
+                      </div>
 
-                                            <p className="text-sm text-muted-foreground line-clamp-1 mb-3">
-                                                {action.description}
-                                            </p>
+                      <p className="text-xs md:text-sm text-muted-foreground line-clamp-1 mb-2 md:mb-3 leading-relaxed">
+                        {action.description}
+                      </p>
 
-                                            <div className="flex items-center justify-between">
-                                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                    {action.created_at && (
-                                                        <span className="flex items-center gap-1">
-                                                            <Clock className="w-3 h-3" />
-                                                            {action.created_at} {/* Should be pre-formatted relative time e.g. "2h ago" */}
-                                                        </span>
-                                                    )}
-                                                    {/* Module Tag */}
-                                                    <span className="capitalize bg-muted px-1.5 py-0.5 rounded text-[10px]">
-                                                        {action.module.replace('_', ' ')}
-                                                    </span>
-                                                </div>
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] md:text-xs text-muted-foreground">
+                          {action.created_at && (
+                            <span className="flex items-center gap-1 opacity-80 backdrop-blur-md bg-muted/30 px-1.5 py-0.5 rounded">
+                              <Clock className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                              {action.created_at}
+                            </span>
+                          )}
+                          {/* Module Tag - Simplified */}
+                          <span className="uppercase tracking-tight opacity-70 border border-border/40 px-1.5 py-0.5 rounded-[4px] text-[9px] font-medium">
+                            {action.module.replace('_', ' ')}
+                          </span>
+                        </div>
 
-                                                <Button
-                                                    size="sm"
-                                                    variant={isCritical ? "destructive" : "secondary"}
-                                                    className="h-7 text-xs px-3 group-hover:translate-x-1 transition-transform"
-                                                >
-                                                    {action.action_label}
-                                                    <ArrowRight className="w-3 h-3 ml-1.5 opacity-70" />
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </Link>
-                        </motion.div>
-                    );
-                })}
-            </div>
+                        <div className="flex items-center gap-2">
+                           {/* Desktop Label Button */}
+                          <span className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-primary group-hover:translate-x-1 transition-transform">
+                            {action.action_label}
+                            <ArrowRight className="w-3 h-3" />
+                          </span>
+                          
+                          {/* Mobile Arrow Only (Elite Look) */}
+                          <div className="sm:hidden w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                             <ArrowRight className="w-3.5 h-3.5" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            </motion.div>
+          );
+        })}
+      </div>
         </div>
     );
 };

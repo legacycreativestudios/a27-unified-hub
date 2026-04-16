@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Link } from "react-router-dom";
 import { useProperties } from "@/hooks/useProperties";
 import { Loader2, Building2 } from "lucide-react";
@@ -42,7 +42,7 @@ const SavedProperties = () => {
     };
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-7xl mx-auto p-6 lg:p-10 space-y-8">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
@@ -87,7 +87,7 @@ const SavedProperties = () => {
                     </div>
                 )}
             </div>
-        </DashboardLayout>
+        
     );
 };
 

@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion } from "framer-motion";
 import { MapPin, Clock, Building2, Bolt, Bookmark } from "lucide-react";
-import { formatSalary } from "@/hooks/useJobs";
+import { formatSalary, useJobs } from "@/hooks/useJobs";
 import { Job } from "@/hooks/useJobs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ interface JobCardProps {
 
 const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
     const { user, isLoading: authLoading } = useAuth();
+    const { prefetchJobData } = useJobs();
     const navigate = useNavigate();
     const { toast } = useToast();
     const [saved, setSaved] = useState(false);
@@ -30,6 +31,10 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
                 .catch(err => console.error(err));
         }
     }, [user, job.id]);
+
+    const handlePrefetch = () => {
+        prefetchJobData(job.slug || job.id);
+    };
 
     // Determine image to show
     const imageUrl = job.featured_image_url
@@ -108,10 +113,12 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
     );
 
     return (
-        <Link to={`/jobs/${job.slug || job.id}`} className="block h-full">
+        <Link 
+            to={`/jobs/${job.slug || job.id}`} 
+            className="block h-full"
+            onMouseEnter={handlePrefetch}
+        >
             <motion.div
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
                 whileHover={{ y: isList ? -2 : -4 }}
                 className={`group relative h-full bg-card border border-border/60 hover:border-primary/20 rounded-2xl overflow-hidden flex ${isList ? 'flex-row' : 'flex-col'} transition-all duration-300`}
             >

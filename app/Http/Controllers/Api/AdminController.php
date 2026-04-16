@@ -3,23 +3,20 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\UserProfile;
-
-use App\Models\JobListing;
-use App\Models\JobApplication;
-use App\Models\Property;
 use App\Models\CleaningBooking;
 use App\Models\DesignProject;
+use App\Models\JobApplication;
+use App\Models\JobListing;
+use App\Models\Property;
+use App\Models\User;
 use App\Notifications\SystemNotification;
+use App\Notifications\UpgradeApproved;
+use App\Notifications\UpgradeRejected;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Notification;
-use App\Notifications\UpgradeApproved;
-use App\Notifications\UpgradeRejected;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
@@ -28,7 +25,6 @@ class AdminController extends Controller
      */
     public function approveUpgrade(Request $request, User $user): JsonResponse
     {
-
 
         if ($user->verification_status !== 'pending') {
             return response()->json(['message' => 'User does not have a pending upgrade request'], 400);
@@ -40,7 +36,7 @@ class AdminController extends Controller
             // 'verification_approved_at' => now(), // Add this column later if needed, or track via updated_at
         ]);
 
-        $user->notify(new UpgradeApproved());
+        $user->notify(new UpgradeApproved);
 
         return response()->json([
             'message' => 'Upgrade request approved successfully',
@@ -53,7 +49,6 @@ class AdminController extends Controller
      */
     public function rejectUpgrade(Request $request, User $user): JsonResponse
     {
-
 
         $validated = $request->validate([
             'reason' => ['required', 'string', 'max:500'],
@@ -75,12 +70,6 @@ class AdminController extends Controller
             'user' => $user->fresh(['profile']),
         ]);
     }
-
-    /**
-     * Check if user is admin, return error response if not
-     */
-    // checkAdmin method removed
-
 
     /**
      * Get admin dashboard statistics
@@ -129,7 +118,7 @@ class AdminController extends Controller
     public function users(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
         $query = User::with(['profile:user_id,phone,city']);
@@ -137,9 +126,9 @@ class AdminController extends Controller
         // Search
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
@@ -169,7 +158,7 @@ class AdminController extends Controller
 
         // Sorting
         $sortBy = $request->get('sort', 'latest');
-        match($sortBy) {
+        match ($sortBy) {
             'oldest' => $query->orderBy('created_at', 'asc'),
             'name' => $query->orderBy('name', 'asc'),
             default => $query->orderByDesc('created_at'),
@@ -186,28 +175,28 @@ class AdminController extends Controller
     public function jobs(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
-        
+
         $query = JobListing::with(['employer:id,name,email,company_name,avatar', 'categories:id,name'])
-            ->where(function($q) {
+            ->where(function ($q) {
                 $q->where('status', '!=', 'draft')
-                  ->orWhereHas('employer', function($sq) {
-                      $sq->whereIn('role', ['admin', 'staff']);
-                  });
+                    ->orWhereHas('employer', function ($sq) {
+                        $sq->whereIn('role', ['admin', 'staff']);
+                    });
             });
 
         // Search
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%")
-                  ->orWhereHas('employer', function($q) use ($search) {
-                      $q->where('name', 'like', "%{$search}%")
-                        ->orWhere('company_name', 'like', "%{$search}%");
-                  });
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhereHas('employer', function ($q) use ($search) {
+                        $q->where('name', 'like', "%{$search}%")
+                            ->orWhere('company_name', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -223,9 +212,7 @@ class AdminController extends Controller
 
         // Filter by ownership (Company Jobs)
         if ($request->filled('owned_by_me') && $request->boolean('owned_by_me')) {
-            $query->whereHas('employer', function($q) {
-                $q->whereIn('role', ['admin', 'staff']);
-            });
+            $query->management();
         }
 
         $jobs = $query->orderByDesc('created_at')
@@ -240,24 +227,24 @@ class AdminController extends Controller
     public function jobApplications(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         $query = JobApplication::with([
-            'job:id,title,employer_id', 
+            'job:id,title,employer_id',
             'job.employer:id,name,company_name,role',
-            'applicant:id,name,email,avatar'
+            'applicant:id,name,email,avatar',
         ]);
 
         // Search
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->whereHas('applicant', function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('applicant', function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
-                })->orWhereHas('job', function($q) use ($search) {
+                        ->orWhere('email', 'like', "%{$search}%");
+                })->orWhereHas('job', function ($q) use ($search) {
                     $q->where('title', 'like', "%{$search}%");
                 });
             });
@@ -269,9 +256,9 @@ class AdminController extends Controller
         }
 
         // Filter by ownership (My Jobs' Applications)
-    if ($request->filled('owned_by_me') && $request->boolean('owned_by_me')) {
-        $query->where('employer_id', $user->id);
-    }
+        if ($request->filled('owned_by_me') && $request->boolean('owned_by_me')) {
+            $query->where('employer_id', $user->id);
+        }
 
         $applications = $query->orderByDesc('created_at')
             ->paginate($request->get('per_page', 20));
@@ -285,7 +272,7 @@ class AdminController extends Controller
     public function showUser(Request $request, User $user): JsonResponse
     {
         $requestUser = $request->user();
-        if (!$requestUser || !($requestUser->isAdmin() || $requestUser->role === 'staff')) {
+        if (! $requestUser || ! ($requestUser->isAdmin() || $requestUser->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -319,7 +306,7 @@ class AdminController extends Controller
         return response()->json([
             'user' => $user,
             'summary' => $summary,
-            'match_breakdown' => $matchBreakdown
+            'match_breakdown' => $matchBreakdown,
         ]);
     }
 
@@ -338,7 +325,7 @@ class AdminController extends Controller
         ]);
 
         // Security check: staff cannot create admins
-        if ($validated['role'] === 'admin' && !$request->user()->isAdmin()) {
+        if ($validated['role'] === 'admin' && ! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized. Only admins can create admin accounts.'], 403);
         }
 
@@ -374,7 +361,7 @@ class AdminController extends Controller
         ]);
 
         // Security check: staff cannot modify admins or promote to admin
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             if ($user->isAdmin()) {
                 return response()->json(['message' => 'Unauthorized. Staff cannot modify admin accounts.'], 403);
             }
@@ -388,7 +375,7 @@ class AdminController extends Controller
 
         // Notify if role changed
         if ($user->wasChanged('role')) {
-             $user->notify(new \App\Notifications\UserRoleUpdated($user->role));
+            $user->notify(new \App\Notifications\UserRoleUpdated($user->role));
         }
 
         return response()->json([
@@ -407,11 +394,11 @@ class AdminController extends Controller
             return response()->json(['message' => 'Cannot suspend yourself'], 400);
         }
 
-        $isActive = !$user->is_active;
+        $isActive = ! $user->is_active;
         $user->update(['is_active' => $isActive]);
 
         // Revoke tokens if suspended
-        if (!$isActive) {
+        if (! $isActive) {
             $user->tokens()->delete();
         }
 
@@ -419,7 +406,7 @@ class AdminController extends Controller
 
         // Notify user
         $user->notify(new SystemNotification(
-            'Account ' . ucfirst($status),
+            'Account '.ucfirst($status),
             "Your account has been {$status} by an administrator.",
             $user->is_active ? 'success' : 'error',
             null,
@@ -429,15 +416,13 @@ class AdminController extends Controller
 
         // Ensure we return the fresh state from DB
         $user->refresh();
-        \Illuminate\Support\Facades\Log::info("Admin toggled user {$user->id} status. New Status: " . ($user->is_active ? 'Active' : 'Suspended'));
+        \Illuminate\Support\Facades\Log::info("Admin toggled user {$user->id} status. New Status: ".($user->is_active ? 'Active' : 'Suspended'));
 
         return response()->json([
             'message' => "User {$status} successfully",
             'user' => $user,
         ]);
     }
-
-
 
     /**
      * Get recent platform activity
@@ -449,25 +434,23 @@ class AdminController extends Controller
 
         // Recent users
         $recentUsers = User::orderByDesc('created_at')->limit(5)->get()
-            ->map(fn($u) => [
+            ->map(fn ($u) => [
                 'type' => 'user_registered',
                 'title' => 'New User Registered',
-                'description' => $u->name . " ({$u->email})",
+                'description' => $u->name." ({$u->email})",
                 'time' => $u->created_at->diffForHumans(),
                 'timestamp' => $u->created_at,
             ]);
-
-
 
         // Recent job postings
         $recentJobs = JobListing::with('employer:id,name')
             ->orderByDesc('created_at')
             ->limit(5)
             ->get()
-            ->map(fn($j) => [
+            ->map(fn ($j) => [
                 'type' => 'job_posted',
                 'title' => 'Job Posted',
-                'description' => $j->title . " by " . ($j->employer?->name ?? 'Unknown'),
+                'description' => $j->title.' by '.($j->employer?->name ?? 'Unknown'),
                 'time' => $j->created_at->diffForHumans(),
                 'timestamp' => $j->created_at,
             ]);
@@ -509,13 +492,14 @@ class AdminController extends Controller
             ],
         ]);
     }
+
     /**
      * Update job status (Moderate)
      */
     public function updateJobStatus(Request $request, JobListing $job): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
         $validated = $request->validate([
@@ -532,10 +516,11 @@ class AdminController extends Controller
             "Job Listing {$statusLabel}",
             "Your job listing '{$job->title}' has been marked as {$validated['status']} by an administrator.",
             $validated['status'] === 'active' ? 'success' : 'info',
-            "/dashboard/recruitment/employer/jobs",
+            '/dashboard/recruitment/employer/jobs',
             'briefcase',
             'recruitment'
         ));
+
         return response()->json([
             'message' => "Job status updated to {$validated['status']}",
             'job' => $job->load('employer'),
@@ -548,11 +533,12 @@ class AdminController extends Controller
     public function categories(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
         // Return all, even inactive
         $categories = \App\Models\JobCategory::ordered()->get();
+
         return response()->json($categories);
     }
 
@@ -562,7 +548,6 @@ class AdminController extends Controller
     public function storeCategory(Request $request): JsonResponse
     {
 
-        
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', 'unique:job_categories,name'],
             'description' => ['nullable', 'string'],
@@ -590,12 +575,12 @@ class AdminController extends Controller
     public function toggleFeatured(Request $request, JobListing $job): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
-        
+
         $job->update([
-            'is_featured' => !$job->is_featured,
+            'is_featured' => ! $job->is_featured,
         ]);
 
         $status = $job->is_featured ? 'featured' : 'unfeatured';
@@ -606,16 +591,17 @@ class AdminController extends Controller
             'is_featured' => $job->is_featured,
         ]);
     }
+
     /**
      * Bulk update job status (Admin)
      */
     public function bulkUpdateJobStatus(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
-        
+
         $validated = $request->validate([
             'job_ids' => ['required', 'array'],
             'job_ids.*' => ['exists:job_listings,id'],
@@ -639,19 +625,19 @@ class AdminController extends Controller
     public function downloadUserCv(Request $request, User $user)
     {
         $requestUser = $request->user();
-        if (!$requestUser || !($requestUser->isAdmin() || $requestUser->role === 'staff')) {
+        if (! $requestUser || ! ($requestUser->isAdmin() || $requestUser->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
-        
+
         $user->load('profile');
         $path = $user->profile?->cv_file;
 
-        if (!$path || !\Illuminate\Support\Facades\Storage::disk('private')->exists($path)) {
+        if (! $path || ! \Illuminate\Support\Facades\Storage::disk('private')->exists($path)) {
             // Check public storage for backward compatibility
             if ($path && \Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
-                 return $request->query('preview')
-                    ? \Illuminate\Support\Facades\Storage::disk('public')->response($path)
-                    : \Illuminate\Support\Facades\Storage::disk('public')->download($path);
+                return $request->query('preview')
+                   ? \Illuminate\Support\Facades\Storage::disk('public')->response($path)
+                   : \Illuminate\Support\Facades\Storage::disk('public')->download($path);
             }
             abort(404, 'CV file not found');
         }
@@ -667,20 +653,20 @@ class AdminController extends Controller
     public function bulkDeleteJobs(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
-        
+
         $validated = $request->validate([
             'job_ids' => ['required', 'array'],
             'job_ids.*' => ['exists:job_listings,id'],
         ]);
 
         $query = JobListing::whereIn('id', $validated['job_ids']);
-        
+
         // If not admin (must be staff then), restrict to internal jobs
-        if (!$user->isAdmin()) {
-            $query->whereHas('employer', function($q) {
+        if (! $user->isAdmin()) {
+            $query->whereHas('employer', function ($q) {
                 $q->whereIn('role', ['admin', 'staff']);
             });
         }
@@ -698,17 +684,17 @@ class AdminController extends Controller
     public function destroyJob(Request $request, JobListing $job): JsonResponse
     {
         $user = $request->user();
-        if (!$user || !($user->isAdmin() || $user->role === 'staff')) {
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         // Check permissions: Admin can delete any, Staff only internal
-        if (!$user->isAdmin()) {
+        if (! $user->isAdmin()) {
             $employer = $job->employer;
-            if (!$employer || !($employer->isAdmin() || $employer->isStaff())) {
-                 return response()->json([
-                     'message' => 'Staff can only delete internal management jobs. This is an external job.'
-                 ], 403);
+            if (! $employer || ! ($employer->isAdmin() || $employer->isStaff())) {
+                return response()->json([
+                    'message' => 'Staff can only delete internal management jobs. This is an external job.',
+                ], 403);
             }
         }
 
@@ -718,12 +704,12 @@ class AdminController extends Controller
             'message' => 'Job deleted successfully',
         ]);
     }
+
     /**
      * Bulk toggle user status
      */
     public function bulkToggleUserStatus(Request $request): JsonResponse
     {
-
 
         $validated = $request->validate([
             'user_ids' => ['required', 'array'],
@@ -737,13 +723,13 @@ class AdminController extends Controller
         }
 
         $isActive = $validated['status'] === 'active';
-        
+
         User::whereIn('id', $validated['user_ids'])
             ->where('id', '!=', $request->user()->id) // Double check safety
             ->update(['is_active' => $isActive]);
 
         // If suspending, revoke all tokens to force logout
-        if (!$isActive) {
+        if (! $isActive) {
             // Assuming Sanctum is used and the table is personal_access_tokens
             \Illuminate\Support\Facades\DB::table('personal_access_tokens')
                 ->where('tokenable_type', User::class)
@@ -754,12 +740,12 @@ class AdminController extends Controller
             $suspendedUsers = User::whereIn('id', $validated['user_ids'])->get();
             foreach ($suspendedUsers as $user) {
                 $user->notify(new SystemNotification(
-                    "Account Suspended",
-                    "Your account has been suspended due to a policy violation or administrative action. Please contact support for more information.",
-                    "error", // Alert type
+                    'Account Suspended',
+                    'Your account has been suspended due to a policy violation or administrative action. Please contact support for more information.',
+                    'error', // Alert type
                     null,
-                    "ban", // Icon
-                    "system"
+                    'ban', // Icon
+                    'system'
                 ));
             }
         } else {
@@ -767,12 +753,12 @@ class AdminController extends Controller
             $reactivatedUsers = User::whereIn('id', $validated['user_ids'])->get();
             foreach ($reactivatedUsers as $user) {
                 $user->notify(new SystemNotification(
-                    "Account Reactivated",
-                    "Good news! Your account has been reactivated. You can now log in and access your dashboard.",
-                    "success",
+                    'Account Reactivated',
+                    'Good news! Your account has been reactivated. You can now log in and access your dashboard.',
+                    'success',
                     url('/login'),
-                    "check-circle",
-                    "system"
+                    'check-circle',
+                    'system'
                 ));
             }
         }
@@ -787,7 +773,6 @@ class AdminController extends Controller
      */
     public function bulkDeleteUsers(Request $request): JsonResponse
     {
-
 
         $validated = $request->validate([
             'user_ids' => ['required', 'array'],
@@ -813,7 +798,7 @@ class AdminController extends Controller
      */
     public function destroy(Request $request, User $user): JsonResponse
     {
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized. Only admins can delete users.'], 403);
         }
 
@@ -834,7 +819,6 @@ class AdminController extends Controller
     public function sendUserEmail(Request $request): JsonResponse
     {
 
-
         $validated = $request->validate([
             'user_ids' => ['required', 'array'],
             'user_ids.*' => ['exists:users,id'],
@@ -846,7 +830,7 @@ class AdminController extends Controller
         // In a real app, queue this. For now, we'll simulate or send directly if mail configured.
         // For this task, we will just simulate success as requested in plan "notification/email"
         // But let's try to actually send a notification if possible, or just log it.
-        
+
         foreach ($users as $user) {
             $user->notify(new SystemNotification(
                 $validated['subject'],
@@ -861,7 +845,7 @@ class AdminController extends Controller
         }
 
         return response()->json([
-            'message' => "Email sent to " . count($users) . " users",
+            'message' => 'Email sent to '.count($users).' users',
         ]);
     }
 
@@ -870,7 +854,6 @@ class AdminController extends Controller
      */
     public function inviteUser(Request $request): JsonResponse
     {
-
 
         $validated = $request->validate([
             'email' => ['required', 'email', 'unique:users,email'],
@@ -881,7 +864,7 @@ class AdminController extends Controller
 
         // Create user with random password
         $password = \Illuminate\Support\Str::random(12);
-        
+
         $user = User::create([
             'name' => $validated['name'] ?? explode('@', $validated['email'])[0],
             'email' => $validated['email'],
@@ -897,7 +880,7 @@ class AdminController extends Controller
 
         // Generate password reset token
         $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
-        $resetUrl = url("/reset-password?token={$token}&email=" . urlencode($user->email));
+        $resetUrl = url("/reset-password?token={$token}&email=".urlencode($user->email));
 
         // Send invitation email
         $user->notify(new \App\Notifications\UserInvited($resetUrl));
@@ -908,13 +891,12 @@ class AdminController extends Controller
             // 'debug_link' removed for security
         ], 201);
     }
-    
+
     /**
      * Resend invitation email
      */
     public function resendInvite(Request $request, User $user): JsonResponse
     {
-
 
         if ($user->email_verified_at) {
             return response()->json(['message' => 'User is already verified and active.'], 400);
@@ -922,7 +904,7 @@ class AdminController extends Controller
 
         // Generate new password reset token
         $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
-        $resetUrl = url("/reset-password?token={$token}&email=" . urlencode($user->email));
+        $resetUrl = url("/reset-password?token={$token}&email=".urlencode($user->email));
 
         // Resend invitation email
         $user->notify(new \App\Notifications\UserInvited($resetUrl));
@@ -931,25 +913,25 @@ class AdminController extends Controller
             'message' => 'Invitation resent successfully',
         ]);
     }
+
     /**
      * Clear system cache (Admin)
      */
     public function clearCache(Request $request): JsonResponse
     {
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized. Only admins can clear system cache.'], 403);
         }
-
 
         try {
             \Illuminate\Support\Facades\Artisan::call('optimize:clear');
             // Also clear specific application keys if needed, but optimize:clear is comprehensive
-            
+
             return response()->json([
                 'message' => 'System cache cleared successfully.',
             ]);
         } catch (\Exception $e) {
-            return response()->json(['message' => 'Failed to clear cache: ' . $e->getMessage()], 500);
+            return response()->json(['message' => 'Failed to clear cache: '.$e->getMessage()], 500);
         }
     }
 
@@ -959,7 +941,7 @@ class AdminController extends Controller
     public function getCacheSettings(Request $request): JsonResponse
     {
         $frequency = \App\Models\RecruitmentSetting::where('key', 'cache_auto_clear_frequency')->value('value') ?? 'never';
-        
+
         return response()->json([
             'frequency' => $frequency,
         ]);
@@ -970,10 +952,9 @@ class AdminController extends Controller
      */
     public function updateCacheSettings(Request $request): JsonResponse
     {
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized. Only admins can update cache settings.'], 403);
         }
-
 
         $validated = $request->validate([
             'frequency' => ['required', 'in:never,hourly,daily,weekly'],

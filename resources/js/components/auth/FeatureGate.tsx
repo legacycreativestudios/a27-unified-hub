@@ -19,11 +19,7 @@ const FeatureGate = ({ feature, featureName, children, useDashboardLayout = fals
     const { isAdmin, isStaff } = useAuth();
 
     if (loading) {
-        return (
-            <div className="h-screen w-full flex items-center justify-center">
-                <LoadingSpinner />
-            </div>
-        );
+        return null; // Don't block with a full-page spinner
     }
 
     const isEnabled = settings.find(s => s.key === feature)?.value;
@@ -35,13 +31,7 @@ const FeatureGate = ({ feature, featureName, children, useDashboardLayout = fals
 
     // Default to true (1) if not found, block only if explicitly '0'
     if (isEnabled !== undefined && (String(isEnabled) === "0" || String(isEnabled) === "false")) {
-        const offlinePage = <FeatureOffline featureName={featureName} minimal={useDashboardLayout} />;
-
-        if (useDashboardLayout) {
-            return <DashboardLayout>{offlinePage}</DashboardLayout>;
-        }
-
-        return offlinePage;
+        return <FeatureOffline featureName={featureName} minimal={useDashboardLayout} />;
     }
 
     return <>{children}</>;

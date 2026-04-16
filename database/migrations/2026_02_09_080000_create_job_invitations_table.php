@@ -19,7 +19,7 @@ return new class extends Migration
             $col->string('status')->default('pending'); // pending, accepted, rejected, expired
             $col->text('message')->nullable();
             $col->timestamps();
-            
+
             $col->index(['job_id', 'candidate_id']);
             $col->index('employer_id');
         });

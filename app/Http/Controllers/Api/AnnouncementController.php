@@ -14,7 +14,7 @@ class AnnouncementController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        
+
         $announcements = Announcement::published()
             ->where(function ($query) use ($user) {
                 $query->whereNull('target_audience')
@@ -31,6 +31,7 @@ class AnnouncementController extends Controller
 
         $announcements->getCollection()->transform(function ($announcement) use ($readAnnouncements) {
             $announcement->is_read = in_array($announcement->id, $readAnnouncements);
+
             return $announcement;
         });
 
@@ -46,17 +47,17 @@ class AnnouncementController extends Controller
 
         // Security check
         $audience = $announcement->target_audience;
-        $isAuthorized = empty($audience) || 
-                        in_array('all', $audience) || 
-                        in_array($user->role, $audience) || 
+        $isAuthorized = empty($audience) ||
+                        in_array('all', $audience) ||
+                        in_array($user->role, $audience) ||
                         in_array($user->account_type, $audience);
 
-        if (!$isAuthorized || $announcement->status !== 'published') {
+        if (! $isAuthorized || $announcement->status !== 'published') {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         // Mark as read
-        if (!$user->announcements()->where('announcement_id', $announcement->id)->exists()) {
+        if (! $user->announcements()->where('announcement_id', $announcement->id)->exists()) {
             $user->announcements()->attach($announcement->id, ['read_at' => now()]);
         }
 
@@ -69,7 +70,7 @@ class AnnouncementController extends Controller
     public function unreadCount(Request $request)
     {
         $user = $request->user();
-        
+
         $totalAnnouncements = Announcement::published()
             ->where(function ($query) use ($user) {
                 $query->whereNull('target_audience')
@@ -82,7 +83,7 @@ class AnnouncementController extends Controller
         $readCount = $user->announcements()->count();
 
         return response()->json([
-            'unread_count' => max(0, $totalAnnouncements - $readCount)
+            'unread_count' => max(0, $totalAnnouncements - $readCount),
         ]);
     }
 
@@ -93,7 +94,7 @@ class AnnouncementController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->announcements()->where('announcement_id', $announcement->id)->exists()) {
+        if (! $user->announcements()->where('announcement_id', $announcement->id)->exists()) {
             $user->announcements()->attach($announcement->id, ['read_at' => now()]);
         }
 

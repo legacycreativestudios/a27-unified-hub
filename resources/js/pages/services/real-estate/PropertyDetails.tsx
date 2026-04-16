@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -107,7 +107,7 @@ const PropertyDetails = () => {
     };
 
     if (loading) return (
-        <DashboardLayout>
+        
             <div className="p-6 space-y-4">
                 <Skeleton className="h-8 w-1/3" />
                 <Skeleton className="h-96 w-full rounded-xl" />
@@ -115,13 +115,13 @@ const PropertyDetails = () => {
                     <Skeleton className="h-24" /><Skeleton className="h-24" /><Skeleton className="h-24" />
                 </div>
             </div>
-        </DashboardLayout>
+        
     );
 
-    if (!property) return <DashboardLayout><div className="p-6">Property not found</div></DashboardLayout>;
+    if (!property) return <div className="p-6">Property not found</div>;
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
 
                 {/* Back Link */}
@@ -315,7 +315,7 @@ const PropertyDetails = () => {
                 </div>
 
             </div>
-        </DashboardLayout>
+        
     );
 };
 

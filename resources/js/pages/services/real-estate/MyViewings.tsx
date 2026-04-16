@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Link } from "react-router-dom";
 import { Loader2, Calendar, MapPin, Clock, User as UserIcon, MessageSquare, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ const MyViewings = () => {
     };
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-5xl mx-auto p-4 md:p-8 space-y-8">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div className="space-y-1">
@@ -148,7 +148,7 @@ const MyViewings = () => {
                     </div>
                 )}
             </div>
-        </DashboardLayout>
+        
     );
 };
 

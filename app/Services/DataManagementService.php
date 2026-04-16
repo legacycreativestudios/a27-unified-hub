@@ -28,9 +28,10 @@ class DataManagementService
                 'id' => $key,
                 'name' => $handler->getName(),
                 'description' => $handler->getDescription(),
-                'headers' => $handler->getHeaders()
+                'headers' => $handler->getHeaders(),
             ];
         }
+
         return $modules;
     }
 
@@ -39,9 +40,10 @@ class DataManagementService
      */
     public function getHandler(string $module): DataHandlerInterface
     {
-        if (!isset($this->handlers[$module])) {
+        if (! isset($this->handlers[$module])) {
             throw new Exception("Data handler for module '{$module}' not found.");
         }
+
         return $this->handlers[$module];
     }
 }

@@ -4,7 +4,7 @@ import {
     Users
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
     Table,
@@ -46,7 +46,7 @@ const AdminFinance = () => {
     const userFloatStat = stats?.overview.find(s => s.label.includes('User Float'));
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-7xl mx-auto space-y-8">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
@@ -213,7 +213,7 @@ const AdminFinance = () => {
                     </CardContent>
                 </Card>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

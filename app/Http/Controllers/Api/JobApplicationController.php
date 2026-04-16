@@ -2,30 +2,32 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\JobApplicationStatusChanged;
 use App\Http\Controllers\Controller;
+use App\Models\Interview;
 use App\Models\JobApplication;
 use App\Models\JobListing;
-use App\Models\Interview;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Validation\Rule;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use App\Traits\LogsRecruitmentActivity;
-use App\Services\VettingService;
-use App\Notifications\SystemNotification;
-use App\Notifications\JobApplicationSubmitted;
 use App\Notifications\ApplicationStatusChanged;
-use App\Events\JobApplicationStatusChanged;
+use App\Notifications\JobApplicationSubmitted;
+use App\Notifications\SystemNotification;
+use App\Services\VettingService;
+use App\Traits\LogsRecruitmentActivity;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class JobApplicationController extends Controller
 {
     use AuthorizesRequests, LogsRecruitmentActivity;
+
     protected $vettingService;
 
     public function __construct(VettingService $vettingService)
     {
         $this->vettingService = $vettingService;
     }
+
     public function show(Request $request, JobApplication $application): JsonResponse
     {
         try {
@@ -33,22 +35,22 @@ class JobApplicationController extends Controller
 
             $application->load(['job.employer', 'applicant', 'interview.feedback', 'resume']);
 
-        // Match Breakdown Logic
-        $matchBreakdown = null;
-        if ($application->job && $application->resume) {
-            $vettingService = app(\App\Services\VettingService::class);
-            $analysis = $vettingService->analyzeApplication($application->job, $application->resume);
-            $matchBreakdown = $analysis['breakdown'] ?? null;
-            if ($matchBreakdown) {
-                $matchBreakdown['reasoning'] = $analysis['reasoning'] ?? null;
+            // Match Breakdown Logic
+            $matchBreakdown = null;
+            if ($application->job && $application->resume) {
+                $vettingService = app(\App\Services\VettingService::class);
+                $analysis = $vettingService->analyzeApplication($application->job, $application->resume);
+                $matchBreakdown = $analysis['breakdown'] ?? null;
+                if ($matchBreakdown) {
+                    $matchBreakdown['reasoning'] = $analysis['reasoning'] ?? null;
+                }
             }
-        }
 
             $user = $request->user();
 
             // PRIVACY: Redact Candidate Contact Info for Employers until Unlocked (Shortlisted/Interviewed)
             // If user is Employer (not Admin/Staff) AND status is still early stage
-            $privacyRestricted = !$user->isAdmin() && $user->role !== 'staff' && 
+            $privacyRestricted = ! $user->isAdmin() && $user->role !== 'staff' &&
                                  $user->id !== $application->applicant_id &&
                                  in_array($application->status, ['pending', 'reviewed', 'withdrawn']);
 
@@ -59,9 +61,9 @@ class JobApplicationController extends Controller
                     $application->applicant->phone = '[Hidden until Shortlist]';
                 }
                 $application->cv_file = null;
-                $application->resume = null; 
+                $application->resume = null;
                 if ($application->resume) {
-                     $application->resume->filepath = null;
+                    $application->resume->filepath = null;
                 }
                 $application->cover_letter = $this->redactContent($application->cover_letter);
                 $application->setAttribute('is_redacted', true); // Force attribute set
@@ -69,11 +71,11 @@ class JobApplicationController extends Controller
 
             return response()->json(['application' => $application, 'is_redacted' => $privacyRestricted, 'match_breakdown' => $matchBreakdown]);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Application Load Error: ' . $e->getMessage(), [
+            \Illuminate\Support\Facades\Log::error('Application Load Error: '.$e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
                 'application_id' => $application->id,
             ]);
-            
+
             return response()->json([
                 'message' => 'An error occurred while loading the application. Please try again.',
             ], 500);
@@ -85,11 +87,14 @@ class JobApplicationController extends Controller
      */
     protected function redactContent($text)
     {
-        if (!$text) return $text;
+        if (! $text) {
+            return $text;
+        }
         // Mask Emails
         $text = preg_replace('/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/', '[EMAIL REDACTED]', $text);
         // Mask Phones (Simple Pattern)
         $text = preg_replace('/(\+|0)\d{3,} ?\d{3,} ?\d{3,}/', '[PHONE REDACTED]', $text);
+
         return $text;
     }
 
@@ -111,18 +116,19 @@ class JobApplicationController extends Controller
         $applications = $query->paginate(20);
 
         $user = $request->user();
-        if (!$user->isAdmin() && $user->role !== 'staff') {
+        if (! $user->isAdmin() && $user->role !== 'staff') {
             $applications->getCollection()->transform(function ($app) {
                 if (in_array($app->status, ['pending', 'reviewed', 'withdrawn'])) {
-                     if ($app->applicant) {
+                    if ($app->applicant) {
                         $app->applicant->email = '[Hidden until Shortlist]';
                         $app->applicant->phone = '[Hidden until Shortlist]';
-                     }
-                     $app->cv_file = null;
-                     $app->resume = null;
-                     $app->cover_letter = $this->redactContent($app->cover_letter);
-                     $app->is_redacted = true;
+                    }
+                    $app->cv_file = null;
+                    $app->resume = null;
+                    $app->cover_letter = $this->redactContent($app->cover_letter);
+                    $app->is_redacted = true;
                 }
+
                 return $app;
             });
         }
@@ -151,15 +157,15 @@ class JobApplicationController extends Controller
         $user = $request->user();
 
         if ($user->isAdmin() || $user->isStaff() || $user->isCompany()) {
-             return response()->json(['message' => 'This account type cannot apply for jobs'], 403);
+            return response()->json(['message' => 'This account type cannot apply for jobs'], 403);
         }
 
         if ($job->employer_id === $user->id) {
-             return response()->json(['message' => 'You cannot apply to your own job'], 403);
+            return response()->json(['message' => 'You cannot apply to your own job'], 403);
         }
 
         if ($user->hasActiveApplicationFor($job)) {
-             return response()->json(['message' => 'You have already applied for this job'], 400);
+            return response()->json(['message' => 'You have already applied for this job'], 400);
         }
 
         $validated = $request->validate([
@@ -170,11 +176,11 @@ class JobApplicationController extends Controller
         // Default to primary resume if not specified
         $resumeId = $validated['resume_id'] ?? $user->resumes()->where('is_primary', true)->value('id');
 
-        if (!$resumeId) {
-             return response()->json([
-                 'message' => 'Please complete your digital CV before applying.',
-                 'action' => 'upload_cv'
-             ], 422);
+        if (! $resumeId) {
+            return response()->json([
+                'message' => 'Please complete your digital CV before applying.',
+                'action' => 'upload_cv',
+            ], 422);
         }
 
         $resume = $resumeId ? \App\Models\Resume::find($resumeId) : null;
@@ -194,7 +200,7 @@ class JobApplicationController extends Controller
         $job->incrementApplications();
 
         // Rate Limits handled by middleware
-        
+
         // Automated Vetting Analysis
         if ($resumeId) {
             try {
@@ -203,12 +209,12 @@ class JobApplicationController extends Controller
                     $analysis = $this->vettingService->analyzeApplication($job, $resume);
                     $application->update([
                         'match_score' => $analysis['score'],
-                        'vetting_notes' => $analysis['flags']
+                        'vetting_notes' => $analysis['flags'],
                     ]);
                 }
             } catch (\Throwable $e) {
                 // Fail silently on vetting error to not block application
-                \Illuminate\Support\Facades\Log::warning("Vetting failed for App {$application->id}: " . $e->getMessage());
+                \Illuminate\Support\Facades\Log::warning("Vetting failed for App {$application->id}: ".$e->getMessage());
             }
         }
 
@@ -227,7 +233,7 @@ class JobApplicationController extends Controller
         ], 201);
     }
 
-// show method removed to verify existence
+    // show method removed to verify existence
 
     public function updateStatus(Request $request, JobApplication $application): JsonResponse
     {
@@ -246,11 +252,11 @@ class JobApplicationController extends Controller
             'offered_salary' => ['required_if:status,offered', 'nullable', 'numeric', 'min:0'],
         ]);
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $application, $validated, $user) {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($application, $validated, $user) {
             $oldStatus = $application->status;
-            
+
             $commissionRate = (int) \App\Models\RecruitmentSetting::where('key', 'recruitment.commission_rate')->value('value') ?: 50;
-            
+
             $application->update([
                 'status' => $validated['status'],
                 'employer_notes' => $validated['notes'] ?? $application->employer_notes,
@@ -269,7 +275,7 @@ class JobApplicationController extends Controller
                         'location' => $validated['location'],
                         'meeting_link' => $validated['meeting_link'] ?? null,
                         'notes' => $validated['notes'],
-                        'status' => 'scheduled'
+                        'status' => 'scheduled',
                     ]
                 );
             }
@@ -288,7 +294,7 @@ class JobApplicationController extends Controller
                 try {
                     $application->applicant->notify(new ApplicationStatusChanged($application->job, $application, $validated['status']));
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::error("Notification failed for App {$application->id}: " . $e->getMessage());
+                    \Illuminate\Support\Facades\Log::error("Notification failed for App {$application->id}: ".$e->getMessage());
                 }
             }
 
@@ -297,7 +303,7 @@ class JobApplicationController extends Controller
 
             $this->logActivity('application_status_updated', $application, [
                 'old_status' => $oldStatus,
-                'new_status' => $validated['status']
+                'new_status' => $validated['status'],
             ]);
 
             return response()->json([
@@ -317,7 +323,7 @@ class JobApplicationController extends Controller
         $this->authorize('withdraw', $application);
 
         // Can only withdraw pending or reviewed applications
-        if (!in_array($application->status, ['pending', 'reviewed'])) {
+        if (! in_array($application->status, ['pending', 'reviewed'])) {
             return response()->json([
                 'message' => 'Cannot withdraw application at this stage',
             ], 400);
@@ -337,7 +343,7 @@ class JobApplicationController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->isCompany()) {
+        if (! $user->isCompany()) {
             return response()->json(['message' => 'Only employers can view applications'], 403);
         }
 
@@ -359,14 +365,14 @@ class JobApplicationController extends Controller
     {
         $this->authorize('downloadCv', $application);
 
-        if (!$application->cv_file || !Storage::disk('private')->exists($application->cv_file)) {
-             // Fallback to public if not yet migrated (backward compatibility during migration)
-             if ($application->cv_file && Storage::disk('public')->exists($application->cv_file)) {
-                 return $request->query('preview')
-                    ? Storage::disk('public')->response($application->cv_file)
-                    : Storage::disk('public')->download($application->cv_file);
-             }
-             abort(404, 'CV file not found');
+        if (! $application->cv_file || ! Storage::disk('private')->exists($application->cv_file)) {
+            // Fallback to public if not yet migrated (backward compatibility during migration)
+            if ($application->cv_file && Storage::disk('public')->exists($application->cv_file)) {
+                return $request->query('preview')
+                   ? Storage::disk('public')->response($application->cv_file)
+                   : Storage::disk('public')->download($application->cv_file);
+            }
+            abort(404, 'CV file not found');
         }
 
         return $request->query('preview')
@@ -381,7 +387,7 @@ class JobApplicationController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->isCompany()) {
+        if (! $user->isCompany()) {
             return response()->json(['message' => 'Only employers can view stats'], 403);
         }
 
@@ -409,20 +415,20 @@ class JobApplicationController extends Controller
 
         // Check if candidate has applied to any of this employer's jobs
         $applied = JobApplication::where('applicant_id', $user->id)
-            ->whereHas('job', fn($q) => $q->where('employer_id', $employer->id))
+            ->whereHas('job', fn ($q) => $q->where('employer_id', $employer->id))
             ->exists();
 
         $isJobOwner = $job && $job->employer_id === $employer->id;
-        $isDiscoveryMode = $isJobOwner && !$applied;
+        $isDiscoveryMode = $isJobOwner && ! $applied;
 
-        if (!$applied && !$isJobOwner && !$employer->isAdmin() && !$employer->isStaff()) {
+        if (! $applied && ! $isJobOwner && ! $employer->isAdmin() && ! $employer->isStaff()) {
             return response()->json(['message' => 'Unauthorized. You can only view profiles of candidates who have applied to your jobs.'], 403);
         }
 
-        $user->load(['profile', 'resumes' => fn($q) => $q->where('is_primary', true)]);
+        $user->load(['profile', 'resumes' => fn ($q) => $q->where('is_primary', true)]);
 
         // Redaction for Discovery Mode (Beta)
-        if ($isDiscoveryMode && !$employer->isAdmin() && !$employer->isStaff()) {
+        if ($isDiscoveryMode && ! $employer->isAdmin() && ! $employer->isStaff()) {
             $user->email = '[Hidden until Application]';
             if ($user->profile) {
                 $user->profile->phone = '[Hidden until Application]';
@@ -464,7 +470,7 @@ class JobApplicationController extends Controller
         // Get application history with this specific employer
         $applications = JobApplication::with('job:id,title')
             ->where('applicant_id', $user->id)
-            ->whereHas('job', fn($q) => $q->where('employer_id', $employer->id))
+            ->whereHas('job', fn ($q) => $q->where('employer_id', $employer->id))
             ->latest()
             ->get();
 
@@ -476,7 +482,7 @@ class JobApplicationController extends Controller
             'confidence' => $confidence,
             'reasoning' => $reasoning,
             'has_invited' => $hasInvited,
-        'is_job_owner' => $isJobOwner
+            'is_job_owner' => $isJobOwner,
         ]);
     }
 
@@ -514,17 +520,17 @@ class JobApplicationController extends Controller
                 'Offer Accepted!',
                 "{$user->name} has accepted the offer for {$application->job->title} and signed the agreement.",
                 'success',
-                '/dashboard/recruitment/employer/applications/' . $application->id,
+                '/dashboard/recruitment/employer/applications/'.$application->id,
                 'contract',
                 'recruitment'
             ));
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error("Offer acceptance notification failed: " . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Offer acceptance notification failed: '.$e->getMessage());
         }
 
         // Log activity
         $this->logActivity('offer_accepted', $application, [
-            'signature' => $validated['signature_name']
+            'signature' => $validated['signature_name'],
         ]);
 
         return response()->json([
@@ -551,9 +557,12 @@ class JobApplicationController extends Controller
         $status = $validated['status'];
 
         // Security check: Only allow actions on applications for jobs owned by the user
-        // Unless admin
+        // For admin/staff, only allow management of internal platform jobs
         if ($user->isAdmin() || $user->role === 'staff') {
-            $applications = JobApplication::whereIn('id', $ids);
+            $applications = JobApplication::whereIn('id', $ids)
+                ->whereHas('job.employer', function ($query) {
+                    $query->whereIn('role', ['admin', 'staff']);
+                });
         } else {
             $applications = JobApplication::whereIn('id', $ids)
                 ->whereHas('job', function ($query) use ($user) {
@@ -563,9 +572,9 @@ class JobApplicationController extends Controller
 
         $ownedJobIdsCount = $applications->count();
 
-        // If count mismatch, user tried to touch apps they don't own
-        if ($ownedJobIdsCount !== count($ids) && !$user->isAdmin() && $user->role !== 'staff') {
-             return response()->json(['message' => 'Unauthorized access to some applications'], 403);
+        // If count mismatch, user tried to touch apps they don't have management rights for
+        if ($ownedJobIdsCount !== count($ids)) {
+            return response()->json(['message' => 'Unauthorized access to some applications'], 403);
         }
 
         $count = 0;
@@ -575,37 +584,38 @@ class JobApplicationController extends Controller
         } else {
             $count = $applications->update(['status' => $status]);
             $message = "Successfully updated {$count} applications to '{$status}'";
-            
+
             // Log Activity for each (optional but good for history)
             foreach ($ids as $id) {
                 $app = JobApplication::find($id);
                 if ($app) {
                     $this->logActivity('application_status_updated_bulk', $app, [
-                        'new_status' => $status
+                        'new_status' => $status,
                     ]);
-                    
+
                     // Trigger Event (for notifications)
                     event(new JobApplicationStatusChanged($app));
-                    
+
                     // Notify Applicant (individual notifications)
                     try {
                         $app->applicant->notify(new ApplicationStatusChanged($app->job, $app, $status));
-                    } catch (\Throwable $e) {}
+                    } catch (\Throwable $e) {
+                    }
                 }
             }
         }
 
         return response()->json([
             'message' => $message,
-            'count' => $count
+            'count' => $count,
         ]);
     }
 
     public function allApplications(Request $request): JsonResponse
     {
         $user = $request->user();
-        
-        if (!$user->isCompany() && !$user->isAdmin()) {
+
+        if (! $user->isCompany() && ! $user->isAdmin()) {
             return response()->json(['message' => 'Only employers can view applications'], 403);
         }
 
@@ -613,14 +623,14 @@ class JobApplicationController extends Controller
             ->latest();
 
         // Filter by employer unless admin (admins can see all)
-        if (!$user->isAdmin()) {
+        if (! $user->isAdmin()) {
             $jobIds = JobListing::where('employer_id', $user->id)->pluck('id');
             $query->whereIn('job_id', $jobIds);
         }
 
         $status = $request->query('status');
         $jobId = $request->query('job_id');
-        
+
         if ($status && $status !== 'all') {
             $query->where('status', $status);
         }
@@ -632,18 +642,19 @@ class JobApplicationController extends Controller
         $applications = $query->paginate(20);
 
         // PRIVACY: Redact Candidate Contact Info for Employers until Unlocked (Shortlisted/Interviewed)
-        if (!$user->isAdmin() && $user->role !== 'staff') {
+        if (! $user->isAdmin() && $user->role !== 'staff') {
             $applications->getCollection()->transform(function ($app) {
                 if (in_array($app->status, ['pending', 'reviewed', 'withdrawn'])) {
-                     if ($app->applicant) {
+                    if ($app->applicant) {
                         $app->applicant->email = '[Hidden until Shortlist]';
                         $app->applicant->phone = '[Hidden until Shortlist]';
-                     }
-                     $app->cv_file = null;
-                     $app->resume = null;
-                     $app->cover_letter = $this->redactContent($app->cover_letter);
-                     $app->is_redacted = true;
+                    }
+                    $app->cv_file = null;
+                    $app->resume = null;
+                    $app->cover_letter = $this->redactContent($app->cover_letter);
+                    $app->is_redacted = true;
                 }
+
                 return $app;
             });
         }

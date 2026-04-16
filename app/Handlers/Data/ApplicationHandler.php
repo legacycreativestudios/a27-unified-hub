@@ -10,12 +10,12 @@ class ApplicationHandler implements DataHandlerInterface
 {
     public function getName(): string
     {
-        return "Job Applications";
+        return 'Job Applications';
     }
 
     public function getDescription(): string
     {
-        return "Export application data for external analysis or reporting.";
+        return 'Export application data for external analysis or reporting.';
     }
 
     public function getHeaders(): array
@@ -27,15 +27,19 @@ class ApplicationHandler implements DataHandlerInterface
             'job_title' => 'Applied For',
             'status' => 'Status',
             'applied_at' => 'Applied At',
-            'match_score' => 'Match Score (%)'
+            'match_score' => 'Match Score (%)',
         ];
     }
 
     public function validate(array $row): ?array
     {
         $errors = [];
-        if (empty($row['id'])) $errors[] = "Application ID is required for updates.";
-        if (empty($row['status'])) $errors[] = "Status is required.";
+        if (empty($row['id'])) {
+            $errors[] = 'Application ID is required for updates.';
+        }
+        if (empty($row['status'])) {
+            $errors[] = 'Status is required.';
+        }
 
         return empty($errors) ? null : $errors;
     }
@@ -59,7 +63,7 @@ class ApplicationHandler implements DataHandlerInterface
     {
         // Applications are generally read-only for import via CSV to maintain data integrity
         // but we can support status updates.
-        if (!empty($row['id'])) {
+        if (! empty($row['id'])) {
             $app = JobApplication::find($row['id']);
             if ($app) {
                 $app->update(['status' => $row['status']]);

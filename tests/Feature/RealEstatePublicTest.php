@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Property;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RealEstatePublicTest extends TestCase
@@ -14,8 +13,9 @@ class RealEstatePublicTest extends TestCase
         $property = Property::first();
         $user = User::factory()->create(['phone' => '1234567890']);
 
-        if (!$property) {
+        if (! $property) {
             $this->markTestSkipped('No property found to test inquiry');
+
             return;
         }
 
@@ -41,8 +41,9 @@ class RealEstatePublicTest extends TestCase
         $property = Property::first();
         $user = User::factory()->create(['phone' => '1234567890']);
 
-        if (!$property) {
+        if (! $property) {
             $this->markTestSkipped('No property found to test viewing');
+
             return;
         }
 

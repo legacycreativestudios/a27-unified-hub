@@ -86,13 +86,13 @@ class CleaningBooking extends Model
     public function scopeUpcoming($query)
     {
         return $query->where('date', '>=', now()->toDateString())
-                     ->whereIn('status', ['confirmed', 'assigned']);
+            ->whereIn('status', ['confirmed', 'assigned']);
     }
 
     public function scopeNeedsAssignment($query)
     {
         return $query->whereIn('status', ['confirmed'])
-                     ->whereNull('assigned_staff_id');
+            ->whereNull('assigned_staff_id');
     }
 
     // Actions

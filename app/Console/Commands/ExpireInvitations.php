@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\JobInvitation;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
 
 class ExpireInvitations extends Command
 {
@@ -28,7 +28,7 @@ class ExpireInvitations extends Command
     public function handle()
     {
         $threshold = Carbon::now()->subDays(30);
-        
+
         $count = JobInvitation::where('status', JobInvitation::STATUS_PENDING)
             ->where('created_at', '<', $threshold)
             ->update(['status' => JobInvitation::STATUS_EXPIRED]);

@@ -2,18 +2,19 @@
 
 namespace App\Notifications;
 
+use App\Models\JobListing;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use App\Models\JobListing;
-use App\Models\User;
 
 class JobInvitationReceived extends Notification implements ShouldQueue
 {
     use Queueable;
 
     public $job;
+
     public $employer;
 
     /**
@@ -41,7 +42,7 @@ class JobInvitationReceived extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Invitation: ' . $this->job->title . ' at ' . $this->employer->company_name)
+            ->subject('Invitation: '.$this->job->title.' at '.$this->employer->company_name)
             ->markdown('emails.job-invitation', [
                 'candidate_name' => $notifiable->name,
                 'company_name' => $this->employer->company_name,
@@ -50,7 +51,7 @@ class JobInvitationReceived extends Notification implements ShouldQueue
                 'salary' => $this->formatSalary($this->job),
                 'job_type' => $this->job->job_type,
                 'action_url' => url('/dashboard/recruitment/invitations'),
-                'job_url' => url('/jobs/' . $this->job->slug)
+                'job_url' => url('/jobs/'.$this->job->slug),
             ]);
     }
 
@@ -67,21 +68,29 @@ class JobInvitationReceived extends Notification implements ShouldQueue
             'type' => 'success',
             'link' => '/dashboard/recruitment/invitations',
             'icon' => 'briefcase',
-            'module' => 'recruitment'
+            'module' => 'recruitment',
         ];
     }
 
     protected function formatSalary($job)
     {
-        if (!$job->salary_min && !$job->salary_max) return 'Negotiable';
-        
-        $min = $job->salary_min ? '₦' . number_format($job->salary_min) : null;
-        $max = $job->salary_max ? '₦' . number_format($job->salary_max) : null;
+        if (! $job->salary_min && ! $job->salary_max) {
+            return 'Negotiable';
+        }
 
-        if ($min && $max) return "$min - $max";
-        if ($min) return "From $min";
-        if ($max) return "Up to $max";
-        
+        $min = $job->salary_min ? '₦'.number_format($job->salary_min) : null;
+        $max = $job->salary_max ? '₦'.number_format($job->salary_max) : null;
+
+        if ($min && $max) {
+            return "$min - $max";
+        }
+        if ($min) {
+            return "From $min";
+        }
+        if ($max) {
+            return "Up to $max";
+        }
+
         return 'Negotiable';
     }
 }

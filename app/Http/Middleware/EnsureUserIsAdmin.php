@@ -17,7 +17,7 @@ class EnsureUserIsAdmin
     {
         $user = $request->user();
 
-        if (!$user || !($user->role === 'admin' || $user->role === 'staff')) {
+        if (! $user || ! ($user->role === 'admin' || $user->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized. Admin access required.'], 403);
         }
 

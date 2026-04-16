@@ -13,7 +13,9 @@ class JobApplicationPolicy
     public function viewAny(User $user, ?\App\Models\JobListing $job = null): bool
     {
         // Admins CAN view active applications
-        if ($user->isAdmin() || $user->role === 'staff') { return true; }
+        if ($user->isAdmin() || $user->role === 'staff') {
+            return true;
+        }
 
         if ($job) {
             return $job->employer_id === $user->id;
@@ -29,7 +31,9 @@ class JobApplicationPolicy
     public function view(User $user, JobApplication $jobApplication): bool
     {
         // Admin CAN view details
-        if ($user->isAdmin() || $user->role === 'staff') { return true; }
+        if ($user->isAdmin() || $user->role === 'staff') {
+            return true;
+        }
 
         // Applicant can view
         if ($user->id === $jobApplication->applicant_id) {
@@ -37,7 +41,8 @@ class JobApplicationPolicy
         }
 
         // Employer of the job can view (if job exists)
-        \Illuminate\Support\Facades\Log::info("POLICY VIEW: User={$user->id}, JobExists=" . ($jobApplication->job ? 'YES' : 'NO') . ", Employer=" . ($jobApplication->job->employer_id ?? 'NULL'));
+        \Illuminate\Support\Facades\Log::info("POLICY VIEW: User={$user->id}, JobExists=".($jobApplication->job ? 'YES' : 'NO').', Employer='.($jobApplication->job->employer_id ?? 'NULL'));
+
         return $jobApplication->job && $user->id === $jobApplication->job->employer_id;
     }
 
@@ -51,9 +56,9 @@ class JobApplicationPolicy
             return true;
         }
 
-        // 2. Allow Admins and Staff to update applications
+        // 2. Allow Admins and Staff to update applications only if the job is Internal
         if ($user->isAdmin() || $user->role === 'staff') {
-            return true;
+            return $jobApplication->job && in_array($jobApplication->job->employer->role, ['admin', 'staff']);
         }
 
         return false;
@@ -64,7 +69,7 @@ class JobApplicationPolicy
      */
     public function withdraw(User $user, JobApplication $jobApplication): bool
     {
-        return $user->id === $jobApplication->applicant_id && 
+        return $user->id === $jobApplication->applicant_id &&
                in_array($jobApplication->status, ['pending', 'reviewed']);
     }
 

@@ -3,12 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AnnouncementMailable;
 use App\Models\Announcement;
 use App\Models\User;
-use App\Mail\AnnouncementMailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Carbon;
 
 class AdminAnnouncementController extends Controller
 {
@@ -36,7 +35,7 @@ class AdminAnnouncementController extends Controller
         try {
             $validated['content'] = clean($validated['content']);
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::warning("Purifier failed in AdminAnnouncementController@store: " . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('Purifier failed in AdminAnnouncementController@store: '.$e->getMessage());
         }
 
         $announcement = Announcement::create($validated);
@@ -69,7 +68,7 @@ class AdminAnnouncementController extends Controller
             try {
                 $validated['content'] = clean($validated['content']);
             } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::warning("Purifier failed in AdminAnnouncementController@update: " . $e->getMessage());
+                \Illuminate\Support\Facades\Log::warning('Purifier failed in AdminAnnouncementController@update: '.$e->getMessage());
             }
         }
 
@@ -81,6 +80,7 @@ class AdminAnnouncementController extends Controller
     public function destroy(Announcement $announcement)
     {
         $announcement->delete();
+
         return response()->json(['message' => 'Announcement deleted']);
     }
 
@@ -94,10 +94,10 @@ class AdminAnnouncementController extends Controller
         }
 
         $audience = $announcement->target_audience;
-        
+
         $query = User::active();
 
-        if (!empty($audience) && !in_array('all', $audience)) {
+        if (! empty($audience) && ! in_array('all', $audience)) {
             $query->where(function ($q) use ($audience) {
                 if (in_array('individual', $audience)) {
                     $q->orWhere('account_type', 'individual');
@@ -121,7 +121,7 @@ class AdminAnnouncementController extends Controller
         }
 
         return response()->json([
-            'message' => 'Newsletter broadcast queued for ' . $users->count() . ' users.'
+            'message' => 'Newsletter broadcast queued for '.$users->count().' users.',
         ]);
     }
 }

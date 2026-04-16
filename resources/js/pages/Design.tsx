@@ -18,7 +18,7 @@ import {
 import { toast } from "sonner";
 import { useDesign, DesignPackage } from "@/hooks/useDesign";
 import { useAuth } from "@/contexts/AuthContext";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 
 const packageIcons: Record<string, React.ReactNode> = {
     consultation: <Lightbulb size={24} />,
@@ -113,7 +113,7 @@ const Design = () => {
     const minDateStr = minDate.toISOString().split('T')[0];
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-4xl mx-auto">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
@@ -384,7 +384,7 @@ const Design = () => {
                                 Your design project has been scheduled. A designer will contact you within 24 hours to discuss your vision.
                             </p>
                             <div className="flex gap-3 justify-center">
-                                <Button variant="outline" onClick={() => window.location.href = "/dashboard/design/projects"}>
+                                <Button variant="outline" onClick={() => window.location.href = "/dashboard/design"}>
                                     View My Projects
                                 </Button>
                                 <Button onClick={() => { setStep(1); setSelectedPackage(null); }}>
@@ -395,7 +395,7 @@ const Design = () => {
                     )}
                 </motion.div>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

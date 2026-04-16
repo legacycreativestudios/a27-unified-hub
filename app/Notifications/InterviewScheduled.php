@@ -2,19 +2,20 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use App\Models\Interview;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class InterviewScheduled extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 
     public $interview;
+
     public $type; // 'scheduled' or 'updated'
 
     /**
@@ -41,9 +42,9 @@ class InterviewScheduled extends Notification implements ShouldBroadcast, Should
     {
         $jobTitle = $this->interview->application->job->title;
         $date = \Illuminate\Support\Carbon::parse($this->interview->scheduled_at)->format('M d, Y @ h:i A');
-        
-        $title = $this->type === 'scheduled' 
-            ? "Interview Scheduled: {$jobTitle}" 
+
+        $title = $this->type === 'scheduled'
+            ? "Interview Scheduled: {$jobTitle}"
             : "Interview Updated: {$jobTitle}";
 
         $message = $this->type === 'scheduled'
@@ -51,20 +52,20 @@ class InterviewScheduled extends Notification implements ShouldBroadcast, Should
             : "The interview details for the {$jobTitle} position have been updated.";
 
         $locationLabel = $this->interview->type === 'video' ? 'Meeting Link' : 'Location';
-        $locationValue = $this->interview->type === 'video' 
-            ? ($this->interview->meeting_link ?? $this->interview->location) 
+        $locationValue = $this->interview->type === 'video'
+            ? ($this->interview->meeting_link ?? $this->interview->location)
             : $this->interview->location;
 
-        $url = $notifiable->isCompany() 
-            ? url("/dashboard/recruitment/employer/interviews")
-            : url("/dashboard/recruitment/interviews");
+        $url = $notifiable->isCompany()
+            ? url('/dashboard/recruitment/employer/interviews')
+            : url('/dashboard/recruitment/interviews');
 
         return (new MailMessage)
             ->subject($title)
-            ->greeting('Hello ' . $notifiable->name . ',')
+            ->greeting('Hello '.$notifiable->name.',')
             ->line($message)
             ->line("Date: {$date}")
-            ->line("Type: " . ucfirst($this->interview->type))
+            ->line('Type: '.ucfirst($this->interview->type))
             ->line("{$locationLabel}: {$locationValue}")
             ->action('View Interview Details', $url)
             ->line('Please be punctual and prepared. Good luck!');
@@ -77,15 +78,15 @@ class InterviewScheduled extends Notification implements ShouldBroadcast, Should
     {
         $jobTitle = $this->interview->application->job->title;
         $date = \Illuminate\Support\Carbon::parse($this->interview->scheduled_at)->diffForHumans();
-        
-        $title = $this->type === 'scheduled' ? "Interview Invitation" : "Interview Updated";
+
+        $title = $this->type === 'scheduled' ? 'Interview Invitation' : 'Interview Updated';
         $message = $this->type === 'scheduled'
             ? "Interview for {$jobTitle} is set for {$date}."
             : "Interview for {$jobTitle} has been updated.";
 
         $link = $notifiable->isCompany()
-            ? "/dashboard/recruitment/employer/interviews"
-            : "/dashboard/recruitment/interviews";
+            ? '/dashboard/recruitment/employer/interviews'
+            : '/dashboard/recruitment/interviews';
 
         return [
             'id' => $this->id,

@@ -70,11 +70,13 @@ const StatCard = ({ stat }: { stat: AdminStat }) => {
 
     return (
         <div className="p-4 rounded-xl border border-border bg-card">
-            <div className={`inline-flex p-2 rounded-lg ${colors.bg} mb-2`}>
-                <Icon className={`w-4 h-4 ${colors.text}`} />
+            <div className="flex items-center gap-3 mb-3">
+                <div className={`inline-flex p-2 rounded-lg ${colors.bg}`}>
+                    <Icon className={`w-4 h-4 ${colors.text}`} />
+                </div>
+                <p className="text-xs font-semibold text-muted-foreground line-clamp-1">{stat.label}</p>
             </div>
-            <p className="text-xs font-medium text-muted-foreground">{stat.label}</p>
-            <h3 className="text-xl font-bold tracking-tight mt-0.5">
+            <h3 className="text-xl font-bold tracking-tight">
                 {formatValue(stat.value, stat.format)}
             </h3>
         </div>

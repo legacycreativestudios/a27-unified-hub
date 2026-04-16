@@ -12,7 +12,7 @@ import {
     Send,
     RefreshCw,
 } from "lucide-react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import DataTablePagination from "@/components/dashboard/DataTablePagination";
 import { Input } from "@/components/ui/input";
@@ -382,7 +382,7 @@ const AdminUsers = () => {
     };
 
     return (
-        <DashboardLayout>
+        <>
             <div className="max-w-7xl mx-auto space-y-8">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
@@ -1032,7 +1032,7 @@ const AdminUsers = () => {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </DashboardLayout >
+        </>
     );
 };
 

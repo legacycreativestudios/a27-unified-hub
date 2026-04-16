@@ -22,7 +22,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('job_listings', function (Blueprint $table) {
-             $table->enum('education_level', ['high_school', 'associate', 'bachelor', 'master', 'doctorate', 'other'])->nullable()->after('experience_level');
+            $table->enum('education_level', ['high_school', 'associate', 'bachelor', 'master', 'doctorate', 'other'])->nullable()->after('experience_level');
         });
     }
 };

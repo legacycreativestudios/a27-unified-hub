@@ -74,7 +74,7 @@ const DesignModule = ({ data }: DesignModuleProps) => {
                     </Button>
                 ) : hasProject ? (
                     <Button className="w-full" asChild>
-                        <Link to="/dashboard/design/projects">
+                        <Link to="/dashboard/design">
                             View Project <ArrowRight size={16} className="ml-2" />
                         </Link>
                     </Button>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { User, Bell, Palette, Shield, Download } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -50,7 +50,7 @@ const UserSettings = () => {
     };
 
     return (
-        <DashboardLayout>
+        <>
             <div className="max-w-4xl mx-auto space-y-8">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
@@ -252,7 +252,7 @@ const UserSettings = () => {
                     </TabsContent>
                 </Tabs>
             </div>
-        </DashboardLayout>
+        </>
     );
 };
 

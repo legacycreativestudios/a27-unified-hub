@@ -3,18 +3,20 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class ServiceCompleted extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 
     public $module; // 'cleaning' or 'design'
+
     public $item;
+
     public $serviceName;
 
     /**
@@ -41,12 +43,12 @@ class ServiceCompleted extends Notification implements ShouldBroadcast, ShouldQu
     public function toMail(object $notifiable): MailMessage
     {
         $moduleLabel = ucfirst($this->module);
-        
+
         return (new MailMessage)
             ->subject("Service Completed: {$this->serviceName}")
-            ->greeting('Hello ' . $notifiable->name . ',')
+            ->greeting('Hello '.$notifiable->name.',')
             ->line("Great news! Your {$this->serviceName} has been marked as completed.")
-            ->line("We hope you are satisfied with our service. Please let us know if you have any feedback.")
+            ->line('We hope you are satisfied with our service. Please let us know if you have any feedback.')
             ->action('View Details', url("/dashboard/{$this->module}"))
             ->line('Thank you for choosing us!');
     }
@@ -58,7 +60,7 @@ class ServiceCompleted extends Notification implements ShouldBroadcast, ShouldQu
     {
         return [
             'id' => $this->id,
-            'title' => "Service Completed",
+            'title' => 'Service Completed',
             'message' => "Your {$this->serviceName} has been marked as completed. Thank you!",
             'type' => 'success',
             'link' => "/dashboard/{$this->module}",

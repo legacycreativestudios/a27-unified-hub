@@ -13,9 +13,6 @@ class LogEmailFailed
      *
      * This listener catches failed queue jobs that are related to email sending
      * and logs them to the EmailLog table for visibility in the admin panel.
-     *
-     * @param  JobFailed  $event
-     * @return void
      */
     public function handle(JobFailed $event): void
     {
@@ -24,11 +21,11 @@ class LogEmailFailed
             $jobName = $payload['displayName'] ?? '';
 
             // Check if the job is mail-related
-            $isMailJob = str_contains($jobName, 'App\\Mail') 
+            $isMailJob = str_contains($jobName, 'App\\Mail')
                       || str_contains($jobName, 'Illuminate\\Mail')
                       || str_contains($jobName, 'App\\Notifications');
 
-            if (!$isMailJob) {
+            if (! $isMailJob) {
                 return;
             }
 
@@ -65,7 +62,7 @@ class LogEmailFailed
                 // No matching log found, create a new failed entry
                 EmailLog::create([
                     'recipient' => 'Unknown (Queue Job Failed)',
-                    'subject' => 'Mail Job Failed: ' . class_basename($jobName),
+                    'subject' => 'Mail Job Failed: '.class_basename($jobName),
                     'status' => 'failed',
                     'error_message' => $exceptionMessage,
                     'payload' => [
@@ -77,7 +74,7 @@ class LogEmailFailed
                     ],
                 ]);
 
-                Log::warning("LogEmailFailed: Created new failed EmailLog entry", [
+                Log::warning('LogEmailFailed: Created new failed EmailLog entry', [
                     'job' => $jobName,
                     'error' => $exceptionMessage,
                 ]);
@@ -85,7 +82,7 @@ class LogEmailFailed
 
         } catch (\Exception $e) {
             // Don't let logging failures break the application
-            Log::error('LogEmailFailed listener error: ' . $e->getMessage());
+            Log::error('LogEmailFailed listener error: '.$e->getMessage());
         }
     }
 }

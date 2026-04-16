@@ -1,5 +1,5 @@
 import { useState } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -386,7 +386,7 @@ const AttributeManager = ({ type, title, description, hasIcon = false, viewType 
 
 const AdminAttributes = () => {
     return (
-        <DashboardLayout>
+        <>
             <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
@@ -444,7 +444,7 @@ const AdminAttributes = () => {
                     </TabsContent>
                 </Tabs>
             </div>
-        </DashboardLayout>
+        </>
     );
 };
 

@@ -16,7 +16,7 @@ class InvoiceController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        
+
         $invoices = Invoice::where('user_id', $user->id)
             ->orderBy('created_at', 'desc')
             ->paginate($request->get('per_page', 20));
@@ -57,6 +57,7 @@ class InvoiceController extends Controller
         // Calculate totals
         $items = collect($request->items)->map(function ($item) {
             $quantity = $item['quantity'] ?? 1;
+
             return [
                 'description' => $item['description'],
                 'amount' => $item['amount'],
@@ -87,7 +88,7 @@ class InvoiceController extends Controller
         try {
             $invoice->user->notify(new InvoiceGenerated($invoice));
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Invoice notification failed for user {$invoice->user_id}: " . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning("Invoice notification failed for user {$invoice->user_id}: ".$e->getMessage());
         }
 
         return response()->json([
@@ -95,8 +96,6 @@ class InvoiceController extends Controller
             'invoice' => $invoice,
         ], 201);
     }
-
-
 
     /**
      * Get invoice summary for user

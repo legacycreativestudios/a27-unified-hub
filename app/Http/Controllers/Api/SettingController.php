@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\RecruitmentSetting;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -20,7 +20,7 @@ class SettingController extends Controller
         $this->authorizeAdmin($request);
 
         $group = $request->query('group');
-        
+
         $settings = collect();
 
         // If specific group requested
@@ -42,7 +42,7 @@ class SettingController extends Controller
         }
 
         return response()->json([
-            'settings' => $settings
+            'settings' => $settings,
         ]);
     }
 
@@ -63,10 +63,10 @@ class SettingController extends Controller
             // Determine which model to use based on key or simply try primary Setting first
             // Note: RecruitmentSetting might be deprecated or specialized.
             // For now, we update in whatever table the key exists.
-            
+
             $updated = Setting::where('key', $item['key'])->update(['value' => $item['value']]);
-            
-            if (!$updated) {
+
+            if (! $updated) {
                 RecruitmentSetting::where('key', $item['key'])->update(['value' => $item['value']]);
             }
 
@@ -84,7 +84,7 @@ class SettingController extends Controller
 
         return response()->json([
             'message' => 'Settings updated successfully',
-            'settings' => Setting::all()->merge(RecruitmentSetting::all())
+            'settings' => Setting::all()->merge(RecruitmentSetting::all()),
         ]);
     }
 
@@ -102,8 +102,8 @@ class SettingController extends Controller
 
         $type = $request->input('type');
         $file = $request->file('file');
-        
-        $filename = $type . '_' . time() . '.' . $file->getClientOriginalExtension();
+
+        $filename = $type.'_'.time().'.'.$file->getClientOriginalExtension();
         $path = $file->storeAs('branding', $filename, 'public');
         $publicUrl = Storage::url($path);
 
@@ -119,14 +119,14 @@ class SettingController extends Controller
         $updated = Setting::where('key', $key)->update(['value' => $publicUrl]);
 
         // Fallback for backward compatibility if migration didn't move it (unlikely)
-        if (!$updated) {
+        if (! $updated) {
             RecruitmentSetting::where('key', $key)->update(['value' => $publicUrl]);
         }
 
         return response()->json([
-            'message' => ucfirst(str_replace('_', ' ', $type)) . ' uploaded successfully',
+            'message' => ucfirst(str_replace('_', ' ', $type)).' uploaded successfully',
             'path' => $publicUrl,
-            'key' => $key
+            'key' => $key,
         ]);
     }
 
@@ -138,20 +138,21 @@ class SettingController extends Controller
         $this->authorizeAdmin($request);
 
         $data = $request->validate([
-            'path'        => 'required|string|max:255',
-            'title'       => 'required|string|max:255',
+            'path' => 'required|string|max:255',
+            'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:500',
-            'keywords'    => 'nullable|string|max:500',
-            'og_image'    => 'nullable|string|max:500',
+            'keywords' => 'nullable|string|max:500',
+            'og_image' => 'nullable|string|max:500',
         ]);
 
         // Generate a unique key from the path
         $slug = Str::slug(trim($data['path'], '/') ?: 'root', '_');
-        $key  = 'seo_custom_' . $slug;
+        $key = 'seo_custom_'.$slug;
 
         // Check for duplicate path
         $existing = Setting::where('group', 'seo')->get()->first(function ($s) use ($data) {
             $val = json_decode($s->value, true);
+
             return is_array($val) && rtrim($val['path'] ?? '', '/') === rtrim($data['path'], '/');
         });
 
@@ -160,19 +161,19 @@ class SettingController extends Controller
         }
 
         $setting = Setting::create([
-            'key'         => $key,
-            'value'       => json_encode([
-                'path'        => '/' . ltrim($data['path'], '/'),
-                'title'       => $data['title'],
+            'key' => $key,
+            'value' => json_encode([
+                'path' => '/'.ltrim($data['path'], '/'),
+                'title' => $data['title'],
                 'description' => $data['description'] ?? '',
-                'keywords'    => $data['keywords'] ?? '',
-                'og_image'    => $data['og_image'] ?? '',
-                'is_system'   => false,
+                'keywords' => $data['keywords'] ?? '',
+                'og_image' => $data['og_image'] ?? '',
+                'is_system' => false,
             ]),
-            'type'        => 'json',
-            'group'       => 'seo',
-            'label'       => $data['title'],
-            'description' => 'SEO metadata for ' . $data['path'],
+            'type' => 'json',
+            'group' => 'seo',
+            'label' => $data['title'],
+            'description' => 'SEO metadata for '.$data['path'],
         ]);
 
         $this->bustSeoCache();
@@ -192,7 +193,7 @@ class SettingController extends Controller
 
         $setting = Setting::where('key', $key)->where('group', 'seo')->first();
 
-        if (!$setting) {
+        if (! $setting) {
             return response()->json(['message' => 'SEO entry not found.'], 404);
         }
 
@@ -226,32 +227,33 @@ class SettingController extends Controller
     protected function authorizeAdmin(Request $request)
     {
         $user = $request->user();
-        if (!$user) abort(401);
+        if (! $user) {
+            abort(401);
+        }
 
         $isAdmin = $user->isAdmin();
         $isStaff = $user->role === 'staff';
 
-        if (!$isAdmin && !$isStaff) {
+        if (! $isAdmin && ! $isStaff) {
             abort(403, 'Unauthorized. Administrative access required.');
         }
 
         // For certain groups, ONLY admins are allowed
         $group = $request->query('group');
         $protectedGroups = ['system', 'security', 'access', 'general'];
-        
-        if ($group && in_array($group, $protectedGroups) && !$isAdmin) {
-             abort(403, 'Unauthorized. Only administrators can access core system settings.');
+
+        if ($group && in_array($group, $protectedGroups) && ! $isAdmin) {
+            abort(403, 'Unauthorized. Only administrators can access core system settings.');
         }
 
         // Bulk update check
-        if ($request->isMethod('put') && $request->has('settings') && !$isAdmin) {
-             abort(403, 'Unauthorized. Only administrators can perform bulk updates on settings.');
+        if ($request->isMethod('put') && $request->has('settings') && ! $isAdmin) {
+            abort(403, 'Unauthorized. Only administrators can perform bulk updates on settings.');
         }
 
         // Asset upload check
-        if ($request->routeIs('*.uploadAsset') && !$isAdmin) {
-             abort(403, 'Unauthorized. Only administrators can upload site branding assets.');
+        if ($request->routeIs('*.uploadAsset') && ! $isAdmin) {
+            abort(403, 'Unauthorized. Only administrators can upload site branding assets.');
         }
     }
 }
-

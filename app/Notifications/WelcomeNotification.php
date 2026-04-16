@@ -3,11 +3,11 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class WelcomeNotification extends Notification implements ShouldBroadcast, ShouldQueue
 {
@@ -35,7 +35,7 @@ class WelcomeNotification extends Notification implements ShouldBroadcast, Shoul
     public function toMail(object $notifiable): MailMessage
     {
         $siteName = \App\Models\Setting::where('key', 'site_name')->value('value') ?? config('app.name');
-        
+
         return (new MailMessage)
             ->subject("Welcome to {$siteName}!")
             ->view('emails.welcome', [

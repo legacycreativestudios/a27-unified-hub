@@ -16,7 +16,7 @@ const RecruitmentModule = ({ data }: Props) => {
             {/* Header */}
             <div className="flex items-start justify-between mb-6 z-10 relative">
                 <Link
-                    to={isAdmin ? "/dashboard/admin/jobs" : isEmployer ? "/dashboard/recruitment/employer" : "/dashboard/recruitment"}
+                    to={isAdmin ? "/dashboard/admin/recruitment" : isEmployer ? "/dashboard/recruitment/employer" : "/dashboard/recruitment"}
                     className="flex items-center gap-3 hover:opacity-80 transition-opacity"
                 >
                     <div className="p-2.5 bg-blue-500/10 text-blue-500 rounded-xl">
@@ -80,9 +80,9 @@ const RecruitmentModule = ({ data }: Props) => {
             <div className="flex gap-2 z-10 relative">
                 {isAdmin ? (
                     <Button variant="outline" className="flex-1" asChild>
-                        <Link to="/dashboard/admin/jobs" className="flex items-center justify-center gap-2">
+                        <Link to="/dashboard/admin/recruitment" className="flex items-center justify-center gap-2">
                             <ListChecks size={16} />
-                            Manage Jobs
+                            Manage Recruitment
                         </Link>
                     </Button>
                 ) : isEmployer ? (

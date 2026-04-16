@@ -22,7 +22,7 @@ import {
 import { useSearchParams } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
 import ModernTemplate from "@/components/resume-templates/ModernTemplate";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -228,19 +228,19 @@ const AdminUserDetails = () => {
 
     if (loading) {
         return (
-            <DashboardLayout>
+            <>
                 <div className="max-w-5xl mx-auto space-y-6">
                     <Skeleton className="h-40 w-full rounded-xl" />
                     <Skeleton className="h-96 w-full rounded-xl" />
                 </div>
-            </DashboardLayout>
+            </>
         );
     }
 
     if (!user) return null;
 
     return (
-        <DashboardLayout>
+        <>
             <div className="max-w-5xl mx-auto space-y-8 pb-20">
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard/admin/users")}>
@@ -606,8 +606,7 @@ const AdminUserDetails = () => {
                     </div>
                 </DialogContent>
             </Dialog>
-
-        </DashboardLayout>
+        </>
     );
 };
 

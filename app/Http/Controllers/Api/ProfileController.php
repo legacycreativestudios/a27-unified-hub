@@ -4,16 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Media;
+use App\Models\Setting;
+use App\Models\User;
 use App\Models\UserProfile;
+use App\Notifications\UpgradeRequested;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Request as RequestFacade;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Http\Request;
-use App\Models\User;
-use App\Models\Setting;
-use App\Notifications\UpgradeRequested;
 
 class ProfileController extends Controller
 {
@@ -94,7 +93,7 @@ class ProfileController extends Controller
     {
         $maxSize = Setting::getValue('max_file_size', 10240);
         $request->validate([
-            'avatar' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:' . $maxSize],
+            'avatar' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:'.$maxSize],
         ]);
 
         $user = $request->user();
@@ -169,13 +168,13 @@ class ProfileController extends Controller
     {
         $maxSize = Setting::getValue('max_file_size', 10240);
         $request->validate([
-            'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:' . $maxSize],
+            'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:'.$maxSize],
         ]);
 
         $user = $request->user();
         $profile = $user->profile;
 
-        if (!$profile) {
+        if (! $profile) {
             $profile = UserProfile::create(['user_id' => $user->id]);
         }
 
@@ -238,7 +237,7 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->isCompany()) {
+        if (! $user->isCompany()) {
             return response()->json([
                 'message' => 'Only company accounts can upload logos',
             ], 403);
@@ -246,12 +245,12 @@ class ProfileController extends Controller
 
         $maxSize = Setting::getValue('max_file_size', 10240);
         $request->validate([
-            'logo' => ['required', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:' . $maxSize],
+            'logo' => ['required', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:'.$maxSize],
         ]);
 
         $profile = $user->profile;
 
-        if (!$profile) {
+        if (! $profile) {
             $profile = UserProfile::create(['user_id' => $user->id]);
         }
 
@@ -279,7 +278,7 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->isCompany()) {
+        if (! $user->isCompany()) {
             return response()->json(['message' => 'Only company accounts can set logos'], 403);
         }
 
@@ -321,14 +320,15 @@ class ProfileController extends Controller
         switch ($action) {
             case 'post_job':
                 // Employers need CAC registration to post jobs
-                if (!$user->isCompany()) {
+                // Management (Admin/Staff) can always post jobs
+                if (! $user->isCompany() && ! $user->isAdmin() && ! $user->isStaff()) {
                     $canProceed = false;
                     $requirements[] = [
                         'field' => 'account_type',
                         'message' => 'Only company accounts can post jobs',
                         'action' => 'switch_account',
                     ];
-                } elseif (empty($profile?->company_registration)) {
+                } elseif (! $user->isAdmin() && ! $user->isStaff() && empty($profile?->company_registration)) {
                     $canProceed = false;
                     $requirements[] = [
                         'field' => 'company_registration',
@@ -442,7 +442,7 @@ class ProfileController extends Controller
             Notification::send($admins, new UpgradeRequested($user));
         } catch (\Exception $e) {
             // Log error but don't fail the request
-            \Log::error('Failed to send upgrade notification: ' . $e->getMessage());
+            \Log::error('Failed to send upgrade notification: '.$e->getMessage());
         }
 
         // Refresh user to start new session state if needed

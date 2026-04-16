@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Link } from "react-router-dom";
 import { Loader2, MessageSquare, Calendar, ChevronRight, Activity, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,7 +44,7 @@ const MyInquiries = () => {
     };
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-5xl mx-auto p-4 md:p-8 space-y-8">
                 <motion.div
                     initial={{ opacity: 0, y: -20 }}
@@ -217,7 +217,7 @@ const MyInquiries = () => {
                     </motion.div>
                 )}
             </div>
-        </DashboardLayout>
+        
     );
 };
 

@@ -10,9 +10,6 @@ trait LogsRecruitmentActivity
     /**
      * Log a recruitment activity
      *
-     * @param string $action
-     * @param Model|null $subject
-     * @param array|null $data
      * @return void
      */
     protected function logActivity(string $action, ?Model $subject = null, ?array $data = null)

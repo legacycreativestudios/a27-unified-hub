@@ -1,9 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
-use App\Models\JobListing;
 
 return new class extends Migration
 {
@@ -20,25 +17,25 @@ return new class extends Migration
             // Decode JSON manually
             $criteria = json_decode($job->screening_criteria ?? '{}', true) ?: [];
             $currentCriteriaSkills = $criteria['skills'] ?? [];
-            
+
             // Normalize current criteria skills
             if (is_string($currentCriteriaSkills)) {
                 $currentCriteriaSkills = explode(',', $currentCriteriaSkills);
             }
 
             // Get legacy skills
-            $legacySkills = $job->skills; 
-            
-            if (!empty($legacySkills)) {
-                $legacySkillsArray = is_string($legacySkills) ? explode(',', $legacySkills) : (array)$legacySkills;
-                
+            $legacySkills = $job->skills;
+
+            if (! empty($legacySkills)) {
+                $legacySkillsArray = is_string($legacySkills) ? explode(',', $legacySkills) : (array) $legacySkills;
+
                 // Merge
                 $merged = array_unique(array_merge($currentCriteriaSkills, $legacySkillsArray));
                 $merged = array_filter(array_map('trim', $merged)); // Clean
 
                 // Update criteria
                 $criteria['skills'] = array_values($merged);
-                
+
                 \Illuminate\Support\Facades\DB::table('job_listings')
                     ->where('id', $job->id)
                     ->update(['screening_criteria' => json_encode($criteria)]);

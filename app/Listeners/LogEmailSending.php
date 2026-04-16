@@ -4,29 +4,26 @@ namespace App\Listeners;
 
 use App\Models\EmailLog;
 use Illuminate\Mail\Events\MessageSending;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
 class LogEmailSending
 {
     /**
      * Handle the event.
      *
-     * @param  MessageSending  $event
      * @return void
      */
     public function handle(MessageSending $event)
     {
         try {
             $message = $event->message;
-            
+
             // Generate a persistent tracking ID
-            $trackingId = (string) \Illuminate\Support\Str::uuid() . '@' . request()->getHost();
-            
+            $trackingId = (string) \Illuminate\Support\Str::uuid().'@'.request()->getHost();
+
             // Add custom header for tracking
             $headers = $message->getHeaders();
             $headers->addTextHeader('X-Unified-Hub-ID', $trackingId);
-            
+
             // Set Message-ID safely
             if ($headers->has('Message-ID')) {
                 $headers->remove('Message-ID');
@@ -51,7 +48,7 @@ class LogEmailSending
                 ],
             ]);
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('LogEmailSending Failed: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('LogEmailSending Failed: '.$e->getMessage());
         }
     }
 }

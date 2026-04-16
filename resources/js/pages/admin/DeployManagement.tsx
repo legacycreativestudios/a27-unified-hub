@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import {
     AlertDialog,
     AlertDialogAction,
@@ -202,7 +202,7 @@ const DeployManagement = () => {
 
     if (isLoading) {
         return (
-            <DashboardLayout>
+            <>
                 <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
                     <div className="relative">
                         <div className="h-12 w-12 rounded-full border-4 border-primary/20 animate-ping"></div>
@@ -210,7 +210,7 @@ const DeployManagement = () => {
                     </div>
                     <p className="text-muted-foreground animate-pulse">Loading deploy status...</p>
                 </div>
-            </DashboardLayout>
+            </>
         );
     }
 
@@ -235,7 +235,7 @@ const DeployManagement = () => {
     };
 
     return (
-        <DashboardLayout>
+        <>
             <div className="space-y-8 p-6 max-w-7xl mx-auto">
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -757,7 +757,7 @@ const DeployManagement = () => {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </DashboardLayout>
+        </>
     );
 };
 

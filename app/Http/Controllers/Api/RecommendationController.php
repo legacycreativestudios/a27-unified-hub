@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
-use App\Models\JobListing;
 use App\Models\JobApplication;
+use App\Models\JobListing;
 use App\Models\Property;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class RecommendationController extends Controller
 {
@@ -15,7 +15,7 @@ class RecommendationController extends Controller
     {
         $user = $request->user();
         $resume = $user->resumes()->where('is_primary', true)->first();
-        
+
         // Use VettingService for accurate scoring and ranking
         $vettingService = app(\App\Services\VettingService::class);
         $recommendations = collect();
@@ -23,7 +23,7 @@ class RecommendationController extends Controller
         // ---------------------------------------------------------
         // 1. Fetch & Score Jobs
         // ---------------------------------------------------------
-        
+
         // Exclude jobs already applied to
         $appliedJobIds = JobApplication::where('applicant_id', $user->id)->pluck('job_id');
 
@@ -32,7 +32,7 @@ class RecommendationController extends Controller
             ->where('status', 'active')
             ->where(function ($q) {
                 $q->whereNull('expires_at')
-                  ->orWhere('expires_at', '>', now());
+                    ->orWhere('expires_at', '>', now());
             })
             ->whereNotIn('id', $appliedJobIds);
 
@@ -42,33 +42,37 @@ class RecommendationController extends Controller
         if ($resume) {
             $skillQuery = clone $baseQuery;
             $userKeywords = $resume->skills ?? [];
-            
+
             // Extract keywords form Bio/Title/CV
-            $textToScan = ($resume->title . ' ' . $resume->bio . ' ' . ($resume->cv_content ?? ''));
+            $textToScan = ($resume->title.' '.$resume->bio.' '.($resume->cv_content ?? ''));
             $bioWords = explode(' ', str_replace(['/', '&', '-', ',', '.', '(', ')'], ' ', strip_tags($textToScan)));
             foreach ($bioWords as $word) {
-                if (strlen(trim($word)) > 1) $userKeywords[] = trim($word);
+                if (strlen(trim($word)) > 1) {
+                    $userKeywords[] = trim($word);
+                }
             }
 
             // Extract from Experience
-            if (!empty($resume->experience)) {
+            if (! empty($resume->experience)) {
                 foreach ($resume->experience as $exp) {
-                    $context = ($exp['role'] ?? '') . ' ' . ($exp['description'] ?? '');
+                    $context = ($exp['role'] ?? '').' '.($exp['description'] ?? '');
                     $expWords = explode(' ', str_replace(['/', '&', '-', ','], ' ', $context));
                     foreach ($expWords as $word) {
-                        if (strlen(trim($word)) > 1) $userKeywords[] = trim($word);
+                        if (strlen(trim($word)) > 1) {
+                            $userKeywords[] = trim($word);
+                        }
                     }
                 }
             }
 
             $userKeywords = array_unique(array_filter($userKeywords));
 
-            if (!empty($userKeywords)) {
+            if (! empty($userKeywords)) {
                 $skillQuery->where(function ($q) use ($userKeywords) {
-                    foreach (array_slice($userKeywords, 0, 20) as $keyword) { 
+                    foreach (array_slice($userKeywords, 0, 20) as $keyword) {
                         $q->orWhere('title', 'like', "%{$keyword}%")
-                          ->orWhere('description', 'like', "%{$keyword}%")
-                          ->orWhereJsonContains('screening_criteria->skills', $keyword);
+                            ->orWhere('description', 'like', "%{$keyword}%")
+                            ->orWhereJsonContains('screening_criteria->skills', $keyword);
                     }
                 });
                 $jobs = $skillQuery->take(15)->get();
@@ -77,7 +81,7 @@ class RecommendationController extends Controller
 
         // B. Fallback to Random
         if ($jobs->isEmpty()) {
-             $jobs = $baseQuery->inRandomOrder()->take(6)->get();
+            $jobs = $baseQuery->inRandomOrder()->take(6)->get();
         }
 
         // C. Ultimate Fallback (Ignore 'applied' if empty)
@@ -86,7 +90,7 @@ class RecommendationController extends Controller
                 ->where('status', 'active')
                 ->where(function ($q) {
                     $q->whereNull('expires_at')
-                      ->orWhere('expires_at', '>', now());
+                        ->orWhere('expires_at', '>', now());
                 })
                 ->inRandomOrder()
                 ->take(6)
@@ -110,9 +114,9 @@ class RecommendationController extends Controller
                 'score' => $score, // 0 if no resume
                 'data' => array_merge($job->toArray(), [
                     'match_score' => $resume ? $score : null, // explicit null if no profile
-                    'vetting_flags' => $flags
+                    'vetting_flags' => $flags,
                 ]),
-                'timestamp' => $job->created_at
+                'timestamp' => $job->created_at,
             ]);
         }
 
@@ -134,14 +138,14 @@ class RecommendationController extends Controller
                 'data' => [
                     'id' => $property->id,
                     'title' => $property->title,
-                    'location' => $property->city . ', ' . $property->state,
+                    'location' => $property->city.', '.$property->state,
                     'price' => $property->formatted_price ?? $property->price,
                     'type' => $property->listing_type, // sale/rent
                     'image' => $property->images[0] ?? null, // Assuming images cast
                     'beds' => $property->bedrooms,
                     'baths' => $property->bathrooms,
                 ],
-                'timestamp' => $property->created_at
+                'timestamp' => $property->created_at,
             ]);
         }
 

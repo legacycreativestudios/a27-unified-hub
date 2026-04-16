@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -151,7 +151,7 @@ const AdminPlans = () => {
     };
 
     return (
-        <DashboardLayout>
+        
             <div className="p-6 max-w-7xl mx-auto">
                 <div className="flex justify-between items-center mb-6">
                     <div>
@@ -368,7 +368,7 @@ const AdminPlans = () => {
                     )}
                 </div>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Traits\HasMedia;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Traits\HasMedia;
 
 class Property extends Model
 {
@@ -74,7 +74,7 @@ class Property extends Model
         });
 
         static::updating(function ($property) {
-            if ($property->isDirty('title') && !$property->isDirty('slug')) {
+            if ($property->isDirty('title') && ! $property->isDirty('slug')) {
                 $property->slug = static::generateUniqueSlug($property->title);
             }
         });
@@ -87,7 +87,7 @@ class Property extends Model
         $count = 1;
 
         while (static::where('slug', $slug)->exists()) {
-            $slug = $originalSlug . '-' . $count++;
+            $slug = $originalSlug.'-'.$count++;
         }
 
         return $slug;
@@ -121,7 +121,7 @@ class Property extends Model
     public function savedByUsers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'saved_properties')
-                    ->withTimestamps();
+            ->withTimestamps();
     }
 
     // Scopes
@@ -158,6 +158,7 @@ class Property extends Model
         if ($max) {
             $query->where('price', '<=', $max);
         }
+
         return $query;
     }
 
@@ -169,10 +170,11 @@ class Property extends Model
 
     public function getFormattedPriceAttribute(): string
     {
-        $formatted = '₦' . number_format($this->price);
+        $formatted = '₦'.number_format($this->price);
         if ($this->listing_type === 'rent' && $this->price_period) {
-            $formatted .= '/' . str_replace('per_', '', $this->price_period);
+            $formatted .= '/'.str_replace('per_', '', $this->price_period);
         }
+
         return $formatted;
     }
 

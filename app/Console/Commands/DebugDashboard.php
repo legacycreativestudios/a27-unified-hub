@@ -25,14 +25,15 @@ class DebugDashboard extends Command
      */
     public function handle()
     {
-        $this->info("Starting Debug...");
+        $this->info('Starting Debug...');
 
-        $user = \App\Models\User::where('email', 'like', '%candidate%')->first() 
-               ?? \App\Models\User::has('jobApplications')->first() 
+        $user = \App\Models\User::where('email', 'like', '%candidate%')->first()
+               ?? \App\Models\User::has('jobApplications')->first()
                ?? \App\Models\User::latest()->first();
-        
-        if (!$user) {
-            $this->error("No users found.");
+
+        if (! $user) {
+            $this->error('No users found.');
+
             return;
         }
 
@@ -50,9 +51,9 @@ class DebugDashboard extends Command
 
         // 2. Applications
         $applications = \App\Models\JobApplication::where('applicant_id', $user->id)->get();
-        $this->line("User Applications: " . $applications->count());
+        $this->line('User Applications: '.$applications->count());
         $appliedIds = $applications->pluck('job_id')->toArray();
-        $this->line("Applied Job IDs: " . implode(', ', $appliedIds));
+        $this->line('Applied Job IDs: '.implode(', ', $appliedIds));
 
         // 3. Recommended availability
         $availableForRec = \App\Models\JobListing::where('status', 'active')
@@ -64,18 +65,18 @@ class DebugDashboard extends Command
         $this->line("Jobs available for recommendation (Active - Applied): $availableForRec");
 
         // 4. Interviews
-        $interviews = \App\Models\Interview::whereHas('application', fn($q) => $q->where('applicant_id', $user->id))->get();
-        $this->line("Interviews found via relation: " . $interviews->count());
-        foreach($interviews as $i) {
+        $interviews = \App\Models\Interview::whereHas('application', fn ($q) => $q->where('applicant_id', $user->id))->get();
+        $this->line('Interviews found via relation: '.$interviews->count());
+        foreach ($interviews as $i) {
             $this->line(" - ID: {$i->id}, Scheduled: {$i->scheduled_at}, Status: {$i->status}");
         }
 
         // 5. Check 'interviewed' applications linkage
         $intApps = $applications->where('status', 'interviewed');
-        $this->line("Applications with status 'interviewed': " . $intApps->count());
-        foreach($intApps as $app) {
+        $this->line("Applications with status 'interviewed': ".$intApps->count());
+        foreach ($intApps as $app) {
             $hasInt = $app->interview()->exists();
-            $this->line(" - App ID {$app->id}: Has Interview Record? " . ($hasInt ? "YES" : "NO"));
+            $this->line(" - App ID {$app->id}: Has Interview Record? ".($hasInt ? 'YES' : 'NO'));
         }
     }
 }

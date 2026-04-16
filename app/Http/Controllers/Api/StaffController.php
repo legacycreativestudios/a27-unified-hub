@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\JobListing;
-use App\Models\Property;
 use App\Models\CleaningBooking;
 use App\Models\DesignProject;
+use App\Models\JobListing;
+use App\Models\Property;
 use App\Notifications\SystemNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class StaffController extends Controller
 {
@@ -20,9 +19,10 @@ class StaffController extends Controller
     private function checkStaff(Request $request): ?JsonResponse
     {
         $user = $request->user();
-        if (!$user || (!$user->isStaff() && !$user->isAdmin())) {
+        if (! $user || (! $user->isStaff() && ! $user->isAdmin())) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
+
         return null;
     }
 
@@ -31,7 +31,9 @@ class StaffController extends Controller
      */
     public function stats(Request $request): JsonResponse
     {
-        if ($error = $this->checkStaff($request)) return $error;
+        if ($error = $this->checkStaff($request)) {
+            return $error;
+        }
         $pendingJobs = JobListing::where('status', 'pending')->count();
         $pendingProperties = Property::where('status', 'pending')->count();
         $pendingBookings = CleaningBooking::where('status', 'pending')->count();
@@ -66,7 +68,9 @@ class StaffController extends Controller
      */
     public function queue(Request $request): JsonResponse
     {
-        if ($error = $this->checkStaff($request)) return $error;
+        if ($error = $this->checkStaff($request)) {
+            return $error;
+        }
         $type = $request->get('type', 'all');
         $items = [];
 
@@ -85,8 +89,8 @@ class StaffController extends Controller
                         'subtitle' => $job->employer?->company_name ?? $job->employer?->name,
                         'details' => [
                             'location' => $job->location,
-                            'salary' => $job->salary_min && $job->salary_max 
-                                ? "₦" . number_format($job->salary_min) . " - ₦" . number_format($job->salary_max)
+                            'salary' => $job->salary_min && $job->salary_max
+                                ? '₦'.number_format($job->salary_min).' - ₦'.number_format($job->salary_max)
                                 : 'Not specified',
                             'type' => $job->job_type,
                         ],
@@ -113,7 +117,7 @@ class StaffController extends Controller
                         'subtitle' => $property->agent?->name ?? 'Unknown agent',
                         'details' => [
                             'location' => "{$property->city}, {$property->state}",
-                            'price' => "₦" . number_format($property->price),
+                            'price' => '₦'.number_format($property->price),
                             'type' => $property->property_type,
                         ],
                         'created_at' => $property->created_at->diffForHumans(),
@@ -135,7 +139,7 @@ class StaffController extends Controller
                     return [
                         'id' => $booking->id,
                         'type' => 'booking',
-                        'title' => ucfirst(str_replace('_', ' ', $booking->service_type)) . ' Cleaning',
+                        'title' => ucfirst(str_replace('_', ' ', $booking->service_type)).' Cleaning',
                         'subtitle' => $booking->user?->name ?? 'Unknown',
                         'details' => [
                             'date' => $booking->date,
@@ -164,6 +168,7 @@ class StaffController extends Controller
                         'full_home' => 'Full Home',
                         'commercial' => 'Commercial',
                     ];
+
                     return [
                         'id' => $project->id,
                         'type' => 'design',
@@ -183,7 +188,7 @@ class StaffController extends Controller
         }
 
         // Sort by date (oldest first for FIFO processing)
-        usort($items, fn($a, $b) => strtotime($a['raw_date']) - strtotime($b['raw_date']));
+        usort($items, fn ($a, $b) => strtotime($a['raw_date']) - strtotime($b['raw_date']));
 
         return response()->json([
             'items' => $items,
@@ -201,7 +206,9 @@ class StaffController extends Controller
      */
     public function approve(Request $request, string $type, int $id): JsonResponse
     {
-        if ($error = $this->checkStaff($request)) return $error;
+        if ($error = $this->checkStaff($request)) {
+            return $error;
+        }
         $user = $request->user();
         $item = null;
         $ownerId = null;
@@ -241,7 +248,7 @@ class StaffController extends Controller
                 ]);
                 $ownerId = $item->user_id;
                 $notificationTitle = 'Design Project Assigned';
-                $notificationMessage = "Your design project has been assigned to a designer.";
+                $notificationMessage = 'Your design project has been assigned to a designer.';
                 break;
 
             default:
@@ -264,7 +271,7 @@ class StaffController extends Controller
         }
 
         return response()->json([
-            'message' => ucfirst($type) . ' approved successfully',
+            'message' => ucfirst($type).' approved successfully',
             'item' => $item->fresh(),
         ]);
     }
@@ -274,7 +281,9 @@ class StaffController extends Controller
      */
     public function reject(Request $request, string $type, int $id): JsonResponse
     {
-        if ($error = $this->checkStaff($request)) return $error;
+        if ($error = $this->checkStaff($request)) {
+            return $error;
+        }
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:10', 'max:500'],
         ]);
@@ -335,7 +344,7 @@ class StaffController extends Controller
                     $notificationTitle,
                     "Reason: {$validated['reason']}",
                     'error',
-                    '/dashboard', 
+                    '/dashboard',
                     'x-circle',
                     $type
                 ));
@@ -343,7 +352,7 @@ class StaffController extends Controller
         }
 
         return response()->json([
-            'message' => ucfirst($type) . ' rejected',
+            'message' => ucfirst($type).' rejected',
             'item' => $item->fresh(),
         ]);
     }
@@ -353,7 +362,9 @@ class StaffController extends Controller
      */
     public function getItem(Request $request, string $type, int $id): JsonResponse
     {
-        if ($error = $this->checkStaff($request)) return $error;
+        if ($error = $this->checkStaff($request)) {
+            return $error;
+        }
         $item = null;
 
         switch ($type) {
@@ -381,7 +392,9 @@ class StaffController extends Controller
      */
     public function activity(Request $request): JsonResponse
     {
-        if ($error = $this->checkStaff($request)) return $error;
+        if ($error = $this->checkStaff($request)) {
+            return $error;
+        }
         // Get recent approvals/rejections processed by this staff
         $userId = $request->user()->id;
 
@@ -394,7 +407,7 @@ class StaffController extends Controller
             ->orderByDesc('updated_at')
             ->limit(20)
             ->get()
-            ->map(fn($j) => [
+            ->map(fn ($j) => [
                 'type' => 'job',
                 'action' => $j->status === 'active' ? 'approved' : 'rejected',
                 'title' => $j->title,

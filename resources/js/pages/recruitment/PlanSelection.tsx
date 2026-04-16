@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Loader2, Check, Star, Calendar, Briefcase } from "lucide-react";
 import { toast } from "sonner";
@@ -85,16 +85,16 @@ const PlanSelection = () => {
 
     if (isLoading) {
         return (
-            <DashboardLayout>
+            
                 <div className="flex items-center justify-center min-h-[60vh]">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
     return (
-        <DashboardLayout>
+        
             <div className="max-w-6xl mx-auto px-4 py-8 md:py-12">
                 <div className="text-center mb-12">
                     <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">Choose a Recruitment Plan</h1>
@@ -188,7 +188,7 @@ const PlanSelection = () => {
                     })}
                 </div>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

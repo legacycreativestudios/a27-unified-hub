@@ -25,7 +25,7 @@ return new class extends Migration
                 'offered',
                 'hired',
                 'rejected',
-                'withdrawn'
+                'withdrawn',
             ])->default('pending');
             $table->text('employer_notes')->nullable();
             $table->text('admin_notes')->nullable();

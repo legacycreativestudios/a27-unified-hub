@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, Outlet } from "react-router-dom";
 import {
   LayoutDashboard,
   Briefcase,
@@ -19,7 +19,8 @@ import {
   Megaphone,
   Inbox,
   Activity,
-  BarChart3
+  BarChart3,
+  ShoppingBag
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/layout/Logo";
@@ -38,6 +39,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useSettings } from "@/hooks/useSettings";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -93,8 +95,11 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   };
 
   const isEmployer = isCompany;
+  const { getSetting } = useSettings('features');
 
   const links = useMemo(() => {
+    const isModuleEnabled = (moduleKey: string) => getSetting(`enable_${moduleKey}`) === '1';
+
     // 1. Admin & Staff Navigation (Unified)
     if (isAdmin || isStaff) {
       return [
@@ -107,9 +112,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           icon: Briefcase,
           subItems: [
             { name: "Dashboard", href: "/dashboard/admin/recruitment" },
-            { name: "Manage Jobs", href: "/dashboard/admin/jobs" },
             { name: "Post New Job", href: "/dashboard/admin/jobs/new" },
-            { name: "Job Applications", href: "/dashboard/admin/jobs/applications" },
             { name: "Interviews", href: "/dashboard/admin/recruitment/interviews" },
             { name: "Commissions", href: "/dashboard/admin/recruitment/commissions" },
             ...(isAdmin ? [
@@ -127,6 +130,18 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             { name: "All Properties", href: "/dashboard/admin/real-estate/properties" },
             { name: "Inquiries", href: "/dashboard/admin/real-estate/inquiries" },
             { name: "Viewings", href: "/dashboard/admin/real-estate/viewings" },
+          ]
+        },
+        {
+          name: "Ecommerce",
+          href: "/dashboard/admin/ecommerce",
+          icon: ShoppingBag,
+          subItems: [
+            { name: "Dashboard", href: "/dashboard/admin/ecommerce" },
+            { name: "Products", href: "/dashboard/admin/ecommerce/products" },
+            { name: "Categories", href: "/dashboard/admin/ecommerce/categories" },
+            { name: "Orders", href: "/dashboard/admin/ecommerce/orders" },
+            ...(isStaff ? [{ name: "Order Queue", href: "/dashboard/staff/ecommerce/orders" }] : []),
           ]
         },
         { name: "Cleaning", href: "/dashboard/admin/cleaning", icon: Sparkles },
@@ -158,9 +173,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           icon: Briefcase,
           subItems: [
             { name: "Overview", href: "/dashboard/recruitment/employer" },
-            { name: "Manage Jobs", href: "/dashboard/recruitment/employer/manage" },
             { name: "Post New Job", href: "/dashboard/recruitment/jobs/new" },
-            { name: "Job Applications", href: "/dashboard/recruitment/employer/applications" },
             { name: "Invitations", href: "/dashboard/recruitment/employer/invitations" },
             { name: "Interviews", href: "/dashboard/recruitment/employer/interviews" },
             { name: "Commissions", href: "/dashboard/recruitment/employer/commissions" },
@@ -179,12 +192,29 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             { name: "Viewing Tours", href: "/dashboard/real-estate/viewings" },
           ]
         },
+        {
+          name: "Ecommerce",
+          href: "/dashboard/ecommerce",
+          icon: ShoppingBag,
+          subItems: [
+            { name: "Overview",          href: "/dashboard/ecommerce" },
+            { name: "My Orders",         href: "/dashboard/ecommerce/orders" },
+            { name: "Browse Marketplace", href: "/services/ecommerce" },
+          ]
+        },
         { name: "Cleaning", href: "/dashboard/cleaning", icon: Sparkles },
-        { name: "Interior Design", href: "/dashboard/interior-design", icon: Paintbrush },
+        { name: "Interior Design", href: "/dashboard/design", icon: Paintbrush },
         { name: "My Media", href: "/dashboard/media", icon: Image },
         { name: "Announcements", href: "/dashboard/announcements", icon: Megaphone },
         { name: "Settings", href: "/dashboard/settings", icon: Settings },
-      ];
+      ].filter(link => {
+        if (link.name === "Recruitment" && !isModuleEnabled('recruitment')) return false;
+        if (link.name === "Real Estate" && !isModuleEnabled('real_estate')) return false;
+        if (link.name === "Shop" && !isModuleEnabled('ecommerce')) return false;
+        if (link.name === "Cleaning" && !isModuleEnabled('cleaning')) return false;
+        if (link.name === "Interior Design" && !isModuleEnabled('interior_design')) return false;
+        return true;
+      });
     }
 
     // 4. Candidate (Default) Navigation
@@ -216,14 +246,31 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           { name: "Viewing Tours", href: "/dashboard/real-estate/viewings" },
         ]
       },
+      {
+        name: "Ecommerce",
+        href: "/dashboard/ecommerce",
+        icon: ShoppingBag,
+        subItems: [
+          { name: "Overview",          href: "/dashboard/ecommerce" },
+          { name: "My Orders",         href: "/dashboard/ecommerce/orders" },
+          { name: "Browse Marketplace", href: "/services/ecommerce" },
+        ]
+      },
       { name: "Cleaning", href: "/dashboard/cleaning", icon: Sparkles },
-      { name: "Interior Design", href: "/dashboard/interior-design", icon: Paintbrush },
+      { name: "Interior Design", href: "/dashboard/design", icon: Paintbrush },
       { name: "My Media", href: "/dashboard/media", icon: Image },
       { name: "Announcements", href: "/dashboard/announcements", icon: Megaphone },
       { name: "Settings", href: "/dashboard/settings", icon: Settings },
-    ];
+    ].filter(link => {
+      if (link.name === "Recruitment" && !isModuleEnabled('recruitment')) return false;
+      if (link.name === "Real Estate" && !isModuleEnabled('real_estate')) return false;
+      if (link.name === "Shop" && !isModuleEnabled('ecommerce')) return false;
+      if (link.name === "Cleaning" && !isModuleEnabled('cleaning')) return false;
+      if (link.name === "Interior Design" && !isModuleEnabled('interior_design')) return false;
+      return true;
+    });
 
-  }, [isAdmin, isStaff, isEmployer]);
+  }, [isAdmin, isStaff, isEmployer, getSetting]);
 
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
@@ -239,13 +286,13 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       )
     );
 
-    if (activeLink) {
+    if (activeLink && !expandedGroups[activeLink.name]) {
       setExpandedGroups(prev => ({
         ...prev,
         [activeLink.name]: true
       }));
     }
-  }, [location.pathname, links]);
+  }, [location.pathname, links, expandedGroups]);
 
   const toggleGroup = (name: string) => {
     setExpandedGroups(prev => ({
@@ -384,7 +431,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
 };
 
 interface DashboardLayoutProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 import { AutoUpdateManager } from "@/components/AutoUpdateManager";
@@ -517,7 +564,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
           {/* Independent Scrolling Content Area */}
           <main className="flex-1 overflow-y-auto p-4 lg:p-6 bg-sidebar/5">
-            {children}
+            {children || <Outlet />}
           </main>
         </div>
       </div>

@@ -7,8 +7,8 @@ use App\Models\Property;
 use App\Models\PropertyInquiry;
 use App\Models\PropertyViewing;
 use App\Notifications\PropertyStatusUpdate;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class AdminRealEstateController extends Controller
 {
@@ -17,9 +17,9 @@ class AdminRealEstateController extends Controller
      */
     public function stats(Request $request): JsonResponse
     {
-        \Illuminate\Support\Facades\Log::info("AdminRealEstateController@stats called by user: " . ($request->user() ? $request->user()->email : 'Guest'));
-        
-        if (!$request->user() || !($request->user()->isAdmin() || $request->user()->role === 'staff')) {
+        \Illuminate\Support\Facades\Log::info('AdminRealEstateController@stats called by user: '.($request->user() ? $request->user()->email : 'Guest'));
+
+        if (! $request->user() || ! ($request->user()->isAdmin() || $request->user()->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -35,7 +35,7 @@ class AdminRealEstateController extends Controller
                 ->where('preferred_date', '>=', now())
                 ->count(),
             'pending_inquiries' => PropertyInquiry::where('status', 'pending')->count(),
-                
+
             'recent_activities' => $this->getRecentActivities(),
         ];
 
@@ -68,12 +68,12 @@ class AdminRealEstateController extends Controller
             ->toBase()
             ->map(function ($item) {
                 return [
-                    'id' => 'inq_' . $item->id,
+                    'id' => 'inq_'.$item->id,
                     'type' => 'inquiry',
-                    'title' => 'New inquiry for ' . ($item->property->title ?? 'Deleted Property'),
+                    'title' => 'New inquiry for '.($item->property->title ?? 'Deleted Property'),
                     'user' => $item->user->name ?? 'Unknown User',
                     'time' => $item->created_at->diffForHumans(),
-                    'created_at' => $item->created_at
+                    'created_at' => $item->created_at,
                 ];
             });
 
@@ -84,12 +84,12 @@ class AdminRealEstateController extends Controller
             ->toBase()
             ->map(function ($item) {
                 return [
-                    'id' => 'prop_' . $item->id,
+                    'id' => 'prop_'.$item->id,
                     'type' => 'listing',
-                    'title' => 'New property listed: ' . $item->title,
+                    'title' => 'New property listed: '.$item->title,
                     'user' => $item->agent->name ?? 'System',
                     'time' => $item->created_at->diffForHumans(),
-                    'created_at' => $item->created_at
+                    'created_at' => $item->created_at,
                 ];
             });
 
@@ -104,14 +104,14 @@ class AdminRealEstateController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        if (!$request->user() || !($request->user()->isAdmin() || $request->user()->role === 'staff')) {
+        if (! $request->user() || ! ($request->user()->isAdmin() || $request->user()->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
         $query = Property::with(['agent:id,name']);
 
         if ($request->filled('search')) {
             $query->where('title', 'like', "%{$request->search}%")
-                  ->orWhere('city', 'like', "%{$request->search}%");
+                ->orWhere('city', 'like', "%{$request->search}%");
         }
 
         if ($request->filled('status')) {
@@ -156,7 +156,7 @@ class AdminRealEstateController extends Controller
             try {
                 $validated['description'] = clean($validated['description']);
             } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::warning("Purifier failed in AdminRealEstateController@store: " . $e->getMessage());
+                \Illuminate\Support\Facades\Log::warning('Purifier failed in AdminRealEstateController@store: '.$e->getMessage());
             }
         }
 
@@ -170,9 +170,10 @@ class AdminRealEstateController extends Controller
      */
     public function show(Request $request, Property $property): JsonResponse
     {
-        if (!$request->user() || !($request->user()->isAdmin() || $request->user()->role === 'staff')) {
+        if (! $request->user() || ! ($request->user()->isAdmin() || $request->user()->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
+
         return response()->json($property->load('agent:id,name'));
     }
 
@@ -201,13 +202,11 @@ class AdminRealEstateController extends Controller
             'featured_image' => 'nullable|string',
         ]);
 
-
-
         if (isset($validated['description'])) {
             try {
                 $validated['description'] = clean($validated['description']);
             } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::warning("Purifier failed in AdminRealEstateController@update: " . $e->getMessage());
+                \Illuminate\Support\Facades\Log::warning('Purifier failed in AdminRealEstateController@update: '.$e->getMessage());
             }
         }
 
@@ -219,15 +218,15 @@ class AdminRealEstateController extends Controller
             // Notify interested users (those who inquired or saved)
             $inquirers = PropertyInquiry::where('property_id', $property->id)->pluck('user_id');
             $savers = $property->savedByUsers()->pluck('user_id');
-            
+
             $userIds = $inquirers->merge($savers)->unique();
-            
+
             $users = \App\Models\User::whereIn('id', $userIds)->get();
             foreach ($users as $u) {
                 try {
                     $u->notify(new PropertyStatusUpdate($property, $oldStatus, $newStatus));
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning("Status update notification failed for user {$u->id}: " . $e->getMessage());
+                    \Illuminate\Support\Facades\Log::warning("Status update notification failed for user {$u->id}: ".$e->getMessage());
                 }
             }
         }
@@ -241,6 +240,7 @@ class AdminRealEstateController extends Controller
     public function destroy(Property $property): JsonResponse
     {
         $property->delete();
+
         return response()->json(null, 204);
     }
 
@@ -249,23 +249,23 @@ class AdminRealEstateController extends Controller
      */
     public function inquiries(Request $request): JsonResponse
     {
-        if (!$request->user() || !($request->user()->isAdmin() || $request->user()->role === 'staff')) {
+        if (! $request->user() || ! ($request->user()->isAdmin() || $request->user()->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
         $query = PropertyInquiry::with(['property:id,title', 'user:id,name,email']);
 
         if ($request->filled('search')) {
             $search = $request->search; // Define $search variable
-            $query->whereHas('property', function($q) use ($search) {
+            $query->whereHas('property', function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%");
             })->orWhere('message', 'like', "%{$search}%")
-              ->orWhereHas('user', function($uq) use ($search) {
-                  $uq->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhereHas('profile', function($pq) use ($search) {
-                        $pq->where('phone', 'like', "%{$search}%");
-                    });
-              });
+                ->orWhereHas('user', function ($uq) use ($search) {
+                    $uq->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhereHas('profile', function ($pq) use ($search) {
+                            $pq->where('phone', 'like', "%{$search}%");
+                        });
+                });
         }
 
         return response()->json(
@@ -278,7 +278,7 @@ class AdminRealEstateController extends Controller
      */
     public function viewings(Request $request): JsonResponse
     {
-        if (!$request->user() || !($request->user()->isAdmin() || $request->user()->role === 'staff')) {
+        if (! $request->user() || ! ($request->user()->isAdmin() || $request->user()->role === 'staff')) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
         $query = PropertyViewing::with(['property:id,title,city', 'user:id,name,email', 'user.profile:user_id,phone', 'agent:id,name'])
@@ -286,16 +286,16 @@ class AdminRealEstateController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->whereHas('property', function($pq) use ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('property', function ($pq) use ($search) {
                     $pq->where('title', 'like', "%{$search}%")
-                      ->orWhere('city', 'like', "%{$search}%");
-                })->orWhereHas('user', function($uq) use ($search) {
+                        ->orWhere('city', 'like', "%{$search}%");
+                })->orWhereHas('user', function ($uq) use ($search) {
                     $uq->where('name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%")
-                      ->orWhereHas('profile', function($pq) use ($search) {
-                          $pq->where('phone', 'like', "%{$search}%");
-                      });
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhereHas('profile', function ($pq) use ($search) {
+                            $pq->where('phone', 'like', "%{$search}%");
+                        });
                 });
             });
         }
@@ -311,10 +311,10 @@ class AdminRealEstateController extends Controller
     public function showViewing($id): JsonResponse
     {
         $viewing = PropertyViewing::with([
-            'property', 
-            'user', 
-            'user.profile', 
-            'agent'
+            'property',
+            'user',
+            'user.profile',
+            'agent',
         ])->findOrFail($id);
 
         return response()->json($viewing);
@@ -326,7 +326,7 @@ class AdminRealEstateController extends Controller
     public function confirmViewing(Request $request, $id): JsonResponse
     {
         $viewing = PropertyViewing::findOrFail($id);
-        
+
         $validated = $request->validate([
             'confirmed_date' => 'required|date|after_or_equal:today',
             'confirmed_time' => 'required|string',
@@ -340,7 +340,7 @@ class AdminRealEstateController extends Controller
 
         return response()->json([
             'message' => 'Viewing confirmed successfully',
-            'viewing' => $viewing
+            'viewing' => $viewing,
         ]);
     }
 
@@ -350,7 +350,7 @@ class AdminRealEstateController extends Controller
     public function rescheduleViewing(Request $request, $id): JsonResponse
     {
         $viewing = PropertyViewing::findOrFail($id);
-        
+
         $validated = $request->validate([
             'date' => 'required|date|after_or_equal:today',
             'time' => 'required|string',
@@ -366,7 +366,7 @@ class AdminRealEstateController extends Controller
 
         return response()->json([
             'message' => 'Viewing rescheduled successfully',
-            'viewing' => $viewing
+            'viewing' => $viewing,
         ]);
     }
 
@@ -376,7 +376,7 @@ class AdminRealEstateController extends Controller
     public function assignAgent(Request $request, $id): JsonResponse
     {
         $viewing = PropertyViewing::findOrFail($id);
-        
+
         $validated = $request->validate([
             'agent_id' => 'required|exists:users,id',
         ]);
@@ -387,7 +387,7 @@ class AdminRealEstateController extends Controller
 
         return response()->json([
             'message' => 'Agent assigned successfully',
-            'viewing' => $viewing->load('agent:id,name')
+            'viewing' => $viewing->load('agent:id,name'),
         ]);
     }
 
@@ -398,6 +398,7 @@ class AdminRealEstateController extends Controller
     {
         $inquiry = PropertyInquiry::findOrFail($id);
         $inquiry->delete();
+
         return response()->json(null, 204);
     }
 }

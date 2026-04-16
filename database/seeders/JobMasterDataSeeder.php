@@ -2,16 +2,16 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
+use App\Models\EducationLevel;
+use App\Models\EmploymentType;
+use App\Models\ExperienceLevel;
 use App\Models\JobCategory;
 use App\Models\JobIndustry;
 use App\Models\JobRole;
 use App\Models\Skill;
-use App\Models\EmploymentType;
 use App\Models\WorkMode;
-use App\Models\EducationLevel;
-use App\Models\ExperienceLevel;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class JobMasterDataSeeder extends Seeder
 {
@@ -28,7 +28,7 @@ class JobMasterDataSeeder extends Seeder
             'Human Resources & Recruitment', 'Administrative & Office Support', 'Customer Service & Success',
             'Legal & Compliance', 'Engineering', 'Education & Training', 'Project & Program Management',
             'Healthcare & Medical', 'Logistics, Supply Chain & Warehouse', 'Hospitality & Tourism',
-            'Construction & Skilled Trades', 'Real Estate', 'Manufacturing & Production', 'Security & Safety'
+            'Construction & Skilled Trades', 'Real Estate', 'Manufacturing & Production', 'Security & Safety',
         ];
 
         foreach ($categories as $name) {
@@ -44,7 +44,7 @@ class JobMasterDataSeeder extends Seeder
             'Construction', 'Manufacturing', 'Retail & E-commerce', 'Logistics & Transportation',
             'Hospitality & Tourism', 'Telecommunications', 'Energy & Utilities', 'Agriculture',
             'Real Estate', 'Legal Services', 'Government & Public Sector', 'Non-Profit & NGOs',
-            'Automotive', 'Fashion & Lifestyle', 'Sports & Fitness', 'Security Services'
+            'Automotive', 'Fashion & Lifestyle', 'Sports & Fitness', 'Security Services',
         ];
 
         foreach ($industries as $name) {
@@ -55,7 +55,7 @@ class JobMasterDataSeeder extends Seeder
         }
 
         // 2. Job Roles / Functions
-        // Note: For simplicity, we are not strictly linking roles to limited industries yet, 
+        // Note: For simplicity, we are not strictly linking roles to limited industries yet,
         // as many roles (like Accountant) exist in all industries.
         $roles = [
             'Frontend Developer', 'Backend Developer', 'Full Stack Developer', 'Mobile App Developer', 'DevOps Engineer',
@@ -68,7 +68,7 @@ class JobMasterDataSeeder extends Seeder
             'Site Supervisor', 'Quality Assurance Engineer', 'IT Support Officer', 'Network Engineer',
             'Cybersecurity Analyst', 'Legal Officer', 'Compliance Manager', 'Medical Doctor', 'Nurse', 'Pharmacist',
             'Lab Technician', 'Teacher', 'Lecturer', 'Instructor', 'Logistics Officer', 'Supply Chain Manager',
-            'Warehouse Supervisor', 'Procurement Officer', 'Security Officer', 'Facility Manager'
+            'Warehouse Supervisor', 'Procurement Officer', 'Security Officer', 'Facility Manager',
         ];
 
         foreach ($roles as $name) {
@@ -84,22 +84,22 @@ class JobMasterDataSeeder extends Seeder
                 'JavaScript', 'TypeScript', 'React', 'Vue.js', 'Angular', 'Node.js', 'Laravel', 'PHP',
                 'Python', 'Django', 'Java', 'Spring Boot', 'C#', '.NET', 'SQL', 'PostgreSQL', 'MySQL',
                 'MongoDB', 'REST APIs', 'GraphQL', 'Docker', 'Kubernetes', 'AWS', 'Azure', 'Google Cloud',
-                'Linux', 'CI/CD', 'Git'
+                'Linux', 'CI/CD', 'Git',
             ],
             'design' => [
                 'Figma', 'Adobe XD', 'Photoshop', 'Illustrator', 'InDesign', 'After Effects',
                 'Premiere Pro', 'Motion Design', 'Brand Design', 'UI Design', 'UX Research',
-                'Wireframing', 'Prototyping'
+                'Wireframing', 'Prototyping',
             ],
             'business' => [
                 'Digital Marketing', 'SEO', 'SEM', 'Email Marketing', 'Content Strategy', 'Copywriting',
                 'Market Research', 'Sales Strategy', 'Lead Generation', 'CRM Management', 'Negotiation',
-                'Customer Relationship Management'
+                'Customer Relationship Management',
             ],
             'soft' => [
                 'Communication', 'Leadership', 'Problem Solving', 'Critical Thinking', 'Time Management',
-                'Team Collaboration', 'Adaptability', 'Decision Making', 'Conflict Resolution', 'Presentation Skills'
-            ]
+                'Team Collaboration', 'Adaptability', 'Decision Making', 'Conflict Resolution', 'Presentation Skills',
+            ],
         ];
 
         foreach ($skillSets as $type => $skills) {
@@ -132,7 +132,7 @@ class JobMasterDataSeeder extends Seeder
         // 6. Education Levels
         $educationLevels = [
             'No Formal Education', 'Secondary School', 'Diploma', 'Associate Degree',
-            'Bachelor\'s Degree', 'Master\'s Degree', 'Doctorate', 'Professional Certification'
+            'Bachelor\'s Degree', 'Master\'s Degree', 'Doctorate', 'Professional Certification',
         ];
         foreach ($educationLevels as $index => $name) {
             EducationLevel::firstOrCreate(
@@ -160,7 +160,7 @@ class JobMasterDataSeeder extends Seeder
                     'years_min' => $level['min'],
                     'years_max' => $level['max'],
                     'sort_order' => $index,
-                    'is_active' => true
+                    'is_active' => true,
                 ]
             );
         }

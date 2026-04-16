@@ -1,32 +1,25 @@
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { useAuth } from '@/contexts/AuthContext';
 
 export const useMaintenanceMode = () => {
-    const [maintenanceMode, setMaintenanceMode] = useState<boolean>(false);
-    const [loading, setLoading] = useState(true);
     const { user } = useAuth();
 
-    const fetchStatus = async () => {
-        try {
+    const { 
+        data: maintenanceMode = false, 
+        isLoading: loading, 
+        refetch 
+    } = useQuery({
+        queryKey: ['maintenance-status'],
+        queryFn: async () => {
             const response = await axios.get('/public/maintenance-status');
-            setMaintenanceMode(response.data.maintenance_mode);
-        } catch (error) {
-            console.error("Failed to fetch maintenance status", error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchStatus();
-
-        // Refresh status every 2 minutes for long-running tabs
-        const interval = setInterval(fetchStatus, 120000);
-        return () => clearInterval(interval);
-    }, []);
+            return response.data.maintenance_mode as boolean;
+        },
+        staleTime: 1000 * 60 * 2, // 2 minutes
+        refetchOnWindowFocus: false,
+    });
 
     const isRestricted = maintenanceMode && (!user || user.role !== 'admin');
 
-    return { maintenanceMode, loading, isRestricted, refetch: fetchStatus };
+    return { maintenanceMode, loading, isRestricted, refetch };
 };

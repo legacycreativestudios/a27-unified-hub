@@ -1,10 +1,10 @@
 <?php
 
+use Carbon\Carbon;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -20,7 +20,7 @@ return new class extends Migration
 
         foreach ($inquiriesWithViewings as $inquiry) {
             $viewingDate = Carbon\Carbon::parse($inquiry->viewing_date);
-            
+
             DB::table('property_viewings')->insert([
                 'property_id' => $inquiry->property_id,
                 'user_id' => $inquiry->user_id,

@@ -31,7 +31,7 @@ return new class extends Migration
                 'in_progress',
                 'completed',
                 'cancelled',
-                'refunded'
+                'refunded',
             ])->default('pending_payment');
             $table->string('payment_reference')->nullable();
             $table->integer('rating')->nullable(); // 1-5

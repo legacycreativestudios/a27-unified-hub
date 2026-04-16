@@ -2,18 +2,15 @@
 
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
 class AnnouncementMailable extends BaseMailable
 {
     // Traits extracted to BaseMailable
 
     public $announcement;
+
     public $user;
 
     /**
@@ -31,7 +28,7 @@ class AnnouncementMailable extends BaseMailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'New Announcement: ' . $this->announcement->title,
+            subject: 'New Announcement: '.$this->announcement->title,
         );
     }
 

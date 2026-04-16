@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Inquiry;
-use Illuminate\Http\Request;
-use App\Notifications\NewInquiryNotification;
 use App\Models\User;
+use App\Notifications\NewInquiryNotification;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class InquiryController extends Controller
 {
@@ -65,12 +65,12 @@ class InquiryController extends Controller
                 $member->notify(new NewInquiryNotification($inquiry));
             }
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Inquiry Notification Failed: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Inquiry Notification Failed: '.$e->getMessage());
         }
 
         return response()->json([
             'message' => 'Inquiry submitted successfully',
-            'inquiry' => $inquiry
+            'inquiry' => $inquiry,
         ], 201);
     }
 
@@ -80,8 +80,10 @@ class InquiryController extends Controller
     public function show(Inquiry $inquiry): JsonResponse
     {
         $inquiry->load('user:id,name,email');
+
         return response()->json($inquiry);
     }
+
     public function update(Request $request, Inquiry $inquiry): JsonResponse
     {
         $validated = $request->validate([
@@ -93,7 +95,7 @@ class InquiryController extends Controller
 
         return response()->json([
             'message' => 'Inquiry updated successfully',
-            'inquiry' => $inquiry
+            'inquiry' => $inquiry,
         ]);
     }
 
@@ -103,6 +105,7 @@ class InquiryController extends Controller
     public function destroy(Inquiry $inquiry): JsonResponse
     {
         $inquiry->delete();
+
         return response()->json(['message' => 'Inquiry deleted successfully']);
     }
 }

@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\EmailTemplate;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class EmailTemplateController extends Controller
 {
@@ -15,6 +15,7 @@ class EmailTemplateController extends Controller
     public function index(Request $request): JsonResponse
     {
         $this->authorizeAdmin($request);
+
         return response()->json(['templates' => EmailTemplate::all()]);
     }
 
@@ -26,7 +27,7 @@ class EmailTemplateController extends Controller
         $this->authorizeAdmin($request);
         $template = EmailTemplate::find($id);
 
-        if (!$template) {
+        if (! $template) {
             return response()->json(['message' => 'Template not found'], 404);
         }
 
@@ -41,7 +42,7 @@ class EmailTemplateController extends Controller
         $this->authorizeAdmin($request);
         $template = EmailTemplate::find($id);
 
-        if (!$template) {
+        if (! $template) {
             return response()->json(['message' => 'Template not found'], 404);
         }
 
@@ -54,7 +55,7 @@ class EmailTemplateController extends Controller
 
         return response()->json([
             'message' => 'Template updated successfully',
-            'template' => $template
+            'template' => $template,
         ]);
     }
 
@@ -64,13 +65,14 @@ class EmailTemplateController extends Controller
     public function reset(Request $request, $id): JsonResponse
     {
         $this->authorizeAdmin($request);
+
         return response()->json(['message' => 'Reset functionality not implemented yet'], 501);
     }
 
     protected function authorizeAdmin(Request $request)
     {
         $user = $request->user();
-        if (!$user || !$user->isAdmin()) {
+        if (! $user || ! $user->isAdmin()) {
             abort(403, 'Unauthorized. Admin access required.');
         }
     }

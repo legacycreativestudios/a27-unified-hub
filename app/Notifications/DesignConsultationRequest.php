@@ -2,13 +2,13 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use App\Models\DesignProject;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class DesignConsultationRequest extends Notification implements ShouldBroadcast, ShouldQueue
 {
@@ -39,14 +39,14 @@ class DesignConsultationRequest extends Notification implements ShouldBroadcast,
     {
         $user = $this->project->user;
         $date = \Illuminate\Support\Carbon::parse($this->project->preferred_date)->format('M d, Y');
-        
+
         return (new MailMessage)
-            ->subject("New Design Consultation Request")
-            ->greeting('Hello ' . $notifiable->name . ',')
+            ->subject('New Design Consultation Request')
+            ->greeting('Hello '.$notifiable->name.',')
             ->line("A new design consultation has been requested by {$user->name}.")
             ->line("Preferred Date: {$date}")
             ->line("Style Preference: {$this->project->style_preference}")
-            ->action('View Details', url("/dashboard/staff"))
+            ->action('View Details', url('/dashboard/staff'))
             ->line('Please review and assign a designer.');
     }
 
@@ -56,12 +56,13 @@ class DesignConsultationRequest extends Notification implements ShouldBroadcast,
     public function toArray(object $notifiable): array
     {
         $user = $this->project->user;
+
         return [
             'id' => $this->id,
-            'title' => "New Consultation Request",
+            'title' => 'New Consultation Request',
             'message' => "{$user->name} requested a design consultation.",
             'type' => 'info',
-            'link' => "/dashboard/staff",
+            'link' => '/dashboard/staff',
             'icon' => 'palette',
             'module' => 'design',
             'project_id' => $this->project->id,

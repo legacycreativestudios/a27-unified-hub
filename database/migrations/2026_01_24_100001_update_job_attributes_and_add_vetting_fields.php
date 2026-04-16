@@ -15,7 +15,7 @@ return new class extends Migration
         // 1. Update Experience Levels
         if (Schema::hasTable('experience_levels')) {
             Schema::table('experience_levels', function (Blueprint $table) {
-                if (!Schema::hasColumn('experience_levels', 'rank')) {
+                if (! Schema::hasColumn('experience_levels', 'rank')) {
                     $table->integer('rank')->default(0)->after('slug');
                 }
             });
@@ -30,7 +30,7 @@ return new class extends Migration
         // 2. Update Education Levels
         if (Schema::hasTable('education_levels')) {
             Schema::table('education_levels', function (Blueprint $table) {
-                if (!Schema::hasColumn('education_levels', 'rank')) {
+                if (! Schema::hasColumn('education_levels', 'rank')) {
                     $table->integer('rank')->default(0)->after('slug');
                 }
             });
@@ -47,10 +47,10 @@ return new class extends Migration
         // 3. Add Vetting Fields to Job Applications
         if (Schema::hasTable('job_applications')) {
             Schema::table('job_applications', function (Blueprint $table) {
-                if (!Schema::hasColumn('job_applications', 'vetting_score')) {
+                if (! Schema::hasColumn('job_applications', 'vetting_score')) {
                     $table->decimal('vetting_score', 5, 2)->nullable()->after('match_score');
                 }
-                if (!Schema::hasColumn('job_applications', 'vetting_notes')) {
+                if (! Schema::hasColumn('job_applications', 'vetting_notes')) {
                     $table->json('vetting_notes')->nullable()->after('vetting_score');
                 }
             });
@@ -63,7 +63,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('job_applications', function (Blueprint $table) {
-             if (Schema::hasColumn('job_applications', 'vetting_score')) {
+            if (Schema::hasColumn('job_applications', 'vetting_score')) {
                 $table->dropColumn('vetting_score');
             }
             if (Schema::hasColumn('job_applications', 'vetting_notes')) {
@@ -72,13 +72,13 @@ return new class extends Migration
         });
 
         Schema::table('experience_levels', function (Blueprint $table) {
-             if (Schema::hasColumn('experience_levels', 'rank')) {
+            if (Schema::hasColumn('experience_levels', 'rank')) {
                 $table->dropColumn('rank');
             }
         });
 
         Schema::table('education_levels', function (Blueprint $table) {
-             if (Schema::hasColumn('education_levels', 'rank')) {
+            if (Schema::hasColumn('education_levels', 'rank')) {
                 $table->dropColumn('rank');
             }
         });

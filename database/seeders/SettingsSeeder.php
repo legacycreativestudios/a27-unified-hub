@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Setting;
+use Illuminate\Database\Seeder;
 
 class SettingsSeeder extends Seeder
 {
@@ -113,6 +113,14 @@ class SettingsSeeder extends Seeder
                 'group' => 'features',
                 'label' => 'Real Estate',
                 'description' => 'Enable the real estate listings module.',
+            ],
+            [
+                'key' => 'enable_ecommerce',
+                'value' => '1',
+                'type' => 'boolean',
+                'group' => 'features',
+                'label' => 'Ecommerce',
+                'description' => 'Enable the ecommerce marketplace module.',
             ],
             [
                 'key' => 'enable_interior_design',

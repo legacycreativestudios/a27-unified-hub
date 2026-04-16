@@ -33,7 +33,7 @@ return new class extends Migration
                 'proposal_accepted',
                 'in_progress',
                 'completed',
-                'cancelled'
+                'cancelled',
             ])->default('inquiry');
             $table->decimal('quoted_amount', 15, 2)->nullable();
             $table->decimal('paid_amount', 15, 2)->default(0);

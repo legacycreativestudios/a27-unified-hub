@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -178,7 +178,7 @@ const AdminViewings = () => {
     };
 
     return (
-        <DashboardLayout>
+        
             <div className="p-6 space-y-6">
                 <div>
                     <h1 className="text-3xl font-bold">Upcoming Viewings</h1>
@@ -506,7 +506,7 @@ const AdminViewings = () => {
                     </DialogContent>
                 </Dialog>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

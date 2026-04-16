@@ -22,10 +22,10 @@ class AdminEmailController extends Controller
 
         if ($request->has('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('recipient', 'like', "%{$search}%")
-                  ->orWhere('subject', 'like', "%{$search}%")
-                  ->orWhere('template_name', 'like', "%{$search}%");
+                    ->orWhere('subject', 'like', "%{$search}%")
+                    ->orWhere('template_name', 'like', "%{$search}%");
             });
         }
 
@@ -49,12 +49,12 @@ class AdminEmailController extends Controller
     public function sendTest(Request $request)
     {
         $request->validate([
-            'email' => 'required|email'
+            'email' => 'required|email',
         ]);
 
         $recipient = $request->email;
-        $title = "Test Email System";
-        $content = "This is a test email sent from the Admin Email System to verify infrastructure.";
+        $title = 'Test Email System';
+        $content = 'This is a test email sent from the Admin Email System to verify infrastructure.';
 
         // Deep Debug Log
         \Illuminate\Support\Facades\Log::info('AdminEmailController: Attempting to send test email', [
@@ -71,15 +71,15 @@ class AdminEmailController extends Controller
                 $title,
                 [$content],
                 'Visit Dashboard',
-                config('app.url') . '/admin/email-logs'
+                config('app.url').'/admin/email-logs'
             ));
-            
+
             return response()->json([
-                'message' => 'Test email sent successfully.'
+                'message' => 'Test email sent successfully.',
             ]);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('AdminEmailController: Failed to send.', ['error' => $e->getMessage()]);
-            
+
             // Update the most recent log entry to failed status
             \App\Models\EmailLog::where('recipient', $recipient)
                 ->where('status', 'sending')
@@ -88,13 +88,13 @@ class AdminEmailController extends Controller
                 ->first()
                 ?->update([
                     'status' => 'failed',
-                    'error_message' => $e->getMessage()
+                    'error_message' => $e->getMessage(),
                 ]);
 
             return response()->json([
                 'message' => 'Failed to send test email.',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
-        } 
+        }
     }
 }

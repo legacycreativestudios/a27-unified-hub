@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\JobApplication;
-use App\Models\Resume;
 use App\Services\VettingService;
+use Illuminate\Console\Command;
 
 class AnalyzeApplications extends Command
 {
@@ -38,13 +37,14 @@ class AnalyzeApplications extends Command
     {
         $query = JobApplication::with(['job', 'resume'])->whereNotNull('resume_id');
 
-        if (!$this->option('force')) {
+        if (! $this->option('force')) {
             $query->whereNull('match_score');
         }
 
         $count = $query->count();
         if ($count === 0) {
-            $this->info("No applications need analysis.");
+            $this->info('No applications need analysis.');
+
             return;
         }
 
@@ -54,22 +54,23 @@ class AnalyzeApplications extends Command
         $bar->start();
 
         foreach ($query->cursor() as $app) {
-            if (!$app->job || !$app->resume) {
+            if (! $app->job || ! $app->resume) {
                 $bar->advance();
+
                 continue;
             }
 
             try {
                 $analysis = $this->vettingService->analyzeApplication($app->job, $app->resume);
-                
+
                 $app->update([
                     'match_score' => $analysis['score'],
-                    'vetting_notes' => $analysis['flags']
+                    'vetting_notes' => $analysis['flags'],
                 ]);
 
             } catch (\Exception $e) {
                 // Log but continue
-                $this->error("Error ID {$app->id}: " . $e->getMessage());
+                $this->error("Error ID {$app->id}: ".$e->getMessage());
             }
 
             $bar->advance();
@@ -77,6 +78,6 @@ class AnalyzeApplications extends Command
 
         $bar->finish();
         $this->newLine();
-        $this->info("Analysis Complete!");
+        $this->info('Analysis Complete!');
     }
 }

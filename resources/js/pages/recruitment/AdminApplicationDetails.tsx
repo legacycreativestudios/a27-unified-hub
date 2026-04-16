@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useParams, Link } from "react-router-dom";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -165,11 +165,11 @@ const AdminApplicationDetails = () => {
 
     if (isLoading || !application) {
         return (
-            <DashboardLayout>
+            
                 <div className="flex items-center justify-center min-h-[60vh]">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
-            </DashboardLayout>
+            
         );
     }
 
@@ -185,11 +185,11 @@ const AdminApplicationDetails = () => {
     };
 
     return (
-        <DashboardLayout>
+        <>
             <div className="space-y-6 max-w-5xl mx-auto p-6">
                 <Button variant="ghost" asChild className="mb-4">
-                    <Link to="/dashboard/admin/jobs/applications">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Back to Applications
+                    <Link to="/dashboard/admin/recruitment">
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Back to Recruitment
                     </Link>
                 </Button>
 
@@ -732,7 +732,7 @@ const AdminApplicationDetails = () => {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </DashboardLayout>
+        </>
     );
 };
 

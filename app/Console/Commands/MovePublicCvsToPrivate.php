@@ -56,7 +56,7 @@ class MovePublicCvsToPrivate extends Command
                         $errors++;
                     }
                 } catch (\Exception $e) {
-                    $this->error("Error moving {$path}: " . $e->getMessage());
+                    $this->error("Error moving {$path}: ".$e->getMessage());
                     $errors++;
                 }
             } elseif (Storage::disk('private')->exists($path)) {
@@ -66,7 +66,7 @@ class MovePublicCvsToPrivate extends Command
             }
         }
 
-        $this->info("Migration completed.");
+        $this->info('Migration completed.');
         $this->info("Moved: {$count}");
         $this->info("Errors: {$errors}");
     }

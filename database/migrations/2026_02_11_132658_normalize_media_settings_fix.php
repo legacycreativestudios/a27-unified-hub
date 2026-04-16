@@ -1,8 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -15,7 +13,7 @@ return new class extends Migration
         if ($setting) {
             $setting->update([
                 'value' => 'image/png,image/jpeg,image/gif,image/webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/csv',
-                'description' => 'Standard list of allowed MIME types for media uploads.'
+                'description' => 'Standard list of allowed MIME types for media uploads.',
             ]);
         }
     }

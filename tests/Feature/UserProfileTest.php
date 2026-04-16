@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Models\UserProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -74,7 +73,7 @@ class UserProfileTest extends TestCase
             ->postJson('/api/profile/upgrade', $upgradeData);
 
         $response->assertStatus(200);
-        
+
         $user->refresh();
         $this->assertEquals('pending', $user->verification_status);
         $this->assertEquals('Requested Company Ltd', $user->company_name);

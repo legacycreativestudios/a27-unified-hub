@@ -35,7 +35,8 @@ class SendInterviewReminders extends Command
             ->get();
 
         if ($upcomingInterviews->isEmpty()) {
-            $this->info("No upcoming interviews requiring reminders.");
+            $this->info('No upcoming interviews requiring reminders.');
+
             return 0;
         }
 

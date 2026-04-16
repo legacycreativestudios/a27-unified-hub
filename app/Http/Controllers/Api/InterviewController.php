@@ -5,11 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Interview;
 use App\Models\JobApplication;
+use App\Notifications\InterviewScheduled;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
-use App\Notifications\SystemNotification;
-use App\Notifications\InterviewScheduled;
 
 class InterviewController extends Controller
 {
@@ -19,8 +18,14 @@ class InterviewController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        
-        $query = Interview::with(['application.job', 'application.applicant', 'scheduler', 'feedback']);
+
+        $query = Interview::with([
+            'application.job:id,title,slug,job_type,location,employer_id', 
+            'application.job.employer:id,name,company_name,avatar',
+            'application.applicant:id,name,email,avatar', 
+            'scheduler:id,name,avatar', 
+            'feedback'
+        ]);
 
         if ($user->isAdmin() || $user->isStaff()) {
             // Admin/Staff can switch between global and personal view
@@ -51,7 +56,7 @@ class InterviewController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->isCompany() && !$user->isAdmin() && !$user->isStaff()) {
+        if (! $user->isCompany() && ! $user->isAdmin() && ! $user->isStaff()) {
             return response()->json(['message' => 'Only employers can schedule interviews'], 403);
         }
 
@@ -74,13 +79,13 @@ class InterviewController extends Controller
         $isInternalUser = $user->isAdmin() || $user->isStaff();
         $isInternalJob = $application->job->employer && ($application->job->employer->isAdmin() || $application->job->employer->isStaff());
 
-        if (!$isOwner && !($isInternalUser && $isInternalJob)) {
-             return response()->json(['message' => 'Unauthorized: You can only schedule interviews for jobs you own or internal company jobs.'], 403);
+        if (! $isOwner && ! ($isInternalUser && $isInternalJob)) {
+            return response()->json(['message' => 'Unauthorized: You can only schedule interviews for jobs you own or internal company jobs.'], 403);
         }
-        
+
         // Enforce Logic: In-person needs location, Video needs link (encouraged)
         if ($validated['type'] === 'in-person' && empty($validated['location'])) {
-             return response()->json(['message' => 'Physical location address is required for in-person interviews.'], 422);
+            return response()->json(['message' => 'Physical location address is required for in-person interviews.'], 422);
         }
 
         $interview = Interview::create([
@@ -112,6 +117,7 @@ class InterviewController extends Controller
     public function show(Interview $interview)
     {
         $this->authorizeAccess($interview);
+
         return response()->json($interview->load(['application.job', 'application.applicant', 'feedback']));
     }
 
@@ -121,10 +127,10 @@ class InterviewController extends Controller
     public function update(Request $request, Interview $interview)
     {
         $this->authorizeAccess($interview);
-        
+
         // Only scheduler can update (Admins can't manage other employers' interviews)
         if (Auth::id() !== $interview->scheduler_id) {
-             return response()->json(['message' => 'Unauthorized to edit this interview'], 403);
+            return response()->json(['message' => 'Unauthorized to edit this interview'], 403);
         }
 
         $validated = $request->validate([
@@ -139,10 +145,10 @@ class InterviewController extends Controller
         $interview->update($validated);
 
         // Notify participants of update
-        $application = $interview->application; 
+        $application = $interview->application;
         $user = Auth::user();
         $notifyUser = $user->id === $interview->scheduler_id ? $application->applicant : $interview->scheduler;
-        
+
         $notifyUser->notify(new InterviewScheduled($interview, 'updated'));
 
         return response()->json($interview);
@@ -162,7 +168,7 @@ class InterviewController extends Controller
         }
 
         // Additional check for Admin/Staff: Ensure it's a management job
-        if (($user->isAdmin() || $user->isStaff()) && !$interview->application->job->isManagementJob()) {
+        if (($user->isAdmin() || $user->isStaff()) && ! $interview->application->job->isManagementJob()) {
             return response()->json(['message' => 'Admins and Staff can only manage feedback for company-owned jobs'], 403);
         }
 
@@ -200,7 +206,7 @@ class InterviewController extends Controller
         return response()->json([
             'message' => 'Feedback submitted successfully',
             'feedback' => $feedback,
-            'interview' => $interview->load('feedback')
+            'interview' => $interview->load('feedback'),
         ]);
     }
 
@@ -211,7 +217,7 @@ class InterviewController extends Controller
         $isEmployer = $interview->application->job->employer_id === $user->id;
         $isApplicant = $interview->application->applicant_id === $user->id;
 
-        if (!$isScheduler && !$isEmployer && !$isApplicant && !$user->isAdmin() && !$user->isStaff()) {
+        if (! $isScheduler && ! $isEmployer && ! $isApplicant && ! $user->isAdmin() && ! $user->isStaff()) {
             abort(403, 'Unauthorized');
         }
     }

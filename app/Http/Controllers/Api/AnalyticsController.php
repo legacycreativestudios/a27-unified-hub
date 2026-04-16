@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\PageView;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
 
 class AnalyticsController extends Controller
 {
@@ -67,29 +67,30 @@ class AnalyticsController extends Controller
             ->map(function ($r) {
                 // Extract domain from referrer URL
                 $parsed = parse_url($r->referrer);
+
                 return [
                     'referrer' => $parsed['host'] ?? $r->referrer,
                     'full_url' => $r->referrer,
-                    'count'    => $r->count,
+                    'count' => $r->count,
                 ];
             });
 
         return response()->json([
-            'total_views'      => $totalViews,
-            'unique_visitors'  => $uniqueVisitors,
-            'today_views'      => $todayViews,
-            'top_pages'        => $topPages,
-            'views_by_day'     => $viewsByDay,
+            'total_views' => $totalViews,
+            'unique_visitors' => $uniqueVisitors,
+            'today_views' => $todayViews,
+            'top_pages' => $topPages,
+            'views_by_day' => $viewsByDay,
             'device_breakdown' => $deviceBreakdown,
-            'referrers'        => $referrers,
-            'period_days'      => $days,
+            'referrers' => $referrers,
+            'period_days' => $days,
         ]);
     }
 
     private function authorizeAdmin(Request $request): void
     {
         $user = $request->user();
-        if (!$user || !$user->isAdmin()) {
+        if (! $user || ! $user->isAdmin()) {
             abort(403, 'Unauthorized.');
         }
     }

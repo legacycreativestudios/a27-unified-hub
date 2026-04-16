@@ -141,7 +141,11 @@ axios.interceptors.response.use(
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(() => {
+        // Initial loading state is true only if we have a token to verify
+        const token = typeof window !== 'undefined' ? localStorage.getItem("auth_token") : null;
+        return !!token;
+    });
 
     const checkAuth = useCallback(async () => {
         try {
@@ -149,6 +153,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const storedToken = localStorage.getItem("auth_token");
 
             if (!storedToken) {
+                // If this is called manually when no token exists
                 setUser(null);
                 setIsLoading(false);
                 return;

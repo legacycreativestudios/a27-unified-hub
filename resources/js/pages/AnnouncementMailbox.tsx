@@ -1,5 +1,5 @@
 import { useState } from "react";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Loader2, Mail, MailOpen, Calendar, ChevronRight, Inbox, ArrowLeft, ChevronLeft } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
@@ -52,7 +52,7 @@ const AnnouncementMailbox = () => {
     };
 
     return (
-        <DashboardLayout>
+        
             <div className="h-[calc(100vh-140px)] md:h-[calc(100vh-100px)] flex bg-background sm:border sm:rounded-xl overflow-hidden sm:shadow-sm max-w-7xl mx-auto my-0 md:my-4 sm:mx-6">
                 {/* Inbox Sidebar */}
                 <div className={cn(
@@ -189,7 +189,7 @@ const AnnouncementMailbox = () => {
                     )}
                 </div>
             </div>
-        </DashboardLayout>
+        
     );
 };
 

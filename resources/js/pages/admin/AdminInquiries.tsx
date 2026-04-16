@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import DashboardLayout from "@/components/dashboard/DashboardLayout";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -159,7 +159,7 @@ const AdminInquiries = () => {
     const filteredInquiries = inquiries; // Filtering is handled server-side now
 
     return (
-        <DashboardLayout>
+        <>
             <div className="p-6 space-y-6">
                 <div className="flex justify-between items-center">
                     <div>
@@ -384,7 +384,7 @@ const AdminInquiries = () => {
                     </DialogContent>
                 </Dialog>
             </div>
-        </DashboardLayout>
+        </>
     );
 };
 

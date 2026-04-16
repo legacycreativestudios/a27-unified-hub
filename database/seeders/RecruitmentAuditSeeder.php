@@ -2,9 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\User;
-use App\Models\UserProfile;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class RecruitmentAuditSeeder extends Seeder
@@ -43,7 +42,7 @@ class RecruitmentAuditSeeder extends Seeder
                 'is_active' => true,
             ]
         );
-        
+
         $this->command->info('Recruitment Audit Accounts Created:');
         $this->command->info('- Staff: audit.staff@example.com');
         $this->command->info('- Candidate: audit.candidate@example.com');

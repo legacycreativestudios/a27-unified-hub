@@ -22,8 +22,11 @@ class JobInvitation extends Model
      * Statuses
      */
     const STATUS_PENDING = 'pending';
+
     const STATUS_ACCEPTED = 'accepted';
+
     const STATUS_REJECTED = 'rejected';
+
     const STATUS_EXPIRED = 'expired';
 
     /**

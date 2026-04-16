@@ -17,18 +17,20 @@ class RecruitmentDashboardController extends Controller
     public function employerStats(Request $request)
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
 
-        if (!$user->isCompany() && !$user->isAdmin()) {
+        if (! $user->isCompany() && ! $user->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        // Cache employer stats for 5 minutes
-        $cacheKey = "user_{$user->id}_recruitment_employer_stats";
+        // Cache employer stats for 5 minutes, specific to filters
+        $jobStatus = $request->query('job_status', 'all');
+        $appStatus = $request->query('app_status', 'all');
+        $cacheKey = "user_{$user->id}_recruitment_employer_stats_{$jobStatus}_{$appStatus}";
 
-        return Cache::remember($cacheKey, 300, function() use ($user) {
+        return Cache::remember($cacheKey, 300, function () use ($user, $request) {
             // Get Employer's Job IDs
             $jobIds = \App\Models\JobListing::where('employer_id', $user->id)->pluck('id');
 
@@ -36,10 +38,10 @@ class RecruitmentDashboardController extends Controller
             $activeJobs = \App\Models\JobListing::where('employer_id', $user->id)
                 ->where('status', 'active')
                 ->count();
-            
+
             $totalApplications = JobApplication::whereIn('job_id', $jobIds)->count();
-            
-            $interviews = Interview::whereHas('application', fn($q) => $q->whereIn('job_id', $jobIds))
+
+            $interviews = Interview::whereHas('application', fn ($q) => $q->whereIn('job_id', $jobIds))
                 ->where('status', 'scheduled')
                 ->count();
 
@@ -64,7 +66,7 @@ class RecruitmentDashboardController extends Controller
                 ->groupBy('date')
                 ->orderBy('date')
                 ->get()
-                ->map(fn($item) => ['date' => $item->date, 'count' => $item->count]);
+                ->map(fn ($item) => ['date' => $item->date, 'count' => $item->count]);
 
             // Fill in missing dates for the chart
             $chartData = [];
@@ -73,13 +75,13 @@ class RecruitmentDashboardController extends Controller
                 $found = $trend->firstWhere('date', $date);
                 $chartData[] = [
                     'date' => \Carbon\Carbon::parse($date)->format('M d'),
-                    'applications' => $found ? $found['count'] : 0
+                    'applications' => $found ? $found['count'] : 0,
                 ];
             }
 
             // 4. Upcoming Interviews
             $upcomingInterviews = Interview::with(['application.applicant', 'application.job:id,title'])
-                ->whereHas('application', fn($q) => $q->whereIn('job_id', $jobIds))
+                ->whereHas('application', fn ($q) => $q->whereIn('job_id', $jobIds))
                 ->where('scheduled_at', '>=', now())
                 ->orderBy('scheduled_at')
                 ->take(5)
@@ -91,14 +93,14 @@ class RecruitmentDashboardController extends Controller
                 ->orderByDesc('created_at')
                 ->take(5)
                 ->get()
-                ->map(function($app) {
+                ->map(function ($app) {
                     return [
                         'id' => $app->id,
                         'type' => 'application',
                         'title' => 'New Application',
                         'description' => "{$app->applicant->name} applied for {$app->job->title}",
                         'time' => $app->created_at->diffForHumans(),
-                        'user' => $app->applicant
+                        'user' => $app->applicant,
                     ];
                 });
 
@@ -108,28 +110,79 @@ class RecruitmentDashboardController extends Controller
                     'total_applications' => $totalApplications,
                     'interviews_scheduled' => $interviews,
                     'hired_candidates' => $hired,
+                    'safety_alerts' => \App\Models\JobReport::whereIn('job_id', $jobIds)->where('status', 'pending')->count(),
+                ],
+                'queues' => [
+                    'jobs' => \App\Models\JobListing::where('employer_id', $user->id)
+                        ->when($request->query('job_status'), fn ($q, $s) => $q->where('status', $s))
+                        ->latest()
+                        ->limit(100)
+                        ->get()
+                        ->map(fn ($job) => [
+                            'id' => $job->id,
+                            'title' => $job->title,
+                            'status' => $job->status,
+                            'created_at' => $job->created_at->diffForHumans(),
+                            'is_featured' => $job->is_featured,
+                        ]),
+                    'applications' => JobApplication::with(['applicant:id,name,avatar', 'job:id,title'])
+                        ->whereIn('job_id', $jobIds)
+                        ->when($request->query('app_status'), fn ($q, $s) => $q->where('status', $s))
+                        ->latest()
+                        ->limit(100)
+                        ->get()
+                        ->map(fn ($app) => [
+                            'id' => $app->id,
+                            'applicant' => $app->applicant->name,
+                            'avatar' => $app->applicant->avatar_url,
+                            'job' => $app->job->title,
+                            'status' => $app->status,
+                            'created_at' => $app->created_at->diffForHumans(),
+                            'match_score' => $app->match_score,
+                            'screening_score' => $app->screening_score,
+                        ]),
+                    'pending' => \App\Models\JobListing::where('employer_id', $user->id)
+                        ->where('status', 'pending')
+                        ->latest()
+                        ->get()
+                        ->map(fn ($job) => [
+                            'id' => $job->id,
+                            'title' => $job->title,
+                            'created_at' => $job->created_at->diffForHumans(),
+                        ]),
+                    'interviews' => Interview::with(['application.applicant', 'application.job:id,title'])
+                        ->whereHas('application', fn ($q) => $q->whereIn('job_id', $jobIds))
+                        ->orderByDesc('scheduled_at')
+                        ->limit(50)
+                        ->get()
+                        ->map(fn ($int) => [
+                            'id' => $int->id,
+                            'applicant' => $int->application->applicant->name,
+                            'job' => $int->application->job->title,
+                            'scheduled_at' => $int->scheduled_at->diffForHumans(),
+                            'status' => $int->status,
+                        ]),
                 ],
                 'pipeline' => $pipeline,
                 'trend' => $chartData,
-                'upcoming_interviews' => $upcomingInterviews,
-                'activities' => $activities,
             ];
         });
     }
+
     /**
      * Get statistics and data for the candidate dashboard.
      */
     public function candidateStats(Request $request)
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
 
         // Cache candidate stats for 5 minutes
         $cacheKey = "user_{$user->id}_recruitment_candidate_stats";
 
-        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 300, function() use ($user) {
+        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 300, function () use ($user) {
             // 1. Profile Completeness (Based on Primary Resume)
             $resume = $user->resumes()->where('is_primary', true)->first();
             $completeness = 0;
@@ -137,14 +190,28 @@ class RecruitmentDashboardController extends Controller
 
             if ($resume) {
                 $completeness += 20; // Base for having a resume
-                if (!empty($resume->bio)) $completeness += 20;
-                if (!empty($resume->skills) && count($resume->skills) > 0) $completeness += 20;
-                if (!empty($resume->experience) && count($resume->experience) > 0) $completeness += 20;
-                if (!empty($resume->education) && count($resume->education) > 0) $completeness += 20;
-                
-                if (empty($resume->bio)) $missingSections[] = 'Professional Summary';
-                if (empty($resume->skills)) $missingSections[] = 'Skills';
-                if (empty($resume->experience)) $missingSections[] = 'Work Experience';
+                if (! empty($resume->bio)) {
+                    $completeness += 20;
+                }
+                if (! empty($resume->skills) && count($resume->skills) > 0) {
+                    $completeness += 20;
+                }
+                if (! empty($resume->experience) && count($resume->experience) > 0) {
+                    $completeness += 20;
+                }
+                if (! empty($resume->education) && count($resume->education) > 0) {
+                    $completeness += 20;
+                }
+
+                if (empty($resume->bio)) {
+                    $missingSections[] = 'Professional Summary';
+                }
+                if (empty($resume->skills)) {
+                    $missingSections[] = 'Skills';
+                }
+                if (empty($resume->experience)) {
+                    $missingSections[] = 'Work Experience';
+                }
             } else {
                 $missingSections[] = 'Create a Resume';
             }
@@ -152,7 +219,7 @@ class RecruitmentDashboardController extends Controller
             // 2. KPIs
             $kpis = [
                 'applications_sent' => JobApplication::where('applicant_id', $user->id)->count(),
-                'interviews_scheduled' => Interview::whereHas('application', fn($q) => $q->where('applicant_id', $user->id))->count(),
+                'interviews_scheduled' => Interview::whereHas('application', fn ($q) => $q->where('applicant_id', $user->id))->count(),
                 'shortlisted' => JobApplication::where('applicant_id', $user->id)->where('status', 'shortlisted')->count(),
             ];
 
@@ -166,7 +233,7 @@ class RecruitmentDashboardController extends Controller
             // 4. Upcoming Interviews
             // A. Scheduled Interviews
             $scheduledInterviews = Interview::with(['application.job:id,title'])
-                ->whereHas('application', fn($q) => $q->where('applicant_id', $user->id))
+                ->whereHas('application', fn ($q) => $q->where('applicant_id', $user->id))
                 ->where('scheduled_at', '>=', now()->startOfDay())
                 ->orderBy('scheduled_at')
                 ->take(3)
@@ -182,11 +249,11 @@ class RecruitmentDashboardController extends Controller
                 ->map(function ($app) {
                     // Mock an Interview object structure for the frontend
                     return [
-                        'id' => 'pending_' . $app->id,
+                        'id' => 'pending_'.$app->id,
                         'application' => $app, // Attach the full app so app.job is accessible
                         'scheduled_at' => null, // Frontend should handle null
                         'type' => 'Pending Scheduling',
-                        'status' => 'pending'
+                        'status' => 'pending',
                     ];
                 });
 
@@ -197,7 +264,7 @@ class RecruitmentDashboardController extends Controller
             $invitationsCount = \App\Models\JobInvitation::where('candidate_id', $user->id)
                 ->where('status', 'pending')
                 ->count();
-                
+
             $recentInvitations = \App\Models\JobInvitation::with(['job:id,slug,title,employer_id', 'employer:id,name,company_name,avatar'])
                 ->where('candidate_id', $user->id)
                 ->where('status', 'pending')
@@ -215,7 +282,7 @@ class RecruitmentDashboardController extends Controller
                 'profile_completeness' => $completeness,
                 'missing_sections' => $missingSections,
                 'kpis' => array_merge($kpis, [
-                    'invitations_count' => $invitationsCount
+                    'invitations_count' => $invitationsCount,
                 ]),
                 'recent_applications' => $recentApplications,
                 'upcoming_interviews' => $upcomingInterviews,

@@ -2,10 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use App\Models\Setting;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,16 +20,16 @@ class SeoMiddleware
 {
     /** Site-wide fallback when no DB entry matches the request path. */
     private array $globalDefault = [
-        'title'       => 'A27 Global Services',
+        'title' => 'A27 Global Services',
         'description' => 'One platform for recruitment, real estate, cleaning, and interior design services.',
-        'keywords'    => '',
-        'og_image'    => '',
+        'keywords' => '',
+        'og_image' => '',
     ];
 
     public function handle(Request $request, Closure $next): Response
     {
-        $path = '/' . ltrim($request->path(), '/');
-        $seo  = $this->resolve($path);
+        $path = '/'.ltrim($request->path(), '/');
+        $seo = $this->resolve($path);
 
         view()->share('seo_title', $seo['title'] ?? '');
         view()->share('seo_description', $seo['description'] ?? '');
@@ -40,6 +40,7 @@ class SeoMiddleware
         // GA4 measurement ID
         $gaId = Cache::remember('ga_measurement_id', 3600, function () {
             $setting = Setting::where('key', 'ga_measurement_id')->first();
+
             return $setting?->value ?: '';
         });
         view()->share('ga_measurement_id', $gaId);
@@ -58,6 +59,7 @@ class SeoMiddleware
                 ->get()
                 ->map(function ($s) {
                     $data = json_decode($s->value, true);
+
                     return is_array($data) ? $data : null;
                 })
                 ->filter()
@@ -69,7 +71,7 @@ class SeoMiddleware
         $normPath = rtrim($path, '/') ?: '/';
 
         // Exact match first, then prefix match (longest wins)
-        $bestMatch  = null;
+        $bestMatch = null;
         $bestLength = 0;
 
         foreach ($entries as $entry) {
@@ -81,7 +83,7 @@ class SeoMiddleware
 
             // Prefix match (e.g. /services/real-estate matches for /services/real-estate/anything)
             if (str_starts_with($normPath, $entryPath) && strlen($entryPath) > $bestLength) {
-                $bestMatch  = $entry;
+                $bestMatch = $entry;
                 $bestLength = strlen($entryPath);
             }
         }

@@ -15,25 +15,25 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('plan_id')->constrained('recruitment_plans');
-            
+
             $table->dateTime('starts_at');
             $table->dateTime('ends_at');
             $table->dateTime('cancelled_at')->nullable();
-            
+
             $table->string('status')->default('active'); // active, expired, cancelled
-            
+
             // Usage Tracking
             $table->integer('jobs_posted_count')->default(0);
             $table->integer('featured_posted_count')->default(0);
-            
+
             // Snapshot of limits at time of purchase (in case plan changes)
-            $table->integer('job_limit'); 
+            $table->integer('job_limit');
             $table->integer('featured_limit');
-            
+
             $table->decimal('price_paid', 12, 2);
-            
+
             $table->timestamps();
-            
+
             // Only one active subscription per user ideally, but we'll index user_id/status
             $table->index(['user_id', 'status']);
         });

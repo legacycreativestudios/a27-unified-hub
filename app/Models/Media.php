@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Facades\Storage;
 
 class Media extends Model
@@ -55,10 +54,10 @@ class Media extends Model
         }
 
         $url = Storage::disk($this->disk)->url($this->path);
-        
+
         // Make URL relative to handle proxying and port differences
         $appUrl = config('app.url');
-        if (!empty($appUrl) && str_starts_with($url, $appUrl)) {
+        if (! empty($appUrl) && str_starts_with($url, $appUrl)) {
             return str_replace($appUrl, '', $url);
         }
 
@@ -96,8 +95,8 @@ class Media extends Model
     {
         return $query->where(function ($q) {
             $q->where('mime_type', 'like', 'application/pdf')
-              ->orWhere('mime_type', 'like', 'application/msword%')
-              ->orWhere('mime_type', 'like', 'application/vnd.openxmlformats%');
+                ->orWhere('mime_type', 'like', 'application/msword%')
+                ->orWhere('mime_type', 'like', 'application/vnd.openxmlformats%');
         });
     }
 
@@ -140,11 +139,11 @@ class Media extends Model
     {
         $bytes = $this->size;
         $units = ['B', 'KB', 'MB', 'GB'];
-        
+
         for ($i = 0; $bytes > 1024 && $i < count($units) - 1; $i++) {
             $bytes /= 1024;
         }
 
-        return round($bytes, 2) . ' ' . $units[$i];
+        return round($bytes, 2).' '.$units[$i];
     }
 }

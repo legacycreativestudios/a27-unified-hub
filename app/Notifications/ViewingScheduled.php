@@ -2,21 +2,23 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use App\Models\Property;
 use App\Models\PropertyInquiry;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class ViewingScheduled extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 
     public $property;
+
     public $inquiry;
+
     public $recipientType; // 'agent' or 'user'
 
     /**
@@ -43,9 +45,9 @@ class ViewingScheduled extends Notification implements ShouldBroadcast, ShouldQu
     public function toMail(object $notifiable): MailMessage
     {
         $date = \Illuminate\Support\Carbon::parse($this->inquiry->viewing_date)->format('M d, Y');
-        
-        $title = $this->recipientType === 'agent' 
-            ? "New Viewing Request: {$this->property->title}" 
+
+        $title = $this->recipientType === 'agent'
+            ? "New Viewing Request: {$this->property->title}"
             : "Viewing Scheduled: {$this->property->title}";
 
         $message = $this->recipientType === 'agent'
@@ -53,12 +55,12 @@ class ViewingScheduled extends Notification implements ShouldBroadcast, ShouldQu
             : "Your viewing for {$this->property->title} has been requested for {$date}.";
 
         $url = $this->recipientType === 'agent'
-            ? url("/dashboard/admin/real-estate/inquiries")
-            : url("/dashboard/real-estate/inquiries");
+            ? url('/dashboard/admin/real-estate/inquiries')
+            : url('/dashboard/real-estate/inquiries');
 
         return (new MailMessage)
             ->subject($title)
-            ->greeting('Hello ' . $notifiable->name . ',')
+            ->greeting('Hello '.$notifiable->name.',')
             ->line($message)
             ->action('View Details', $url)
             ->line('Thank you for using our application!');
@@ -70,11 +72,11 @@ class ViewingScheduled extends Notification implements ShouldBroadcast, ShouldQu
     public function toArray(object $notifiable): array
     {
         $date = \Illuminate\Support\Carbon::parse($this->inquiry->viewing_date)->format('M d, Y');
-        $title = $this->recipientType === 'agent' ? "Viewing Request" : "Viewing Scheduled";
-        
+        $title = $this->recipientType === 'agent' ? 'Viewing Request' : 'Viewing Scheduled';
+
         $link = $this->recipientType === 'agent'
-            ? "/dashboard/admin/real-estate/inquiries"
-            : "/dashboard/real-estate/inquiries";
+            ? '/dashboard/admin/real-estate/inquiries'
+            : '/dashboard/real-estate/inquiries';
 
         return [
             'id' => $this->id,

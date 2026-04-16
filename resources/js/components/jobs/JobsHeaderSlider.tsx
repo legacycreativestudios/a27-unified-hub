@@ -1,9 +1,11 @@
 import { useRef } from "react";
+import { motion } from "framer-motion";
 import Autoplay from "embla-carousel-autoplay";
 import {
     Carousel,
     CarouselContent,
     CarouselItem,
+    CarouselDots,
 } from "@/components/ui/carousel";
 import { Briefcase, Search, Building2, MapPin, ArrowRight, Star } from "lucide-react";
 import { Job, formatSalary } from "@/hooks/useJobs";
@@ -82,10 +84,10 @@ const JobsHeaderSlider = ({ jobs = [] }: JobsHeaderSliderProps) => {
             <CarouselContent>
                 {slides.map((slide: any) => (
                     <CarouselItem key={slide.id}>
-                        <div className={`relative overflow-hidden rounded-3xl ${slide.bgClass} text-white min-h-[320px] md:min-h-[400px] flex items-center`}>
+                        <div className={`relative overflow-hidden ${slide.bgClass} text-white min-h-[400px] md:min-h-[480px] flex items-center justify-center pt-28 pb-12 md:pt-32 md:pb-16 px-4 md:px-16`}>
                             {/* Abstract Pattern overlay */}
                             <div
-                                className="absolute inset-0 pointer-events-none"
+                                className="absolute inset-0 pointer-events-none opacity-30"
                                 style={{ background: slide.pattern }}
                             />
 
@@ -95,14 +97,24 @@ const JobsHeaderSlider = ({ jobs = [] }: JobsHeaderSliderProps) => {
                                     <img
                                         src={slide.job.featured_image_url}
                                         alt=""
-                                        className="w-full h-full object-cover opacity-20 mix-blend-overlay"
+                                        className="w-full h-full object-cover opacity-10 mix-blend-overlay"
                                     />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                                 </div>
                             )}
 
-                            <div className="relative z-10 p-8 md:p-16 flex flex-col md:flex-row items-center justify-between gap-8 w-full">
-                                <div className="max-w-2xl space-y-6 text-center md:text-left">
-                                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-sm font-medium">
+                            {/* Massive Background Icon for "Hero" feel */}
+                            <div className="absolute -right-24 -bottom-24 opacity-10 mix-blend-overlay transform scale-150 rotate-12 pointer-events-none">
+                                <slide.icon size={600} />
+                            </div>
+
+                            <div className="container mx-auto max-w-5xl relative z-10 text-center space-y-4">
+                                <motion.div
+                                    initial={{ opacity: 0, y: 20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="space-y-4"
+                                >
+                                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-sm text-sm font-medium border border-white/10 mx-auto">
                                         {slide.job ? (
                                             <>
                                                 <Star size={14} className="fill-white" />
@@ -116,50 +128,48 @@ const JobsHeaderSlider = ({ jobs = [] }: JobsHeaderSliderProps) => {
                                         )}
                                     </div>
 
-                                    <h2 className="text-3xl md:text-5xl font-bold font-heading tracking-tight leading-loose md:leading-tight">
+                                    <h2 className="text-4xl md:text-5xl lg:text-7xl font-bold font-heading tracking-tight leading-tight">
                                         {slide.title}
                                     </h2>
 
                                     <div className="space-y-4">
-                                        <p className="text-lg md:text-xl text-white/90 max-w-lg">
-                                            {slide.description}
-                                        </p>
-
                                         {slide.job && (
-                                            <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-sm font-medium text-white/80">
-                                                <div className="flex items-center gap-1.5">
-                                                    <MapPin size={16} />
+                                            <div className="flex flex-wrap items-center justify-center gap-6 text-sm md:text-base font-medium text-white/80">
+                                                <div className="flex items-center gap-2">
+                                                    <MapPin size={20} className="text-white" />
                                                     <span>{slide.job.location || 'Remote'}</span>
                                                 </div>
-                                                <div className="flex items-center gap-1.5">
-                                                    <Briefcase size={16} />
-                                                    <span>{slide.job.job_type?.replace('-', ' ')}</span>
+                                                <div className="flex items-center gap-2">
+                                                    <Briefcase size={20} className="text-white" />
+                                                    <span className="capitalize">{slide.job.job_type?.replace('-', ' ')}</span>
                                                 </div>
-                                                <div className="bg-white/10 px-3 py-1 rounded-md">
+                                                <div className="bg-white/20 px-4 py-1.5 rounded-full backdrop-blur-md border border-white/10">
                                                     {formatSalary(slide.job.salary_min, slide.job.salary_max)}
                                                 </div>
                                             </div>
                                         )}
                                     </div>
 
-                                    <div className="pt-4">
-                                        <Button size="lg" className="bg-white text-black hover:bg-white/90 border-none px-8 h-12 rounded-xl group" asChild>
+                                    <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
+                                        <Button size="lg" className="bg-white text-black hover:bg-white/90 border-none px-10 h-14 rounded-2xl group text-lg font-bold w-full sm:w-auto shadow-xl shadow-black/10 transition-transform active:scale-95" asChild>
                                             <Link to={slide.href}>
-                                                {slide.job ? 'View Details' : 'Get Started'}
-                                                <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                                                {slide.job ? 'Apply Now' : 'Get Started'}
+                                                <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
                                             </Link>
                                         </Button>
+                                        {!slide.job && (
+                                            <Button size="lg" variant="ghost" className="h-14 px-10 text-lg border border-white/30 text-white hover:bg-white/10 rounded-2xl w-full sm:w-auto" asChild>
+                                                <Link to="/jobs">Browse All</Link>
+                                            </Button>
+                                        )}
                                     </div>
-                                </div>
-
-                                <div className="hidden md:block opacity-20 mix-blend-soft-light transform scale-110">
-                                    <slide.icon size={280} />
-                                </div>
+                                </motion.div>
                             </div>
                         </div>
                     </CarouselItem>
                 ))}
             </CarouselContent>
+            <CarouselDots className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 [&>button]:bg-white/20 [&>button[class*='bg-primary']]:bg-white" />
         </Carousel>
     );
 };

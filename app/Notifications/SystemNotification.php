@@ -3,32 +3,33 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class SystemNotification extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 
     public $title;
+
     public $message;
+
     public $type;
+
     public $link;
+
     public $icon;
+
     public $module;
 
     /**
      * Create a new notification instance.
      *
-     * @param string $title
-     * @param string $message
-     * @param string $type (default: 'info', 'success', 'warning', 'error')
-     * @param string|null $link
-     * @param string|null $icon (lucide icon name)
-     * @param string|null $module
+     * @param  string  $type  (default: 'info', 'success', 'warning', 'error')
+     * @param  string|null  $icon  (lucide icon name)
      */
     public function __construct(string $title, string $message, string $type = 'info', ?string $link = null, ?string $icon = null, ?string $module = null)
     {
@@ -59,11 +60,11 @@ class SystemNotification extends Notification implements ShouldBroadcast, Should
             ->subject($this->title)
             ->markdown('emails.generic', [
                 'subject' => $this->title,
-                'greeting' => 'Hello ' . $notifiable->name . ',',
+                'greeting' => 'Hello '.$notifiable->name.',',
                 'introLines' => [$this->message],
                 'actionText' => $this->link ? 'View Details' : 'Go to Dashboard',
                 'actionUrl' => $this->link ? url($this->link) : url('/dashboard'),
-                'outroLines' => ['Thank you for being part of our community!']
+                'outroLines' => ['Thank you for being part of our community!'],
             ]);
     }
 

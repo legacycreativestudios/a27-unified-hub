@@ -302,15 +302,26 @@ export function useJobs() {
         }
     });
 
+    const refetchJobs = jobsQuery.refetch;
+    const refetchFeatured = featuredQuery.refetch;
+    const refetchRecommended = recommendedQuery.refetch;
+    const refetchSaved = savedJobsQuery.refetch;
+    const categoriesData = categoriesQuery.data;
+
     // Handlers
     const fetchJobs = useCallback(async (newFilters: JobFilters = {}, newPage = 1) => {
         setFilters(newFilters);
         setPage(newPage);
-        return jobsQuery.refetch();
-    }, [jobsQuery]);
+        return refetchJobs();
+    }, [refetchJobs]);
 
-    const fetchFeaturedJobs = useCallback(() => featuredQuery.refetch(), [featuredQuery]);
-    const fetchCategories = useCallback(() => categoriesQuery.data, [categoriesQuery]);
+    const fetchFeaturedJobs = useCallback(() => refetchFeatured(), [refetchFeatured]);
+    const fetchRecommendedJobs = useCallback(() => refetchRecommended(), [refetchRecommended]);
+    const fetchCategories = useCallback(() => categoriesData || [], [categoriesData]);
+    const fetchSavedJobs = useCallback((p: number) => { 
+        setSavedPage(p); 
+        return refetchSaved(); 
+    }, [refetchSaved]);
 
     return {
         jobs: jobsQuery.data?.data || [],
@@ -329,8 +340,8 @@ export function useJobs() {
         } : null,
         fetchJobs,
         fetchFeaturedJobs,
-        fetchRecommendedJobs: () => recommendedQuery.refetch(),
-        fetchSavedJobs: (p: number) => { setSavedPage(p); return savedJobsQuery.refetch(); },
+        fetchRecommendedJobs,
+        fetchSavedJobs,
         fetchCategories,
         fetchPackages: async () => {
             const { data } = await axios.get("/jobs/packages");

@@ -61,8 +61,10 @@ const Jobs = () => {
     useEffect(() => {
         fetchCategories();
         fetchFeaturedJobs();
-        fetchRecommendedJobs();
-    }, [fetchCategories, fetchFeaturedJobs, fetchRecommendedJobs]);
+        if (isAuthenticated) {
+            fetchRecommendedJobs();
+        }
+    }, [fetchCategories, fetchFeaturedJobs, fetchRecommendedJobs, isAuthenticated]);
 
     // Fetch jobs whenever filters or page changes
     useEffect(() => {

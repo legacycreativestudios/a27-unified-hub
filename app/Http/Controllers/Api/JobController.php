@@ -30,7 +30,7 @@ class JobController extends Controller
     {
         $query = JobListing::select([
             'id', 'slug', 'title', 'employer_id', 'location', 'city', 'state', 
-            'job_type', 'salary_min', 'salary_max', 'status', 'created_at', 'package', 'is_featured'
+            'job_type', 'salary_min', 'salary_max', 'status', 'created_at', 'published_at', 'expires_at', 'featured_image', 'is_featured'
         ])
             ->with(['employer:id,name,company_name,avatar', 'categories:id,name,slug', 'benefits:id,name'])
             ->where('status', 'active');
@@ -132,7 +132,14 @@ class JobController extends Controller
      */
     public function show(Request $request, string $identifier): JsonResponse
     {
-        $job = JobListing::where('id', $identifier)
+        $job = JobListing::with([
+            'employer',
+            'employer.profile',
+            'categories',
+            'benefits',
+            'educationLevels',
+        ])
+            ->where('id', $identifier)
             ->orWhere('slug', $identifier)
             ->firstOrFail();
 
@@ -155,14 +162,6 @@ class JobController extends Controller
         if (! $isManagement && $job->status === 'active') {
             $job->incrementViews();
         }
-
-        $job->loadMissing([
-            'employer',
-            'employer.profile',
-            'categories',
-            'benefits',
-            'educationLevels',
-        ]);
 
         if ($user = $request->user()) {
             $application = $job->applications()->where('applicant_id', $user->id)->first();

@@ -13,7 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useJobs, Job } from "@/hooks/useJobs";
+import { useJobs, useJob } from "@/hooks/useJobs";
+import { useQuery } from "@tanstack/react-query";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
@@ -37,10 +38,29 @@ const JobDetails = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
     const { maintenanceMode } = useMaintenanceMode();
-    const { getJob, applyForJob, formatSalary } = useJobs();
+    const { applyForJob, formatSalary } = useJobs({ 
+        enabled: false // Disable list fetches on details page
+    });
 
-    const [job, setJob] = useState<Job | null>(null);
-    const [loading, setLoading] = useState(true);
+    const { data: job, isLoading: jobLoading, error: jobError } = useJob(identifier);
+
+    // Parallel Fetch: User Resume
+    const { data: resume, isLoading: resumeLoading } = useQuery({
+        queryKey: ['resume', 'primary', user?.id],
+        queryFn: async () => {
+            if (!user || user.account_type !== 'individual') return null;
+            const response = await axios.get('/resumes?is_primary=1');
+            if (response.data && response.data.length > 0) {
+                return response.data[0];
+            }
+            const allRes = await axios.get('/resumes');
+            return (allRes.data && allRes.data.length > 0) ? allRes.data[0] : null;
+        },
+        enabled: !!user && user.account_type === 'individual',
+        staleTime: 10 * 60 * 1000,
+    });
+
+    const loading = jobLoading || resumeLoading;
     const [applying, setApplying] = useState(false);
     const [applyDialogOpen, setApplyDialogOpen] = useState(false);
     const [success, setSuccess] = useState(false);
@@ -94,7 +114,6 @@ const JobDetails = () => {
     // Application Form State
     const [coverLetter, setCoverLetter] = useState("");
     const [expectedSalary, setExpectedSalary] = useState("");
-    const [resume, setResume] = useState<any>(null);
     const [screeningAnswers, setScreeningAnswers] = useState<Record<number, any>>({});
 
     // Moderation State
@@ -104,50 +123,17 @@ const JobDetails = () => {
     const [reporting, setReporting] = useState(false);
 
     useEffect(() => {
-        const loadJob = async () => {
-            if (!identifier) return;
-            setLoading(true);
-            try {
-                const data = await getJob(identifier);
-                if (data) {
-                    setJob(data);
-                } else {
-                    toast.error("Job not found");
-                    navigate("/jobs");
-                }
-            } catch (err) {
-                console.error("Failed to load job", err);
-                toast.error("Failed to load job details");
-                navigate("/jobs");
-            } finally {
-                setLoading(false);
-            }
-        };
-        loadJob();
-    }, [identifier, getJob, navigate, user]);
+        if (jobError) {
+            toast.error("Failed to load job details");
+            navigate("/jobs");
+        }
+        if (!jobLoading && !job && identifier) {
+            toast.error("Job not found");
+            navigate("/jobs");
+        }
+    }, [job, jobLoading, jobError, identifier, navigate]);
 
-    // Fetch Resume for Eligibility Check
-    useEffect(() => {
-        const fetchResume = async () => {
-            if (user && user.account_type === 'individual') {
-                try {
-                    const response = await axios.get('/resumes?is_primary=1');
-                    if (response.data && response.data.length > 0) {
-                        setResume(response.data[0]);
-                    } else {
-                        // Fallback try to get first resume
-                        const allRes = await axios.get('/resumes');
-                        if (allRes.data && allRes.data.length > 0) {
-                            setResume(allRes.data[0]);
-                        }
-                    }
-                } catch (error) {
-                    console.error("Failed to fetch resume for check", error);
-                }
-            }
-        };
-        fetchResume();
-    }, [user]);
+    // Eligibility logic and other effects depend on 'job' and 'resume' provided by the hooks above.
 
     // Check Eligibility
     useEffect(() => {
@@ -229,13 +215,6 @@ const JobDetails = () => {
         if (result.success) {
             toast.success("Application submitted successfully!");
             setSuccess(true);
-            // Update local state to reflect application immediately
-            if (job && result.application) {
-                setJob({
-                    ...job,
-                    current_application: result.application
-                });
-            }
         } else {
             if (result.action === 'upload_cv') {
                 toast.error("Please upload your CV explicitly before applying.");

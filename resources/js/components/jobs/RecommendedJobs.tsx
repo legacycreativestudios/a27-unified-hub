@@ -41,14 +41,14 @@ const RecommendedJobs = ({ jobs, isAuthenticated, isLoading }: RecommendedJobsPr
                     {/* Middle: Subtitle */}
                     <div className="flex-1 text-center lg:text-left order-2">
                         <p className="text-muted-foreground text-sm font-medium leading-relaxed max-w-md mx-auto lg:mx-0">
-                            Get tailored job matches based on your unique skills and experience using our advanced DNA algorithm.
+                            Get tailored job matches based on your unique skills and experience using our smart matching technology.
                         </p>
                     </div>
 
                     {/* Right: Headline */}
                     <div className="flex-shrink-0 text-center lg:text-right order-1 lg:order-3">
                         <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground">
-                            Find Roles That Match Your <span className="text-gold uppercase">DNA</span>
+                            Find Roles That Match Your <span className="text-gold uppercase">Profile</span>
                         </h2>
                     </div>
                 </div>
@@ -82,9 +82,9 @@ const RecommendedJobs = ({ jobs, isAuthenticated, isLoading }: RecommendedJobsPr
                     <div className="p-4 bg-secondary/20 rounded-full mb-4">
                         <Sparkles className="h-8 w-8 text-gold opacity-50" />
                     </div>
-                    <h2 className="text-xl font-bold text-foreground mb-2">Finding Your DNA Matches</h2>
+                    <h2 className="text-xl font-bold text-foreground mb-2">Finding Your Best Matches</h2>
                     <p className="text-muted-foreground max-w-sm">
-                        Complete your profile and upload your CV to help our DNA algorithm find the perfect roles for you.
+                        Complete your profile and upload your CV to help our smart algorithm find the perfect roles for you.
                     </p>
                     <Button variant="link" asChild className="mt-2 text-gold hover:text-gold/80">
                         <Link to="/candidate/profile">Complete Profile</Link>

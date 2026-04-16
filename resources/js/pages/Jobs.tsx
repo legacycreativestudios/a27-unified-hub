@@ -30,6 +30,17 @@ const Jobs = () => {
         canonicalPath: '/jobs',
         keywords: 'jobs, careers, recruitment, job openings, employment, A27 Global Services',
     });
+    const [locationParams, setLocationParams] = useSearchParams();
+
+    // Parse initial params
+    const initialPage = parseInt(locationParams.get("page") || "1");
+    const initialFilters = {
+        search: locationParams.get("search") || "",
+        category: locationParams.get("category") || "",
+        job_type: locationParams.get("job_type") || "",
+        experience_level: locationParams.get("experience_level") || "",
+    };
+
     const {
         jobs,
         featuredJobs,
@@ -37,91 +48,50 @@ const Jobs = () => {
         categories,
         isLoading,
         pagination,
-        fetchJobs,
-        fetchFeaturedJobs,
-        fetchRecommendedJobs,
-        fetchCategories
-    } = useJobs();
+        filters,
+        setFilters,
+        page,
+        setPage
+    } = useJobs({
+        initialFilters,
+        initialPage
+    });
 
     const { isAuthenticated } = useAuth();
-
-    const [locationParams, setLocationParams] = useSearchParams();
-
-    // Parse initial params
-    const initialPage = parseInt(locationParams.get("page") || "1");
-    const initialSearch = locationParams.get("search") || "";
-    const [searchTerm, setSearchTerm] = useState(initialSearch);
-    const [selectedCategory, setSelectedCategory] = useState<string>(locationParams.get("category") || "");
-    const [selectedType, setSelectedType] = useState<string>(locationParams.get("job_type") || "");
-    const [selectedLevel, setSelectedLevel] = useState<string>(locationParams.get("experience_level") || "");
-    const [currentPage, setCurrentPage] = useState(initialPage);
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+    const [searchTerm, setSearchTerm] = useState(initialFilters.search);
     const [showMobileFilters, setShowMobileFilters] = useState(false);
+    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
+    // Sync URL with data state
     useEffect(() => {
-        fetchCategories();
-        fetchFeaturedJobs();
-        if (isAuthenticated) {
-            fetchRecommendedJobs();
-        }
-    }, [fetchCategories, fetchFeaturedJobs, fetchRecommendedJobs, isAuthenticated]);
-
-    // Fetch jobs whenever filters or page changes
-    useEffect(() => {
-        fetchJobs({
-            search: searchTerm,
-            category: selectedCategory,
-            job_type: selectedType,
-            experience_level: selectedLevel,
-        }, currentPage);
-
-        // Update URL
         const params: any = {};
-        if (currentPage > 1) params.page = String(currentPage);
-        if (searchTerm) params.search = searchTerm;
-        if (selectedCategory) params.category = selectedCategory;
-        if (selectedType) params.job_type = selectedType;
-        if (selectedLevel) params.experience_level = selectedLevel;
+        if (page > 1) params.page = String(page);
+        if (filters.search) params.search = filters.search;
+        if (filters.category) params.category = filters.category;
+        if (filters.job_type) params.job_type = filters.job_type;
+        if (filters.experience_level) params.experience_level = filters.experience_level;
 
         setLocationParams(params, { replace: true });
+    }, [filters, page, setLocationParams]);
 
-    }, [fetchJobs, currentPage, selectedCategory, selectedType, selectedLevel]); // triggering fetch on filter change. Search/Location are manual via button/enter.
-
-    // Manual search trigger
     const handleSearch = () => {
-        setCurrentPage(1);
-        fetchJobs({
-            search: searchTerm,
-            category: selectedCategory,
-            job_type: selectedType,
-            experience_level: selectedLevel,
-        }, 1);
+        setPage(1);
+        setFilters({ ...filters, search: searchTerm });
+    };
 
-        // Update URL immediately on manual search push
-        const params: any = {};
-        if (searchTerm) params.search = searchTerm;
-        if (selectedCategory) params.category = selectedCategory;
-        if (selectedType) params.job_type = selectedType;
-        if (selectedLevel) params.experience_level = selectedLevel;
-        setLocationParams(params, { replace: true });
+    const updateFilter = (key: string, value: string) => {
+        setPage(1);
+        setFilters({ ...filters, [key]: value });
     };
 
     const handleClearFilters = () => {
         setSearchTerm("");
-        setSelectedCategory("");
-        setSelectedType("");
-        setSelectedLevel("");
-        setCurrentPage(1);
-        // fetchJobs triggered by effect dependency changes or we call it manually? 
-        // Effect depends on categories/types. clearing them triggers effect.
-        // But search/location aren't in dependency array (to avoid debounce complexity). 
-        // So we might need to manually trigger if effect doesn't catch it.
-        // Actually, let's keep it simple: Just calling fetchJobs here guarantees it runs.
-        fetchJobs({}, 1);
+        setPage(1);
+        setFilters({});
     };
 
-    const handlePageChange = (page: number) => {
-        setCurrentPage(page);
+    const handlePageChange = (newPage: number) => {
+        setPage(newPage);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -162,7 +132,7 @@ const Jobs = () => {
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-3 px-1">
                                         <Briefcase className="w-5 h-5 text-gold" />
-                                        <Select value={selectedCategory} onValueChange={(val) => { setSelectedCategory(val); setCurrentPage(1); }}>
+                                        <Select value={filters.category || ""} onValueChange={(val) => updateFilter('category', val)}>
                                             <SelectTrigger className="border-0 bg-transparent shadow-none focus:ring-0 h-auto p-0 text-base font-medium text-muted-foreground w-full justify-between">
                                                 <SelectValue placeholder="Industry" />
                                             </SelectTrigger>
@@ -216,7 +186,7 @@ const Jobs = () => {
                                     animate={{ opacity: 1, height: 'auto' }}
                                     className="pt-4 space-y-4 border-t border-border/50"
                                 >
-                                    <Select value={selectedType} onValueChange={(val) => { setSelectedType(val); setCurrentPage(1); }}>
+                                    <Select value={filters.job_type || ""} onValueChange={(val) => updateFilter('job_type', val)}>
                                         <SelectTrigger className="w-full bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
                                             <SelectValue placeholder="Job Type" />
                                         </SelectTrigger>
@@ -227,7 +197,7 @@ const Jobs = () => {
                                         </SelectContent>
                                     </Select>
 
-                                    <Select value={selectedLevel} onValueChange={(val) => { setSelectedLevel(val); setCurrentPage(1); }}>
+                                    <Select value={filters.experience_level || ""} onValueChange={(val) => updateFilter('experience_level', val)}>
                                         <SelectTrigger className="w-full bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
                                             <SelectValue placeholder="Experience" />
                                         </SelectTrigger>
@@ -238,7 +208,7 @@ const Jobs = () => {
                                         </SelectContent>
                                     </Select>
 
-                                    {(selectedCategory || selectedType || selectedLevel || searchTerm) && (
+                                    {(filters.category || filters.job_type || filters.experience_level || searchTerm) && (
                                         <Button
                                             variant="ghost"
                                             className="w-full text-muted-foreground hover:text-primary"
@@ -275,7 +245,7 @@ const Jobs = () => {
 
                                 {/* Filters Section */}
                                 <div className="flex items-center gap-2">
-                                    <Select value={selectedCategory} onValueChange={(val) => { setSelectedCategory(val); setCurrentPage(1); }}>
+                                    <Select value={filters.category || ""} onValueChange={(val) => updateFilter('category', val)}>
                                         <SelectTrigger className="min-w-[130px] bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
                                             <SelectValue placeholder="Category" />
                                         </SelectTrigger>
@@ -286,7 +256,7 @@ const Jobs = () => {
                                         </SelectContent>
                                     </Select>
 
-                                    <Select value={selectedType} onValueChange={(val) => { setSelectedType(val); setCurrentPage(1); }}>
+                                    <Select value={filters.job_type || ""} onValueChange={(val) => updateFilter('job_type', val)}>
                                         <SelectTrigger className="min-w-[120px] bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
                                             <SelectValue placeholder="Job Type" />
                                         </SelectTrigger>
@@ -297,7 +267,7 @@ const Jobs = () => {
                                         </SelectContent>
                                     </Select>
 
-                                    <Select value={selectedLevel} onValueChange={(val) => { setSelectedLevel(val); setCurrentPage(1); }}>
+                                    <Select value={filters.experience_level || ""} onValueChange={(val) => updateFilter('experience_level', val)}>
                                         <SelectTrigger className="min-w-[130px] bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
                                             <SelectValue placeholder="Experience" />
                                         </SelectTrigger>
@@ -379,8 +349,8 @@ const Jobs = () => {
                                         <Button
                                             variant="outline"
                                             size="icon"
-                                            onClick={() => handlePageChange(currentPage - 1)}
-                                            disabled={currentPage === 1}
+                                            onClick={() => handlePageChange(page - 1)}
+                                            disabled={page === 1}
                                         >
                                             <ChevronLeft className="h-4 w-4" />
                                         </Button>
@@ -392,8 +362,8 @@ const Jobs = () => {
                                         <Button
                                             variant="outline"
                                             size="icon"
-                                            onClick={() => handlePageChange(currentPage + 1)}
-                                            disabled={currentPage === pagination.last_page}
+                                            onClick={() => handlePageChange(page + 1)}
+                                            disabled={page === pagination.last_page}
                                         >
                                             <ChevronRight className="h-4 w-4" />
                                         </Button>

@@ -20,7 +20,6 @@ export interface Job {
     salary_min?: number;
     status: 'draft' | 'active' | 'closed' | 'suspended';
     current_application?: JobApplication;
-    package: 'basic' | 'standard' | 'featured';
     is_featured: boolean;
     featured_image?: string;
     featured_image_url?: string;
@@ -196,10 +195,32 @@ export const formatSalary = (min?: number | string, max?: number | string): stri
     return 'Negotiable';
 };
 
-export function useJobs() {
+export function useJob(identifier: string | number | undefined, options: { enabled?: boolean } = {}) {
+    return useQuery({
+        queryKey: ['job', String(identifier)],
+        queryFn: async () => {
+            if (!identifier) return null;
+            const { data } = await axios.get(`/jobs/${identifier}`);
+            return data.job as Job;
+        },
+        enabled: options.enabled !== false && !!identifier,
+        staleTime: 5 * 60 * 1000,
+    });
+}
+
+export function useJobs(options: { 
+    enabled?: boolean;
+    featuredEnabled?: boolean;
+    categoriesEnabled?: boolean;
+    recommendedEnabled?: boolean;
+    initialFilters?: JobFilters;
+    initialPage?: number;
+} = {}) {
     const queryClient = useQueryClient();
-    const [filters, setFilters] = useState<JobFilters>({});
-    const [page, setPage] = useState(1);
+    const [filters, setFilters] = useState<JobFilters>(options.initialFilters || {});
+    const [page, setPage] = useState(options.initialPage || 1);
+
+    const isEnabled = options.enabled !== false;
 
     // 1. Query: Main Jobs List
     const jobsQuery = useQuery({
@@ -216,6 +237,7 @@ export function useJobs() {
             return data;
         },
         staleTime: 2 * 60 * 1000,
+        enabled: isEnabled,
     });
 
     // 2. Query: Featured Jobs
@@ -226,6 +248,7 @@ export function useJobs() {
             return data;
         },
         staleTime: 10 * 60 * 1000,
+        enabled: isEnabled && options.featuredEnabled !== false,
     });
 
     // 3. Query: Categories
@@ -236,6 +259,7 @@ export function useJobs() {
             return data;
         },
         staleTime: 60 * 60 * 1000,
+        enabled: isEnabled && options.categoriesEnabled !== false,
     });
 
     // 4. Query: Single Job Prefetching
@@ -260,7 +284,7 @@ export function useJobs() {
             return data;
         },
         staleTime: 15 * 60 * 1000,
-        enabled: !!localStorage.getItem("auth_token"),
+        enabled: isEnabled && !!localStorage.getItem("auth_token") && options.recommendedEnabled !== false,
     });
 
     // 6. Query: Saved Jobs
@@ -272,7 +296,7 @@ export function useJobs() {
             return data;
         },
         staleTime: 5 * 60 * 1000,
-        enabled: !!localStorage.getItem("auth_token"),
+        enabled: isEnabled && !!localStorage.getItem("auth_token"),
     });
 
     // Mutations
@@ -290,6 +314,10 @@ export function useJobs() {
         mutationFn: async ({ jobId, application }: { jobId: number, application: any }) => {
             const { data } = await axios.post(`/jobs/${jobId}/apply`, application);
             return data;
+        },
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ['job', String(variables.jobId)] });
+            queryClient.invalidateQueries({ queryKey: ['jobs'] });
         }
     });
 
@@ -347,14 +375,14 @@ export function useJobs() {
             const { data } = await axios.get("/jobs/packages");
             return data.packages;
         },
-        getJob: async (identifier: string | number): Promise<Job | null> => {
+        getJob: useCallback(async (identifier: string | number): Promise<Job | null> => {
             try {
                 const { data } = await axios.get(`/jobs/${identifier}`);
                 return data.job;
             } catch (err) {
                 return null;
             }
-        },
+        }, []),
         prefetchJobData,
         createJob: (d: any) => createMutation.mutateAsync(d),
         updateJob: async (id: number, d: any) => {

@@ -31,14 +31,25 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+import { useSettings } from '@/hooks/useSettings';
+
 export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { user } = useAuth();
+    const { settings: featureSettings, loading: settingsLoading } = useSettings('features');
     const [cartItems, setCartItems] = useState<CartItem[]>([]);
     const [isLoading, setIsLoading] = useState(false);
 
+    const isEcommerceEnabled = () => {
+        if (settingsLoading) return false; // Wait for settings to load
+        const setting = featureSettings.find(s => s.key === 'enable_ecommerce');
+        return setting ? setting.value === "1" : true;
+    };
+
     const fetchCart = async () => {
-        if (!user) {
-            setCartItems([]);
+        if (!user || !isEcommerceEnabled()) {
+            if (cartItems.length > 0) {
+                setCartItems([]);
+            }
             return;
         }
 
@@ -55,7 +66,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     useEffect(() => {
         fetchCart();
-    }, [user]);
+    }, [user, featureSettings]);
 
     const addToCart = async (product: Product, quantity: number = 1) => {
         if (!user) {

@@ -37,7 +37,6 @@ const ROUTE_CATEGORIES = [
         name: "Public Pages",
         icon: Globe,
         routes: [
-            { name: "Home Page", path: "/" },
             { name: "About Us", path: "/about" },
             { name: "Contact/Support", path: "/contact" },
             { name: "Help Center", path: "/help" },
@@ -497,7 +496,9 @@ const AdminDesignHub = () => {
                     {/* Hero Sections Editor */}
                     <TabsContent value="heroes" className="space-y-6">
                         <div className="grid gap-6">
-                            {Object.entries(heroesConfig).map(([page, config]: [string, any]) => (
+                            {Object.entries(heroesConfig)
+                              .filter(([page]) => page !== 'home')
+                              .map(([page, config]: [string, any]) => (
                                 <Card key={page} className="border-border/40 shadow-none">
                                     <CardHeader className="bg-secondary/10">
                                         <CardTitle className="text-lg capitalize">{page.replace('-', ' ')} Page Hero</CardTitle>

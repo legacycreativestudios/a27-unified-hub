@@ -128,9 +128,17 @@ axios.interceptors.response.use(
             }
         }
 
-        // Handle Suspended User (Often 403 with specific message or just check user object logic)
-        // If the backend revokes token, it returns 401 (handled above).
-        // If backend returns 403 Forbidden because of "is_active" middleware (if implemented) or check:
+        // Handle Module Maintenance
+        if (error.response?.status === 403 && error.response?.data?.status === 'maintenance') {
+            const module = error.response.data.feature;
+            // Don't redirect if we are already on maintenance or on the homepage
+            // The homepage is designed to handle module toggles gracefully
+            if (window.location.pathname !== '/maintenance' && window.location.pathname !== '/') {
+                window.location.href = `/maintenance?module=${module}`;
+            }
+        }
+
+        // Handle Suspended User
         if (error.response?.status === 403 && error.response?.data?.message?.toLowerCase().includes('suspended')) {
             window.location.href = "/suspended";
         }

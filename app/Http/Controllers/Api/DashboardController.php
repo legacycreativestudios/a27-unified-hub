@@ -23,6 +23,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use App\Services\FeatureService;
 
 class DashboardController extends Controller
 {
@@ -75,125 +76,156 @@ class DashboardController extends Controller
         $cachedData = Cache::remember($cacheKey, 300, function () use ($user, $isAdmin, $isCompany) {
             // Build Modules Data
             $modules = [];
+            $featureService = app(FeatureService::class);
 
             // 1. RECRUITMENT MODULE
-            if ($isAdmin) {
-                $modules['recruitment'] = [
-                    'type' => 'admin',
-                    'stats' => [
-                        'active_jobs' => JobListing::where('status', 'active')->count(),
-                        'pending_reviews' => JobListing::where('status', 'pending')->count(),
-                    ],
-                ];
-            } elseif ($isCompany || $user->role === 'employer') {
-                $activeJobs = JobListing::where('employer_id', $user->id)
-                    ->where('status', 'active')
-                    ->count();
-                $newApplicants = JobApplication::whereHas('job', function ($q) use ($user) {
-                    $q->where('employer_id', $user->id);
-                })->where('status', 'pending')->count();
+            if ($featureService->isEnabled('enable_recruitment')) {
+                if ($isAdmin) {
+                    $jobStats = JobListing::selectRaw("
+                        count(case when status = 'active' then 1 end) as active,
+                        count(case when status = 'pending' then 1 end) as pending
+                    ")->first();
+                    
+                    $modules['recruitment'] = [
+                        'type' => 'admin',
+                        'stats' => [
+                            'active_jobs' => $jobStats->active ?? 0,
+                            'pending_reviews' => $jobStats->pending ?? 0,
+                        ],
+                    ];
+                } elseif ($isCompany || $user->role === 'employer') {
+                    $activeJobs = JobListing::where('employer_id', $user->id)
+                        ->where('status', 'active')
+                        ->count();
+                    $newApplicants = JobApplication::whereHas('job', function ($q) use ($user) {
+                        $q->where('employer_id', $user->id);
+                    })->where('status', 'pending')->count();
 
-                $modules['recruitment'] = [
-                    'type' => 'employer',
-                    'stats' => [
-                        'active_jobs' => $activeJobs,
-                        'new_applicants' => $newApplicants,
-                    ],
-                ];
-            } else {
-                $pendingApps = JobApplication::where('applicant_id', $user->id)
-                    ->where('status', 'pending')
-                    ->count();
-                $interviews = JobApplication::where('applicant_id', $user->id)
-                    ->whereIn('status', ['shortlisted', 'interviewed'])
-                    ->count();
+                    $modules['recruitment'] = [
+                        'type' => 'employer',
+                        'stats' => [
+                            'active_jobs' => $activeJobs,
+                            'new_applicants' => $newApplicants,
+                        ],
+                    ];
+                } else {
+                    $pendingApps = JobApplication::where('applicant_id', $user->id)
+                        ->where('status', 'pending')
+                        ->count();
+                    $interviews = JobApplication::where('applicant_id', $user->id)
+                        ->whereIn('status', ['shortlisted', 'interviewed'])
+                        ->count();
 
-                $modules['recruitment'] = [
-                    'type' => 'seeker',
-                    'stats' => [
-                        'pending_apps' => $pendingApps,
-                        'interviews' => $interviews,
-                    ],
-                    'active_application' => JobApplication::with(['job.employer', 'interview'])
-                        ->where('applicant_id', $user->id)
-                        ->whereIn('status', ['pending', 'reviewed', 'shortlisted', 'interviewed', 'offered'])
-                        ->latest()
-                        ->first(),
-                ];
+                    $modules['recruitment'] = [
+                        'type' => 'seeker',
+                        'stats' => [
+                            'pending_apps' => $pendingApps,
+                            'interviews' => $interviews,
+                        ],
+                        'active_application' => JobApplication::with(['job.employer', 'interview'])
+                            ->where('applicant_id', $user->id)
+                            ->whereIn('status', ['pending', 'reviewed', 'shortlisted', 'interviewed', 'offered'])
+                            ->latest()
+                            ->first(),
+                    ];
+                }
             }
 
-            // ... (rest of the stats logic)
             // 2. CLEANING MODULE
-            if ($isAdmin) {
-                $modules['cleaning'] = [
-                    'type' => 'admin',
-                    'stats' => [
-                        'active_bookings' => CleaningBooking::whereIn('status', ['confirmed', 'in_progress'])->count(),
-                        'pending_requests' => CleaningBooking::where('status', 'pending')->count(),
-                    ],
-                ];
-            } else {
-                $nextCleaning = CleaningBooking::where('user_id', $user->id)
-                    ->whereIn('status', ['pending', 'confirmed'])
-                    ->where('date', '>=', now())
-                    ->orderBy('date', 'asc')
-                    ->first();
+            if ($featureService->isEnabled('enable_cleaning')) {
+                if ($isAdmin) {
+                    $cleaningStats = CleaningBooking::selectRaw("
+                        count(case when status in ('confirmed', 'in_progress') then 1 end) as active,
+                        count(case when status = 'pending' then 1 end) as pending
+                    ")->first();
+                    
+                    $modules['cleaning'] = [
+                        'type' => 'admin',
+                        'stats' => [
+                            'active_bookings' => $cleaningStats->active ?? 0,
+                            'pending_requests' => $cleaningStats->pending ?? 0,
+                        ],
+                    ];
+                } else {
+                    $nextCleaning = CleaningBooking::where('user_id', $user->id)
+                        ->whereIn('status', ['pending', 'confirmed'])
+                        ->where('date', '>=', now())
+                        ->orderBy('date', 'asc')
+                        ->first();
 
-                $modules['cleaning'] = [
-                    'type' => $isCompany ? 'corporate' : 'standard',
-                    'upcoming' => $nextCleaning ? [
-                        'date' => $nextCleaning->date->format('M d, Y'),
-                        'time' => $nextCleaning->time_slot,
-                    ] : null,
-                    'active_contract' => false,
-                ];
+                    $modules['cleaning'] = [
+                        'type' => $isCompany ? 'corporate' : 'standard',
+                        'upcoming' => $nextCleaning ? [
+                            'date' => $nextCleaning->date->format('M d, Y'),
+                            'time' => $nextCleaning->time_slot,
+                        ] : null,
+                        'active_contract' => false,
+                    ];
+                }
             }
 
             // 3. REAL ESTATE MODULE
-            if ($isAdmin) {
-                $modules['real_estate'] = [
-                    'type' => 'admin',
-                    'stats' => [
-                        'total_listings' => Property::count(),
-                        'pending_approvals' => Property::where('status', 'pending')->count(),
-                    ],
-                ];
-            } else {
-                $savedCount = $user->savedProperties()->count();
-                $activeViewings = PropertyViewing::where('user_id', $user->id)
-                    ->whereIn('status', ['pending', 'confirmed'])
-                    ->count();
+            if ($featureService->isEnabled('enable_real_estate')) {
+                if ($isAdmin) {
+                    $propertyStats = Property::selectRaw("
+                        count(*) as total,
+                        count(case when status = 'pending' then 1 end) as pending,
+                        count(case when status = 'available' then 1 end) as available
+                    ")->first();
+                    
+                    $modules['real_estate'] = [
+                        'type' => 'admin',
+                        'stats' => [
+                            'total_listings' => $propertyStats->total ?? 0,
+                            'pending_approvals' => $propertyStats->pending ?? 0,
+                        ],
+                    ];
+                    $availableProperties = $propertyStats->available ?? 0;
+                } else {
+                    $savedCount = $user->savedProperties()->count();
+                    $activeViewings = PropertyViewing::where('user_id', $user->id)
+                        ->whereIn('status', ['pending', 'confirmed'])
+                        ->count();
 
-                $modules['real_estate'] = [
-                    'type' => $isCompany ? 'commercial' : 'residential',
-                    'stats' => [
-                        'saved' => $savedCount,
-                        'viewings' => $activeViewings,
-                    ],
-                ];
+                    $modules['real_estate'] = [
+                        'type' => $isCompany ? 'commercial' : 'residential',
+                        'stats' => [
+                            'saved' => $savedCount,
+                            'viewings' => $activeViewings,
+                        ],
+                    ];
+                }
             }
-
             // 4. DESIGN MODULE
-            if ($isAdmin) {
-                $modules['design'] = [
-                    'type' => 'admin',
-                    'stats' => [
-                        'active_projects' => DesignProject::where('status', 'active')->count(),
-                        'new_inquiries' => DesignProject::where('status', 'pending')->count(),
-                    ],
-                ];
-            } else {
-                $activeProject = DesignProject::where('user_id', $user->id)
-                    ->whereNotIn('status', ['completed', 'cancelled'])
-                    ->orderBy('created_at', 'desc')
-                    ->first();
+            if ($featureService->isEnabled('enable_interior_design')) {
+                if ($isAdmin) {
+                    $designStats = DesignProject::selectRaw("
+                        count(case when status in ('confirmed', 'in_progress', 'scheduled', 'awaiting_feedback') then 1 end) as active,
+                        count(case when status = 'pending' then 1 end) as pending,
+                        count(case when status in ('confirmed', 'in_progress', 'scheduled') then 1 end) as ongoing
+                    ")->first();
+                    
+                    $modules['design'] = [
+                        'type' => 'admin',
+                        'stats' => [
+                            'active_projects' => $designStats->active ?? 0,
+                            'new_inquiries' => $designStats->pending ?? 0,
+                        ],
+                    ];
+                    $ongoingDesign = $designStats->ongoing ?? 0;
+                } else {
+                    $activeProject = DesignProject::where('user_id', $user->id)
+                        ->whereNotIn('status', ['completed', 'cancelled'])
+                        ->orderBy('created_at', 'desc')
+                        ->first();
 
-                $modules['design'] = [
-                    'active_project' => $activeProject ? [
-                        'title' => ucfirst($activeProject->project_type).' Project',
-                        'status' => ucfirst($activeProject->status),
-                    ] : null,
-                ];
+                    $modules['design'] = [
+                        'active_project' => $activeProject ? [
+                            'title' => ucfirst($activeProject->project_type).' Project',
+                            'status' => ucfirst($activeProject->status),
+                        ] : null,
+                    ];
+                }
             }
 
             // Admin specific global stats
@@ -209,50 +241,72 @@ class DashboardController extends Controller
                     $revenue30d = 0;
                 }
 
-                $adminStats = [
-                    ['label' => 'Active Jobs', 'value' => JobListing::where('status', 'active')->count(), 'icon' => 'briefcase', 'color' => 'green'],
-                    ['label' => 'Cleanings', 'value' => CleaningBooking::whereIn('status', ['pending', 'confirmed', 'in_progress'])->count(), 'icon' => 'sparkles', 'color' => 'cyan'],
-                    ['label' => 'Properties', 'value' => Property::where('status', 'available')->count(), 'icon' => 'home', 'color' => 'emerald'],
-                    ['label' => 'Projects', 'value' => DesignProject::whereNotIn('status', ['completed', 'cancelled'])->count(), 'icon' => 'palette', 'color' => 'pink'],
-                    ['label' => 'Total Users', 'value' => User::count(), 'icon' => 'users', 'color' => 'blue'],
-                    ['label' => 'New Today', 'value' => User::whereDate('created_at', today())->count(), 'icon' => 'trending-up', 'color' => 'purple'],
-                    ['label' => 'Revenue (30d)', 'value' => $revenue30d, 'icon' => 'dollar-sign', 'color' => 'gold', 'format' => 'currency'],
-                ];
+                $userStats = User::selectRaw("
+                    count(*) as total,
+                    count(case when date(created_at) = ? then 1 end) as today
+                ", [today()->toDateString()])->first();
 
-                $adminModuleStats = [
-                    'recruitment' => [
+                $adminStats = [];
+                if ($featureService->isEnabled('enable_recruitment')) {
+                    $adminStats[] = ['label' => 'Active Jobs', 'value' => $jobStats->active ?? 0, 'icon' => 'briefcase', 'color' => 'green'];
+                }
+                if ($featureService->isEnabled('enable_cleaning')) {
+                    $adminStats[] = ['label' => 'Cleanings', 'value' => $cleaningStats->active ?? 0, 'icon' => 'sparkles', 'color' => 'cyan'];
+                }
+                if ($featureService->isEnabled('enable_real_estate')) {
+                    $adminStats[] = ['label' => 'Properties', 'value' => $availableProperties ?? 0, 'icon' => 'home', 'color' => 'emerald'];
+                }
+                if ($featureService->isEnabled('enable_interior_design')) {
+                    $adminStats[] = ['label' => 'Projects', 'value' => $ongoingDesign ?? 0, 'icon' => 'palette', 'color' => 'pink'];
+                }
+
+                $adminStats = array_merge($adminStats, [
+                    ['label' => 'Total Users', 'value' => $userStats->total ?? 0, 'icon' => 'users', 'color' => 'blue'],
+                    ['label' => 'New Today', 'value' => $userStats->today ?? 0, 'icon' => 'trending-up', 'color' => 'purple'],
+                    ['label' => 'Revenue (30d)', 'value' => $revenue30d, 'icon' => 'dollar-sign', 'color' => 'gold', 'format' => 'currency'],
+                ]);
+
+                $adminModuleStats = [];
+                if ($featureService->isEnabled('enable_recruitment')) {
+                    $adminModuleStats['recruitment'] = [
                         'label' => 'Recruitment', 'icon' => 'briefcase', 'color' => 'blue',
                         'stats' => [
-                            ['label' => 'Active Jobs', 'value' => JobListing::where('status', 'active')->count()],
-                            ['label' => 'Pending Approval', 'value' => JobListing::where('status', 'pending')->count()],
+                            ['label' => 'Active Jobs', 'value' => $jobStats->active ?? 0],
+                            ['label' => 'Pending Approval', 'value' => $jobStats->pending ?? 0],
                             ['label' => 'Applications', 'value' => JobApplication::count()],
                         ],
-                    ],
-                    'cleaning' => [
+                    ];
+                }
+                if ($featureService->isEnabled('enable_cleaning')) {
+                    $adminModuleStats['cleaning'] = [
                         'label' => 'Cleaning', 'icon' => 'sparkles', 'color' => 'cyan',
                         'stats' => [
-                            ['label' => 'Active Bookings', 'value' => CleaningBooking::whereIn('status', ['confirmed', 'in_progress'])->count()],
-                            ['label' => 'Pending', 'value' => CleaningBooking::where('status', 'pending')->count()],
+                            ['label' => 'Active Bookings', 'value' => $cleaningStats->active ?? 0],
+                            ['label' => 'Pending', 'value' => $cleaningStats->pending ?? 0],
                             ['label' => 'Completed', 'value' => CleaningBooking::where('status', 'completed')->count()],
                         ],
-                    ],
-                    'real_estate' => [
+                    ];
+                }
+                if ($featureService->isEnabled('enable_real_estate')) {
+                    $adminModuleStats['real_estate'] = [
                         'label' => 'Real Estate', 'icon' => 'home', 'color' => 'emerald',
                         'stats' => [
-                            ['label' => 'Listings', 'value' => Property::count()],
-                            ['label' => 'Pending', 'value' => Property::where('status', 'pending')->count()],
+                            ['label' => 'Listings', 'value' => $propertyStats->total ?? 0],
+                            ['label' => 'Pending', 'value' => $propertyStats->pending ?? 0],
                             ['label' => 'Viewings', 'value' => PropertyViewing::count()],
                         ],
-                    ],
-                    'interiors' => [
+                    ];
+                }
+                if ($featureService->isEnabled('enable_interior_design')) {
+                    $adminModuleStats['interiors'] = [
                         'label' => 'Interiors', 'icon' => 'palette', 'color' => 'purple',
                         'stats' => [
-                            ['label' => 'Active Projects', 'value' => DesignProject::whereNotIn('status', ['completed', 'cancelled'])->count()],
-                            ['label' => 'Pending', 'value' => DesignProject::where('status', 'pending')->count()],
+                            ['label' => 'Active Projects', 'value' => $ongoingDesign ?? 0],
+                            ['label' => 'Pending', 'value' => $designStats->pending ?? 0],
                             ['label' => 'Completed', 'value' => DesignProject::where('status', 'completed')->count()],
                         ],
-                    ],
-                ];
+                    ];
+                }
             }
 
             return [
@@ -290,126 +344,104 @@ class DashboardController extends Controller
         }
 
         $actions = [];
+        $featureService = app(FeatureService::class);
 
         // 1. RECRUITMENT
-        if ($isCompany) {
-            // Employer Actions - Batch load for count and latest
-            $pendingAppsSub = JobApplication::whereHas('job', function ($q) use ($user) {
-                $q->where('employer_id', $user->id);
-            })->where('status', 'pending')->latest();
+        if ($featureService->isEnabled('enable_recruitment')) {
+            if ($isCompany) {
+                // Employer Actions - Batch load for count and latest
+                $pendingAppsResult = JobApplication::selectRaw("count(*) as aggregate, max(created_at) as latest")
+                    ->whereHas('job', function ($q) use ($user) {
+                        $q->where('employer_id', $user->id);
+                    })->where('status', 'pending')
+                    ->first();
 
-            $count = $pendingAppsSub->count();
-            $latest = $pendingAppsSub->first();
-
-            if ($count > 0) {
-                $actions[] = [
-                    'id' => 'recruitment_apps',
-                    'module' => 'recruitment',
-                    'type' => 'review',
-                    'title' => 'New Applications',
-                    'description' => "You have {$count} new applications to review",
-                    'action_label' => 'Review',
-                    'link' => '/dashboard/recruitment/employer/applications?status=pending',
-                    'priority' => 'critical',
-                    'icon' => 'briefcase',
-                    'color' => 'blue',
-                    'created_at' => $latest ? $latest->created_at->diffForHumans() : 'Now',
-                    'timestamp' => $latest ? $latest->created_at->timestamp : time(),
-                ];
-            }
-
-            // Employer: Interview Feedback Required (Interviews in the past without status update)
-            $pastInterviews = Interview::whereHas('application', function ($q) use ($user) {
-                $q->whereIn('status', ['shortlisted', 'interviewed', 'offered'])
-                    ->whereHas('job', fn ($jq) => $jq->where('employer_id', $user->id));
-            })
-                ->where('scheduled_at', '<', now())
-                ->where('status', 'scheduled') // Still scheduled but in the past
-                ->count();
-
-            if ($pastInterviews > 0) {
-                $actions[] = [
-                    'id' => 'interview_feedback',
-                    'module' => 'recruitment',
-                    'type' => 'feedback',
-                    'title' => 'Interview Feedback Needed',
-                    'description' => "{$pastInterviews} interviews have passed. Please update the candidate status.",
-                    'action_label' => 'Update Status',
-                    'link' => '/dashboard/recruitment/employer/interviews',
-                    'priority' => 'high',
-                    'icon' => 'check-circle',
-                    'color' => 'emerald',
-                    'created_at' => 'Awaiting response',
-                ];
-            }
-
-            // Employer: Job Deadlines Passed
-            $expiredJobs = JobListing::where('employer_id', $user->id)
-                ->where('status', 'active')
-                ->whereNotNull('expires_at')
-                ->where('expires_at', '<', now())
-                ->count();
-
-            if ($expiredJobs > 0) {
-                $actions[] = [
-                    'id' => 'job_deadline_passed',
-                    'module' => 'recruitment',
-                    'type' => 'alert',
-                    'title' => 'Job Deadline Passed',
-                    'description' => "{$expiredJobs} active jobs have passed their application deadline.",
-                    'action_label' => 'Manage Jobs',
-                    'link' => '/dashboard/recruitment/employer/manage',
-                    'priority' => 'medium',
-                    'icon' => 'alert-triangle',
-                    'color' => 'amber',
-                    'created_at' => 'Check deadlines',
-                ];
-            }
-        } else {
-            // Candidate Actions: Upcoming Interviews & Job Offers
-            $recruitmentActions = JobApplication::with('job', 'interview')
-                ->where('applicant_id', $user->id)
-                ->whereIn('status', ['interviewed', 'offered'])
-                ->get();
-
-            foreach ($recruitmentActions as $app) {
-                if (! $app->job) {
-                    continue;
+                $count = $pendingAppsResult->aggregate ?? 0;
+                if ($count > 0) {
+                    $actions[] = [
+                        'id' => 'recruitment_apps',
+                        'module' => 'recruitment',
+                        'type' => 'review',
+                        'title' => 'New Applications',
+                        'description' => "You have {$count} new applications to review",
+                        'action_label' => 'Review',
+                        'link' => '/dashboard/recruitment/employer/applications?status=pending',
+                        'priority' => 'critical',
+                        'icon' => 'briefcase',
+                        'color' => 'blue',
+                        'created_at' => $pendingAppsResult->latest ? \Carbon\Carbon::parse($pendingAppsResult->latest)->diffForHumans() : 'Now',
+                        'timestamp' => $pendingAppsResult->latest ? \Carbon\Carbon::parse($pendingAppsResult->latest)->timestamp : time(),
+                    ];
                 }
 
-                if ($app->status === 'offered') {
+                // Employer: Interview Feedback Required
+                $pastInterviews = Interview::whereHas('application', function ($q) use ($user) {
+                    $q->whereIn('status', ['shortlisted', 'interviewed', 'offered'])
+                        ->whereHas('job', fn ($jq) => $jq->where('employer_id', $user->id));
+                })
+                    ->where('scheduled_at', '<', now())
+                    ->where('status', 'scheduled')
+                    ->count();
+
+                if ($pastInterviews > 0) {
                     $actions[] = [
-                        'id' => 'offer_'.$app->id,
+                        'id' => 'interview_feedback',
                         'module' => 'recruitment',
-                        'type' => 'offer',
-                        'title' => 'Job Offer Received',
-                        'description' => "You have received an offer for '{$app->job->title}'",
-                        'action_label' => 'View Offer',
-                        'link' => '/dashboard/recruitment/applications',
-                        'priority' => 'critical',
-                        'icon' => 'sparkles',
-                        'color' => 'emerald',
-                        'created_at' => $app->updated_at->diffForHumans(),
-                    ];
-                } elseif ($app->status === 'interviewed' && $app->interview) {
-                    $actions[] = [
-                        'id' => 'interview_'.$app->id,
-                        'module' => 'recruitment',
-                        'type' => 'interview',
-                        'title' => 'Interview Scheduled',
-                        'description' => "For {$app->job->title} at ".Carbon::parse($app->interview->scheduled_at)->format('M d, H:i'),
-                        'action_label' => 'View Details',
-                        'link' => '/dashboard/recruitment/interviews',
+                        'type' => 'feedback',
+                        'title' => 'Interview Feedback Needed',
+                        'description' => "{$pastInterviews} interviews have passed. Please update the candidate status.",
+                        'action_label' => 'Update Status',
+                        'link' => '/dashboard/recruitment/employer/interviews',
                         'priority' => 'high',
-                        'icon' => 'video',
-                        'color' => 'blue',
-                        'created_at' => Carbon::parse($app->interview->created_at)->diffForHumans(),
+                        'icon' => 'check-circle',
+                        'color' => 'emerald',
+                        'created_at' => 'Awaiting response',
                     ];
+                }
+            } else {
+                // Candidate Actions: Upcoming Interviews & Job Offers
+                $recruitmentActions = JobApplication::with('job', 'interview')
+                    ->where('applicant_id', $user->id)
+                    ->whereIn('status', ['interviewed', 'offered'])
+                    ->get();
+
+                foreach ($recruitmentActions as $app) {
+                    if (! $app->job) continue;
+
+                    if ($app->status === 'offered') {
+                        $actions[] = [
+                            'id' => 'offer_'.$app->id,
+                            'module' => 'recruitment',
+                            'type' => 'offer',
+                            'title' => 'Job Offer Received',
+                            'description' => "You have received an offer for '{$app->job->title}'",
+                            'action_label' => 'View Offer',
+                            'link' => '/dashboard/recruitment/applications',
+                            'priority' => 'critical',
+                            'icon' => 'sparkles',
+                            'color' => 'emerald',
+                            'created_at' => $app->updated_at->diffForHumans(),
+                        ];
+                    } elseif ($app->status === 'interviewed' && $app->interview) {
+                        $actions[] = [
+                            'id' => 'interview_'.$app->id,
+                            'module' => 'recruitment',
+                            'type' => 'interview',
+                            'title' => 'Interview Scheduled',
+                            'description' => "For {$app->job->title} at ".Carbon::parse($app->interview->scheduled_at)->format('M d, H:i'),
+                            'action_label' => 'View Details',
+                            'link' => '/dashboard/recruitment/interviews',
+                            'priority' => 'high',
+                            'icon' => 'video',
+                            'color' => 'blue',
+                            'created_at' => Carbon::parse($app->interview->created_at)->diffForHumans(),
+                        ];
+                    }
                 }
             }
         }
 
-        // 1.5 INVOICES (For both Employers and Candidates)
+        // 1.5 INVOICES
         $unpaidInvoices = Invoice::where('user_id', $user->id)
             ->where('status', 'pending')
             ->orderBy('due_date', 'asc')
@@ -432,168 +464,178 @@ class DashboardController extends Controller
             ];
         }
 
-        // 2. CLEANING (Both user types can book cleaning)
-        $cleanings = CleaningBooking::where('user_id', $user->id)
-            ->where('status', 'confirmed')
-            ->where('date', '>=', now())
-            ->orderBy('date', 'asc')
-            ->take(3)
-            ->get();
+        // 2. CLEANING
+        if ($featureService->isEnabled('enable_cleaning')) {
+            $cleanings = CleaningBooking::where('user_id', $user->id)
+                ->where('status', 'confirmed')
+                ->where('date', '>=', now())
+                ->orderBy('date', 'asc')
+                ->limit(3)
+                ->get();
 
-        foreach ($cleanings as $booking) {
-            $actions[] = [
-                'id' => 'cleaning_'.$booking->id,
-                'module' => 'cleaning',
-                'type' => 'service',
-                'title' => 'Upcoming Cleaning',
-                'description' => 'Scheduled for '.$booking->date->format('M d')." at {$booking->time_slot}",
-                'action_label' => 'View Booking',
-                'link' => '/dashboard/cleaning',
-                'priority' => 'medium',
-                'icon' => 'sparkles',
-                'color' => 'cyan',
-                'created_at' => $booking->created_at->diffForHumans(),
-            ];
-        }
-
-        // 3. REAL ESTATE
-        $viewings = PropertyViewing::with('property')
-            ->where('user_id', $user->id)
-            ->where('status', 'confirmed')
-            ->where('confirmed_date', '>=', now()->toDateString())
-            ->orderBy('confirmed_date', 'asc')
-            ->get();
-
-        foreach ($viewings as $viewing) {
-            if (! $viewing->property) {
-                continue;
-            }
-
-            $actions[] = [
-                'id' => 'viewing_'.$viewing->id,
-                'module' => 'real_estate',
-                'type' => 'viewing',
-                'title' => 'Property Viewing',
-                'description' => "Visit to {$viewing->property->title} on ".$viewing->confirmed_date->format('M d').($viewing->confirmed_time ? " at {$viewing->confirmed_time}" : ''),
-                'action_label' => 'Details',
-                'link' => '/dashboard/real-estate/viewings',
-                'priority' => 'medium',
-                'icon' => 'home',
-                'color' => 'emerald',
-                'created_at' => $viewing->created_at->diffForHumans(),
-            ];
-        }
-
-        // 4. DESIGN (Awaiting Feedback)
-        $projects = DesignProject::where('user_id', $user->id)
-            ->where('status', 'awaiting_feedback')
-            ->get();
-
-        foreach ($projects as $project) {
-            $actions[] = [
-                'id' => 'design_'.$project->id,
-                'module' => 'design',
-                'type' => 'action_required',
-                'title' => 'Design Feedback Needed',
-                'description' => 'Please review the latest designs for '.ucfirst($project->project_type),
-                'action_label' => 'Review',
-                'link' => '/dashboard/interior-design',
-                'priority' => 'high',
-                'icon' => 'palette',
-                'color' => 'purple',
-                'created_at' => $project->updated_at->diffForHumans(),
-            ];
-        }
-
-        // Candidate: Profile Completeness Alert
-        $resume = $user->resumes()->where('is_primary', true)->first();
-        if ($resume && (empty($resume->experience) || empty($resume->skills))) {
-            $actions[] = [
-                'id' => 'profile_incomplete',
-                'module' => 'recruitment',
-                'type' => 'profile',
-                'title' => 'Complete Your Resume',
-                'description' => 'Add your skills and work experience to increase your chances of being hired.',
-                'action_label' => 'Edit Resume',
-                'link' => '/dashboard/recruitment/cv',
-                'priority' => 'medium',
-                'icon' => 'user-plus',
-                'color' => 'indigo',
-                'created_at' => 'Portfolio advice',
-            ];
-        }
-
-        // 7. Recruitment: Pending Job Invitations (Candidate)
-        $invitations = JobInvitation::where('candidate_id', $user->id)
-            ->where('status', 'pending')
-            ->with('job')
-            ->latest()
-            ->get();
-
-        foreach ($invitations as $inv) {
-            if ($inv->job) {
+            foreach ($cleanings as $booking) {
                 $actions[] = [
-                    'id' => 'job_invitation_'.$inv->id,
-                    'module' => 'recruitment',
-                    'title' => 'New Job Invitation',
-                    'description' => "You've been invited to apply for '{$inv->job->title}'",
-                    'action_label' => 'View Invitation',
-                    'link' => '/dashboard/recruitment/invitations',
-                    'priority' => 'high',
-                    'icon' => 'briefcase',
-                    'color' => 'indigo',
-                    'created_at' => $inv->created_at->diffForHumans(),
+                    'id' => 'cleaning_'.$booking->id,
+                    'module' => 'cleaning',
+                    'type' => 'service',
+                    'title' => 'Upcoming Cleaning',
+                    'description' => 'Scheduled for '.$booking->date->format('M d')." at {$booking->time_slot}",
+                    'action_label' => 'View Booking',
+                    'link' => '/dashboard/cleaning',
+                    'priority' => 'medium',
+                    'icon' => 'sparkles',
+                    'color' => 'cyan',
+                    'created_at' => $booking->created_at->diffForHumans(),
                 ];
             }
         }
 
-        // 8. Real Estate: Inquiry Responses (Candidate)
-        $respondedInquiries = PropertyInquiry::where('user_id', $user->id)
-            ->where('status', 'responded')
-            ->where('responded_at', '>', now()->subDays(3))
-            ->with('property')
-            ->get();
+        // 3. REAL ESTATE
+        if ($featureService->isEnabled('enable_real_estate')) {
+            $viewings = PropertyViewing::with('property')
+                ->where('user_id', $user->id)
+                ->where('status', 'confirmed')
+                ->where('confirmed_date', '>=', now()->toDateString())
+                ->orderBy('confirmed_date', 'asc')
+                ->get();
 
-        foreach ($respondedInquiries as $inquiry) {
-            $actions[] = [
-                'id' => 'property_response_'.$inquiry->id,
-                'module' => 'real_estate',
-                'title' => 'Property Response',
-                'description' => "An agent has responded to your inquiry for '{$inquiry->property->title}'",
-                'action_label' => 'Read Response',
-                'link' => '/dashboard/real-estate/inquiries',
-                'priority' => 'medium',
-                'icon' => 'home',
-                'color' => 'emerald',
-                'created_at' => $inquiry->responded_at->diffForHumans(),
-            ];
+            foreach ($viewings as $viewing) {
+                if (! $viewing->property) continue;
+
+                $actions[] = [
+                    'id' => 'viewing_'.$viewing->id,
+                    'module' => 'real_estate',
+                    'type' => 'viewing',
+                    'title' => 'Property Viewing',
+                    'description' => "Visit to {$viewing->property->title} on ".$viewing->confirmed_date->format('M d').($viewing->confirmed_time ? " at {$viewing->confirmed_time}" : ''),
+                    'action_label' => 'Details',
+                    'link' => '/dashboard/real-estate/viewings',
+                    'priority' => 'medium',
+                    'icon' => 'home',
+                    'color' => 'emerald',
+                    'created_at' => $viewing->created_at->diffForHumans(),
+                ];
+            }
         }
 
-        // 9. Ecommerce: Order Tracking (Candidate/Shopper)
-        $activeOrders = Order::where('user_id', $user->id)
-            ->whereIn('status', ['pending_payment', 'shipped'])
-            ->latest()
-            ->get();
+        // 4. DESIGN
+        if ($featureService->isEnabled('enable_interior_design')) {
+            $projects = DesignProject::where('user_id', $user->id)
+                ->where('status', 'awaiting_feedback')
+                ->get();
 
-        foreach ($activeOrders as $order) {
-            $isShipped = $order->status === 'shipped';
-            $actions[] = [
-                'id' => 'order_status_'.$order->id,
-                'module' => 'ecommerce',
-                'title' => $isShipped ? 'Order Shipped' : 'Payment Required',
-                'description' => $isShipped
-                    ? "Your order #{$order->order_number} is on the way!"
-                    : "Complete payment for order #{$order->order_number} to avoid cancellation.",
-                'action_label' => $isShipped ? 'Track Order' : 'Pay Now',
-                'link' => '/dashboard/ecommerce/orders',
-                'priority' => $isShipped ? 'high' : 'critical',
-                'icon' => $isShipped ? 'sparkles' : 'credit-card',
-                'color' => $isShipped ? 'blue' : 'amber',
-                'created_at' => $order->updated_at->diffForHumans(),
-            ];
+            foreach ($projects as $project) {
+                $actions[] = [
+                    'id' => 'design_'.$project->id,
+                    'module' => 'design',
+                    'type' => 'action_required',
+                    'title' => 'Design Feedback Needed',
+                    'description' => 'Please review the latest designs for '.ucfirst($project->project_type),
+                    'action_label' => 'Review',
+                    'link' => '/dashboard/interior-design',
+                    'priority' => 'high',
+                    'icon' => 'palette',
+                    'color' => 'purple',
+                    'created_at' => $project->updated_at->diffForHumans(),
+                ];
+            }
         }
 
-        // 10. Account Security (Generic)
+        // 5. RECRUITMENT SUPPLEMENTS
+        if ($featureService->isEnabled('enable_recruitment')) {
+            // Profile Completeness
+            $resume = $user->resumes()->where('is_primary', true)->first();
+            if ($resume && (empty($resume->experience) || empty($resume->skills))) {
+                $actions[] = [
+                    'id' => 'profile_incomplete',
+                    'module' => 'recruitment',
+                    'type' => 'profile',
+                    'title' => 'Complete Your Resume',
+                    'description' => 'Add your skills and work experience to increase your chances of being hired.',
+                    'action_label' => 'Edit Resume',
+                    'link' => '/dashboard/recruitment/cv',
+                    'priority' => 'medium',
+                    'icon' => 'user-plus',
+                    'color' => 'indigo',
+                    'created_at' => 'Portfolio advice',
+                ];
+            }
+
+            // Invitations
+            $invitations = JobInvitation::where('candidate_id', $user->id)
+                ->where('status', 'pending')
+                ->with('job')
+                ->latest()
+                ->get();
+
+            foreach ($invitations as $inv) {
+                if ($inv->job) {
+                    $actions[] = [
+                        'id' => 'job_invitation_'.$inv->id,
+                        'module' => 'recruitment',
+                        'title' => 'New Job Invitation',
+                        'description' => "You've been invited to apply for '{$inv->job->title}'",
+                        'action_label' => 'View Invitation',
+                        'link' => '/dashboard/recruitment/invitations',
+                        'priority' => 'high',
+                        'icon' => 'briefcase',
+                        'color' => 'indigo',
+                    ];
+                }
+            }
+        }
+
+        // 8. Real Estate Responses
+        if ($featureService->isEnabled('enable_real_estate')) {
+            $respondedInquiries = PropertyInquiry::where('user_id', $user->id)
+                ->where('status', 'responded')
+                ->where('responded_at', '>', now()->subDays(3))
+                ->with('property')
+                ->get();
+
+            foreach ($respondedInquiries as $inquiry) {
+                $actions[] = [
+                    'id' => 'property_response_'.$inquiry->id,
+                    'module' => 'real_estate',
+                    'title' => 'Property Response',
+                    'description' => "An agent has responded to your inquiry for '{$inquiry->property->title}'",
+                    'action_label' => 'Read Response',
+                    'link' => '/dashboard/real-estate/inquiries',
+                    'priority' => 'medium',
+                    'icon' => 'home',
+                    'color' => 'emerald',
+                    'created_at' => $inquiry->responded_at->diffForHumans(),
+                ];
+            }
+        }
+
+        // 9. Ecommerce
+        if ($featureService->isEnabled('enable_ecommerce')) {
+            $activeOrders = Order::where('user_id', $user->id)
+                ->whereIn('status', ['pending_payment', 'shipped'])
+                ->latest()
+                ->get();
+
+            foreach ($activeOrders as $order) {
+                $isShipped = $order->status === 'shipped';
+                $actions[] = [
+                    'id' => 'order_status_'.$order->id,
+                    'module' => 'ecommerce',
+                    'title' => $isShipped ? 'Order Shipped' : 'Payment Required',
+                    'description' => $isShipped
+                        ? "Your order #{$order->order_number} is on the way!"
+                        : "Complete payment for order #{$order->order_number} to avoid cancellation.",
+                    'action_label' => $isShipped ? 'Track Order' : 'Pay Now',
+                    'link' => '/dashboard/ecommerce/orders',
+                    'priority' => $isShipped ? 'high' : 'critical',
+                    'icon' => $isShipped ? 'sparkles' : 'credit-card',
+                    'color' => $isShipped ? 'blue' : 'amber',
+                    'created_at' => $order->updated_at->diffForHumans(),
+                ];
+            }
+        }
+
+        // 10. Account Security
         if (! $user->email_verified_at) {
             $actions[] = [
                 'id' => 'verify_email',
@@ -609,8 +651,8 @@ class DashboardController extends Controller
             ];
         }
 
-        // 11. Recruitment: Low Performance Alert (Employer)
-        if ($isCompany) {
+        // 11. Employer Low Performance
+        if ($isCompany && $featureService->isEnabled('enable_recruitment')) {
             $underperformingJobs = JobListing::where('employer_id', $user->id)
                 ->where('status', 'active')
                 ->where('published_at', '<', now()->subDays(7))
@@ -676,64 +718,81 @@ class DashboardController extends Controller
         $user = $request->user();
         $isCompany = $user->account_type === 'company';
 
+        $featureService = app(FeatureService::class);
+        $actions = [];
+
         if ($isCompany) {
-            $actions = [
-                [
+            if ($featureService->isEnabled('enable_recruitment')) {
+                $actions[] = [
                     'id' => 'post_job',
                     'label' => 'Post a Job',
                     'description' => 'Find the right candidates',
                     'icon' => 'plus-circle',
                     'link' => '/dashboard/recruitment/jobs/new',
                     'color' => 'primary',
-                ],
-                [
+                ];
+            }
+
+            if ($featureService->isEnabled('enable_cleaning')) {
+                $actions[] = [
                     'id' => 'book_cleaning',
                     'label' => 'Book Office Cleaning',
                     'description' => 'Keep your workspace clean',
                     'icon' => 'sparkles',
                     'link' => '/dashboard/cleaning',
-                ],
-                [
+                ];
+            }
+
+            if ($featureService->isEnabled('enable_interior_design')) {
+                $actions[] = [
                     'id' => 'design_consult',
                     'label' => 'Interior Design',
                     'description' => 'Transform your office space',
                     'icon' => 'palette',
                     'link' => '/dashboard/design',
-                ],
-
-            ];
+                ];
+            }
         } else {
-            $actions = [
-                [
+            if ($featureService->isEnabled('enable_recruitment')) {
+                $actions[] = [
                     'id' => 'find_jobs',
                     'label' => 'Find Jobs',
                     'description' => 'Browse available positions',
                     'icon' => 'search',
                     'link' => '/dashboard/recruitment',
                     'color' => 'primary',
-                ],
-                [
+                ];
+            }
+
+            if ($featureService->isEnabled('enable_cleaning')) {
+                $actions[] = [
                     'id' => 'book_cleaning',
                     'label' => 'Book Cleaning',
                     'description' => 'Schedule home cleaning',
                     'icon' => 'sparkles',
                     'link' => '/dashboard/cleaning',
-                ],
-                [
+                ];
+            }
+
+            if ($featureService->isEnabled('enable_real_estate')) {
+                $actions[] = [
                     'id' => 'find_property',
                     'label' => 'Find Property',
                     'description' => 'Rent or buy a home',
                     'icon' => 'home',
                     'link' => '/dashboard/real-estate',
-                ],
-                [
+                ];
+            }
+
+            if ($featureService->isEnabled('enable_interior_design')) {
+                $actions[] = [
                     'id' => 'design_consult',
                     'label' => 'Interior Design',
                     'description' => 'Transform your space',
                     'icon' => 'palette',
                     'link' => '/dashboard/design',
-                ],
-            ];
+                ];
+            }
         }
 
         return response()->json($actions);
@@ -746,36 +805,58 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        $summary = [
-            'jobs' => [
+        $featureService = app(FeatureService::class);
+        $summary = [];
+
+        if ($featureService->isEnabled('enable_recruitment')) {
+            $summary['jobs'] = [
                 'label' => 'Recruitment',
                 'active' => JobApplication::where('applicant_id', $user->id)
                     ->whereNotIn('status', ['rejected', 'withdrawn'])
                     ->count(),
                 'icon' => 'briefcase',
-            ],
-            'cleaning' => [
+            ];
+        }
+
+        if ($featureService->isEnabled('enable_cleaning')) {
+            $summary['cleaning'] = [
                 'label' => 'Cleaning',
                 'active' => CleaningBooking::where('user_id', $user->id)
                     ->whereIn('status', ['pending', 'confirmed', 'in_progress'])
                     ->count(),
                 'icon' => 'sparkles',
-            ],
-            'properties' => [
+            ];
+        }
+
+        if ($featureService->isEnabled('enable_real_estate')) {
+            $summary['properties'] = [
                 'label' => 'Real Estate',
                 'active' => PropertyInquiry::where('user_id', $user->id)
                     ->whereIn('status', ['pending', 'responded', 'scheduled'])
                     ->count(),
                 'icon' => 'home',
-            ],
-            'design' => [
+            ];
+        }
+
+        if ($featureService->isEnabled('enable_interior_design')) {
+            $summary['design'] = [
                 'label' => 'Interior Design',
                 'active' => DesignProject::where('user_id', $user->id)
                     ->whereNotIn('status', ['completed', 'cancelled'])
                     ->count(),
                 'icon' => 'palette',
-            ],
-        ];
+            ];
+        }
+
+        if ($featureService->isEnabled('enable_ecommerce')) {
+            $summary['ecommerce'] = [
+                'label' => 'E-Commerce',
+                'active' => Order::where('user_id', $user->id)
+                    ->whereIn('status', ['pending_payment', 'processing', 'shipped'])
+                    ->count(),
+                'icon' => 'shopping-bag',
+            ];
+        }
 
         return response()->json($summary);
     }
@@ -830,7 +911,10 @@ class DashboardController extends Controller
         $pending = [];
 
         // 1. Pending Jobs
-        $jobCount = JobListing::where('status', 'pending')->count();
+        $jobResult = JobListing::selectRaw("count(*) as aggregate, max(created_at) as latest")
+            ->where('status', 'pending')
+            ->first();
+        $jobCount = $jobResult->aggregate ?? 0;
         if ($jobCount > 0) {
             $pending[] = [
                 'id' => 'pending_jobs',
@@ -841,15 +925,18 @@ class DashboardController extends Controller
                 'count' => $jobCount,
                 'icon' => 'briefcase',
                 'color' => 'blue',
-                'link' => '/dashboard/admin/jobs?status=pending',
+                'link' => '/dashboard/admin/recruitment?tab=jobs&job_status=pending',
                 'priority' => 'critical',
                 'action_label' => 'Review Queue',
-                'created_at' => JobListing::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+                'created_at' => $jobResult->latest ? \Carbon\Carbon::parse($jobResult->latest)->diffForHumans() : 'Now',
             ];
         }
 
         // 2. Pending Properties
-        $propCount = Property::where('status', 'pending')->count();
+        $propResult = Property::selectRaw("count(*) as aggregate, max(created_at) as latest")
+            ->where('status', 'pending')
+            ->first();
+        $propCount = $propResult->aggregate ?? 0;
         if ($propCount > 0) {
             $pending[] = [
                 'id' => 'pending_properties',
@@ -863,12 +950,15 @@ class DashboardController extends Controller
                 'link' => '/dashboard/admin/real-estate/properties?status=pending',
                 'priority' => 'critical',
                 'action_label' => 'Verify',
-                'created_at' => Property::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+                'created_at' => $propResult->latest ? \Carbon\Carbon::parse($propResult->latest)->diffForHumans() : 'Now',
             ];
         }
 
         // 3. Pending Cleaning
-        $cleanCount = CleaningBooking::where('status', 'pending')->count();
+        $cleanResult = CleaningBooking::selectRaw("count(*) as aggregate, max(created_at) as latest")
+            ->where('status', 'pending')
+            ->first();
+        $cleanCount = $cleanResult->aggregate ?? 0;
         if ($cleanCount > 0) {
             $pending[] = [
                 'id' => 'pending_bookings',
@@ -882,12 +972,15 @@ class DashboardController extends Controller
                 'link' => '/dashboard/admin/cleaning?status=pending',
                 'priority' => 'high',
                 'action_label' => 'Assign Staff',
-                'created_at' => CleaningBooking::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+                'created_at' => $cleanResult->latest ? \Carbon\Carbon::parse($cleanResult->latest)->diffForHumans() : 'Now',
             ];
         }
 
         // 4. Pending Design
-        $designCount = DesignProject::where('status', 'pending')->count();
+        $designResult = DesignProject::selectRaw("count(*) as aggregate, max(created_at) as latest")
+            ->where('status', 'pending')
+            ->first();
+        $designCount = $designResult->aggregate ?? 0;
         if ($designCount > 0) {
             $pending[] = [
                 'id' => 'pending_design',
@@ -901,12 +994,15 @@ class DashboardController extends Controller
                 'link' => '/dashboard/admin/design?status=pending',
                 'priority' => 'high',
                 'action_label' => 'Assign Designer',
-                'created_at' => DesignProject::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+                'created_at' => $designResult->latest ? \Carbon\Carbon::parse($designResult->latest)->diffForHumans() : 'Now',
             ];
         }
 
         // 5. Job Reports (Safety - High Priority)
-        $reportCount = \App\Models\JobReport::where('status', 'pending')->count();
+        $reportResult = \App\Models\JobReport::selectRaw("count(*) as aggregate, max(created_at) as latest")
+            ->where('status', 'pending')
+            ->first();
+        $reportCount = $reportResult->aggregate ?? 0;
         if ($reportCount > 0) {
             $pending[] = [
                 'id' => 'pending_job_reports',
@@ -917,10 +1013,10 @@ class DashboardController extends Controller
                 'count' => $reportCount,
                 'icon' => 'alert-triangle',
                 'color' => 'red',
-                'link' => '/dashboard/admin/jobs',
+                'link' => '/dashboard/admin/recruitment?tab=safety&status=pending',
                 'priority' => 'critical',
                 'action_label' => 'Review Flags',
-                'created_at' => \App\Models\JobReport::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+                'created_at' => $reportResult->latest ? \Carbon\Carbon::parse($reportResult->latest)->diffForHumans() : 'Now',
             ];
         }
 
@@ -939,7 +1035,7 @@ class DashboardController extends Controller
                 'count' => $internalPendingApps,
                 'icon' => 'briefcase',
                 'color' => 'emerald',
-                'link' => '/dashboard/admin/jobs/applications?owned_by_me=true&status=pending',
+                'link' => '/dashboard/admin/recruitment?tab=applications&scope=managed&app_status=pending',
                 'priority' => 'high',
                 'action_label' => 'Review Applications',
                 'created_at' => 'Managed Queue',
@@ -947,7 +1043,10 @@ class DashboardController extends Controller
         }
 
         // 6. General Inquiries (Support - High Priority)
-        $inquiryCount = \App\Models\Inquiry::where('status', 'pending')->count();
+        $inquiryResult = \App\Models\Inquiry::selectRaw("count(*) as aggregate, max(created_at) as latest")
+            ->where('status', 'pending')
+            ->first();
+        $inquiryCount = $inquiryResult->aggregate ?? 0;
         if ($inquiryCount > 0) {
             $pending[] = [
                 'id' => 'pending_inquiries',
@@ -961,7 +1060,7 @@ class DashboardController extends Controller
                 'link' => '/dashboard/admin/inquiries',
                 'priority' => 'high',
                 'action_label' => 'Respond',
-                'created_at' => \App\Models\Inquiry::where('status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+                'created_at' => $inquiryResult->latest ? \Carbon\Carbon::parse($inquiryResult->latest)->diffForHumans() : 'Now',
             ];
         }
 
@@ -977,7 +1076,7 @@ class DashboardController extends Controller
                 'count' => $unreviewedAppsCount,
                 'icon' => 'users',
                 'color' => 'blue',
-                'link' => '/dashboard/admin/jobs/applications?status=pending',
+                'link' => '/dashboard/admin/recruitment?tab=applications&app_status=pending',
                 'priority' => $unreviewedAppsCount > 50 ? 'high' : 'medium',
                 'action_label' => 'View All',
                 'created_at' => 'Volume Alert',
@@ -985,7 +1084,10 @@ class DashboardController extends Controller
         }
 
         // 8. Upgrade Requests
-        $upgradeCount = User::where('verification_status', 'pending')->count();
+        $upgradeResult = User::selectRaw("count(*) as aggregate, max(created_at) as latest")
+            ->where('verification_status', 'pending')
+            ->first();
+        $upgradeCount = $upgradeResult->aggregate ?? 0;
         if ($upgradeCount > 0) {
             $pending[] = [
                 'id' => 'pending_upgrades',
@@ -999,7 +1101,7 @@ class DashboardController extends Controller
                 'link' => '/dashboard/admin/users?verification_status=pending',
                 'priority' => 'medium',
                 'action_label' => 'Review Requests',
-                'created_at' => User::where('verification_status', 'pending')->latest()->first()?->created_at?->diffForHumans() ?? 'Now',
+                'created_at' => $upgradeResult->latest ? \Carbon\Carbon::parse($upgradeResult->latest)->diffForHumans() : 'Now',
             ];
         }
 
@@ -1023,16 +1125,16 @@ class DashboardController extends Controller
                 'created_at' => 'Summary',
             ];
         }
-
         // 5. Admin: Pending Employer Verifications
         $pendingVerifications = User::where('role', 'employer')
             ->where('verification_status', 'pending')
             ->count();
 
         if ($pendingVerifications > 0) {
-            $actions[] = [
+            $pending[] = [
                 'id' => 'employer_verification_pending',
                 'module' => 'admin',
+                'type' => 'verification',
                 'title' => 'Account Verifications',
                 'count' => $pendingVerifications,
                 'description' => "{$pendingVerifications} employers are waiting for business verification.",

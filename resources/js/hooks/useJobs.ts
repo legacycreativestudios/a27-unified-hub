@@ -412,37 +412,37 @@ export function useJobs(options: {
             const { data } = await axios.get(`/jobs/${jobId}/applications?${params.toString()}`);
             return data;
         },
-        getApplication: async (id: number) => {
+        getApplication: useCallback(async (id: number) => {
             const { data } = await axios.get(`/applications/${id}`);
             return data;
-        },
-        updateApplicationStatus: async (id: number, status: string, notes?: string, extraData?: any) => {
+        }, []),
+        updateApplicationStatus: useCallback(async (id: number, status: string, notes?: string, extraData?: any) => {
             const { data } = await axios.put(`/applications/${id}/status`, { status, notes, ...extraData });
             return { success: true, application: data.application };
-        },
-        withdrawApplication: async (id: number) => {
+        }, []),
+        withdrawApplication: useCallback(async (id: number) => {
             await axios.post(`/applications/${id}/withdraw`);
             return true;
-        },
-        fetchAllJobApplications: async (status?: string, p = 1) => {
+        }, []),
+        fetchAllJobApplications: useCallback(async (status?: string, p = 1) => {
             const params = new URLSearchParams();
             if (status && status !== 'all') params.append('status', status);
             params.append('page', String(p));
             const { data } = await axios.get(`/applications/all?${params.toString()}`);
             return data;
-        },
-        fetchInvitations: async (p = 1) => {
+        }, []),
+        fetchInvitations: useCallback(async (p = 1) => {
             const { data } = await axios.get(`/invitations?page=${p}`);
             return data;
-        },
-        acceptInvitation: async (id: number) => {
+        }, []),
+        acceptInvitation: useCallback(async (id: number) => {
             await axios.post(`/invitations/${id}/accept`);
             return true;
-        },
-        rejectInvitation: async (id: number) => {
+        }, []),
+        rejectInvitation: useCallback(async (id: number) => {
             await axios.post(`/invitations/${id}/reject`);
             return true;
-        },
+        }, []),
         formatSalary,
         setPage,
         setFilters,

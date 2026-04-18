@@ -82,6 +82,9 @@ class SettingController extends Controller
             }
         }
 
+        // Bust global settings cache
+        \Illuminate\Support\Facades\Cache::forget('system_settings_config');
+
         return response()->json([
             'message' => 'Settings updated successfully',
             'settings' => Setting::all()->merge(RecruitmentSetting::all()),
@@ -122,6 +125,9 @@ class SettingController extends Controller
         if (! $updated) {
             RecruitmentSetting::where('key', $key)->update(['value' => $publicUrl]);
         }
+
+        // Bust global settings cache
+        \Illuminate\Support\Facades\Cache::forget('system_settings_config');
 
         return response()->json([
             'message' => ucfirst(str_replace('_', ' ', $type)).' uploaded successfully',

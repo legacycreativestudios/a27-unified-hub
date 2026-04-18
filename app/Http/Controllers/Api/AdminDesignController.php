@@ -14,7 +14,7 @@ class AdminDesignController extends Controller
      */
     public function index()
     {
-        $keys = ['nav_config', 'footer_config', 'heroes_config', 'sliders_config', 'services_config', 'auth_config']; // Added auth_config
+        $keys = ['nav_config', 'footer_config', 'heroes_config', 'sliders_config', 'services_config', 'auth_config'];
         $settings = Setting::whereIn('key', $keys)->get()->keyBy('key');
 
         return response()->json([
@@ -23,7 +23,7 @@ class AdminDesignController extends Controller
             'heroes_config' => $settings->has('heroes_config') ? json_decode($settings['heroes_config']->value, true) : null,
             'sliders_config' => $settings->has('sliders_config') ? json_decode($settings['sliders_config']->value, true) : null,
             'services_config' => $settings->has('services_config') ? json_decode($settings['services_config']->value, true) : null,
-            'auth_config' => $settings->has('auth_config') ? json_decode($settings['auth_config']->value, true) : null, // Added auth_config
+            'auth_config' => $settings->has('auth_config') ? json_decode($settings['auth_config']->value, true) : null,
         ]);
     }
 
@@ -33,7 +33,7 @@ class AdminDesignController extends Controller
     public function update(Request $request)
     {
         $request->validate([
-            'key' => 'required|string|in:nav_config,footer_config,heroes_config,sliders_config,services_config,auth_config', // Added auth_config
+            'key' => 'required|string|in:nav_config,footer_config,heroes_config,sliders_config,services_config,auth_config',
             'value' => 'required|array',
         ]);
 

@@ -3,12 +3,10 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class UpgradeApproved extends Notification implements ShouldBroadcast
+class UpgradeApproved extends Notification
 {
     use Queueable;
 
@@ -16,7 +14,7 @@ class UpgradeApproved extends Notification implements ShouldBroadcast
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database', 'broadcast'];
+        return ['mail', 'database'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -36,10 +34,5 @@ class UpgradeApproved extends Notification implements ShouldBroadcast
             'type' => 'upgrade_approved',
             'message' => 'Your account upgrade request has been approved.',
         ];
-    }
-
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

@@ -23,6 +23,8 @@ class JobApplication extends Model
         'resume_id',
         'resume_snapshot',
         'screening_score',
+        'admin_viewed_at',
+        'employer_viewed_at',
         'screening_answers',
         'match_score',
         'expected_salary',
@@ -42,6 +44,9 @@ class JobApplication extends Model
             'interview_date' => 'datetime',
             'accepted_at' => 'datetime',
             'resume_snapshot' => 'array',
+            'screening_score' => 'integer',
+            'admin_viewed_at' => 'datetime',
+            'employer_viewed_at' => 'datetime',
             'screening_answers' => 'array',
             'vetting_notes' => 'array',
         ];

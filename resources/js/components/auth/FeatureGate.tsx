@@ -1,9 +1,9 @@
 import { ReactNode } from "react";
 import { useSettings } from "@/hooks/useSettings";
 import FeatureOffline from "@/pages/FeatureOffline";
-import { LoadingSpinner } from "../ui/LoadingSpinner";
+import ErrorBoundary from "../ErrorBoundary";
 
-import DashboardLayout from "../dashboard/DashboardLayout";
+
 
 interface FeatureGateProps {
     feature: string;
@@ -15,26 +15,32 @@ interface FeatureGateProps {
 import { useAuth } from "@/contexts/AuthContext";
 
 const FeatureGate = ({ feature, featureName, children, useDashboardLayout = false }: FeatureGateProps) => {
-    const { settings, loading } = useSettings('features');
+    const { getSetting, loading } = useSettings('features');
     const { isAdmin, isStaff } = useAuth();
 
     if (loading) {
         return null; // Don't block with a full-page spinner
     }
 
-    const isEnabled = settings.find(s => s.key === feature)?.value;
+    const isEnabled = getSetting(feature);
 
     // Bypass for Admin and Staff
     if (isAdmin || isStaff) {
         return <>{children}</>;
     }
 
-    // Default to true (1) if not found, block only if explicitly '0'
-    if (isEnabled !== undefined && (String(isEnabled) === "0" || String(isEnabled) === "false")) {
-        return <FeatureOffline featureName={featureName} minimal={useDashboardLayout} />;
+    // Default to true (1) if not found, block only if explicitly '0' or 'false'
+    const isExplicitlyDisabled = isEnabled === "0" || isEnabled === "false";
+
+    if (isExplicitlyDisabled) {
+        return <ErrorBoundary fallback={<FeatureOffline featureName={featureName} minimal={useDashboardLayout} />}>
+            <FeatureOffline featureName={featureName} minimal={useDashboardLayout} />
+        </ErrorBoundary>;
     }
 
-    return <>{children}</>;
+    return <ErrorBoundary fallback={<FeatureOffline featureName={featureName} minimal={useDashboardLayout} />}>
+        {children}
+    </ErrorBoundary>;
 };
 
 export default FeatureGate;

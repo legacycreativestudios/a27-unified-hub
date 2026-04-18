@@ -9,7 +9,7 @@ class Skill extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'type', 'is_active'];
+    protected $fillable = ['name', 'slug', 'description', 'type', 'is_active'];
 
     protected $casts = ['is_active' => 'boolean'];
 }

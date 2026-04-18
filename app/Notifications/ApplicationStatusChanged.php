@@ -5,13 +5,11 @@ namespace App\Notifications;
 use App\Models\JobApplication;
 use App\Models\JobListing;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class ApplicationStatusChanged extends Notification implements ShouldBroadcast, ShouldQueue
+class ApplicationStatusChanged extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -36,7 +34,7 @@ class ApplicationStatusChanged extends Notification implements ShouldBroadcast, 
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'broadcast', 'mail'];
+        return ['mail', 'database'];
     }
 
     /**
@@ -68,7 +66,7 @@ class ApplicationStatusChanged extends Notification implements ShouldBroadcast, 
                 'jobTitle' => $this->job->title,
                 'companyName' => $this->job->employer->company_name ?? $this->job->employer->name,
                 'status' => $this->status,
-                'message' => $message,
+                'statusMessage' => $message,
                 'url' => url('/dashboard/recruitment/applications'),
             ]);
     }
@@ -122,11 +120,4 @@ class ApplicationStatusChanged extends Notification implements ShouldBroadcast, 
         ];
     }
 
-    /**
-     * Get the broadcast representation of the notification.
-     */
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
-    }
 }

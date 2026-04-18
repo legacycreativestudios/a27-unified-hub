@@ -3,13 +3,11 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class UserRoleUpdated extends Notification implements ShouldBroadcast, ShouldQueue
+class UserRoleUpdated extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -30,7 +28,7 @@ class UserRoleUpdated extends Notification implements ShouldBroadcast, ShouldQue
      */
     public function via(object $notifiable): array
     {
-        return ['mail', 'database', 'broadcast'];
+        return ['mail', 'database'];
     }
 
     /**
@@ -66,10 +64,5 @@ class UserRoleUpdated extends Notification implements ShouldBroadcast, ShouldQue
             'icon' => 'shield', // using lucide-react name
             'module' => 'system',
         ];
-    }
-
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

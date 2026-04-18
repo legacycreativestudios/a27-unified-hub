@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Events\SystemUpdate;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -490,8 +489,7 @@ class DeployController extends Controller
             ];
             file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT));
 
-            // Broadcast the update to all connected clients
-            event(new SystemUpdate($version));
+            // Broadcast the update to all connected clients (Removed)
         } catch (\Exception $e) {
             Log::warning('Failed to update installed.json: '.$e->getMessage());
         }

@@ -24,29 +24,41 @@ const ApplicationCVPreview = () => {
     const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        let isMounted = true;
         const fetchApplication = async () => {
             if (!id) return;
+            
             setLoading(true);
             try {
                 const data = await getApplication(Number(id));
-                if (data && data.application) {
-                    const app = data.application;
-                    if (!app.resume && !app.resume_snapshot) {
-                        setError("This candidate did not provide a digital resume (no builder data found).");
+                if (isMounted) {
+                    if (data && data.application) {
+                        const app = data.application;
+                        if (!app.resume && !app.resume_snapshot) {
+                            setError("This candidate did not provide a digital resume (no builder data found).");
+                        }
+                        setApplication(app);
+                    } else {
+                        setError("Application not found or you don't have permission to view it.");
                     }
-                    setApplication(app);
-                } else {
-                    setError("Application not found or you don't have permission to view it.");
                 }
             } catch (err: any) {
-                console.error("Failed to fetch application resume", err);
-                setError(err.response?.data?.message || "Failed to load resume details.");
+                if (isMounted) {
+                    console.error("Failed to fetch application resume", err);
+                    setError(err.response?.data?.message || "Failed to load resume details.");
+                }
             } finally {
-                setLoading(false);
+                if (isMounted) {
+                    setLoading(false);
+                }
             }
         };
 
         fetchApplication();
+
+        return () => {
+            isMounted = false;
+        };
     }, [id, getApplication]);
 
     useEffect(() => {

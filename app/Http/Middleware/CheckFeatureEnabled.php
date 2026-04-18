@@ -18,24 +18,25 @@ class CheckFeatureEnabled
     {
         $user = $request->user();
 
-        // Bypass for Admin and Staff
+        // Bypass for Admin and Staff - As confirmed by the user
         if ($user && ($user->role === 'admin' || $user->role === 'staff')) {
             return $next($request);
         }
 
-        $isEnabled = Setting::where('key', $feature)->value('value');
+        $featureService = app(\App\Services\FeatureService::class);
+        $isEnabled = $featureService->isEnabled($feature);
 
-        // If explicitly set to '0' or false, block access.
-        // We assume enabled (1) if missing or set to 1.
-        if ($isEnabled !== null && ($isEnabled === '0' || $isEnabled === 0 || $isEnabled === false)) {
+        if (!$isEnabled) {
             if ($request->expectsJson()) {
                 return response()->json([
-                    'message' => 'This module is currently disabled.',
+                    'status' => 'maintenance',
+                    'message' => 'This module is temporarily undergoing maintenance.',
                     'feature' => $feature,
+                    'maintenance_msg' => 'We are fine-tuning this feature to serve you better. Please check back later.',
                 ], 403);
             }
 
-            return redirect()->route('maintenance');
+            return redirect()->route('maintenance', ['module' => $feature]);
         }
 
         return $next($request);

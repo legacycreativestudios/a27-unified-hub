@@ -26,10 +26,15 @@ class RealEstateDashboardController extends Controller
         $cacheKey = "user_real_estate_stats_{$user->id}";
 
         $data = Cache::remember($cacheKey, 300, function () use ($user) {
+            // Consolidated counts for stats
+            $viewingCount = PropertyViewing::where('user_id', $user->id)->count();
+            $inquiryCount = PropertyInquiry::where('user_id', $user->id)->count();
+            $savedCount = $user->savedProperties()->count();
+
             $stats = [
-                'saved' => $user->savedProperties()->count(),
-                'viewings' => PropertyViewing::where('user_id', $user->id)->count(),
-                'inquiries' => PropertyInquiry::where('user_id', $user->id)->count(),
+                'saved' => $savedCount,
+                'viewings' => $viewingCount,
+                'inquiries' => $inquiryCount,
             ];
 
             // Recent Inquiries with relationships

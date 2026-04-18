@@ -151,25 +151,27 @@ const EmployerJobDetails = () => {
             {/* Header Section */}
             <div className="flex flex-col gap-6">
                 <div className="flex flex-col gap-2">
-                    <Button variant="ghost" className="w-fit pl-0 hover:bg-transparent hover:text-primary mb-2" onClick={() => navigate('/dashboard/recruitment/employer/manage')}>
+                    <Button variant="ghost" size="sm" className="h-6 px-0 hover:bg-transparent text-muted-foreground hover:text-primary transition-colors text-xs font-bold" onClick={() => navigate("/dashboard/recruitment/employer?tab=jobs")}>
                         <ArrowLeft className="mr-2 h-4 w-4" /> Back to Jobs
                     </Button>
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                        <div>
-                            <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground">{job?.title}</h1>
-                            <div className="flex flex-wrap gap-4 mt-3 text-muted-foreground font-medium text-sm">
-                                <div className="flex items-center gap-1.5"><Briefcase className="h-4 w-4 text-primary" /> {job?.type}</div>
-                                <div className="flex items-center gap-1.5"><MapPin className="h-4 w-4 text-primary" /> {job?.location}</div>
-                                {job?.salary_min && (
-                                    <div className="flex items-center gap-1.5"><DollarSign className="h-4 w-4 text-primary" /> {parseInt(job.salary_min).toLocaleString()} - {parseInt(job.salary_max).toLocaleString()}</div>
-                                )}
-                                <div className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-primary" /> Posted {format(new Date(job?.created_at || new Date()), 'MMM d, yyyy')}</div>
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                        <div className="flex flex-col gap-4">
+                            <div>
+                                <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground leading-none">{job?.title}</h1>
                             </div>
-                            <div className="mt-4 flex items-center gap-2">
-                                <Badge variant={job.status === 'active' ? 'default' : 'secondary'} className="rounded-none px-2 py-0.5 font-bold text-[9px] tracking-tight shadow-none lowercase">
+                            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-muted-foreground">
+                                <div className="flex items-center gap-1.5"><Briefcase className="h-3.5 w-3.5 text-primary/60" /> {job?.type}</div>
+                                <div className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-primary/60" /> {job?.location}</div>
+                                {job?.salary_min && (
+                                    <div className="flex items-center gap-1.5"><DollarSign className="h-3.5 w-3.5 text-primary/60" /> {parseInt(job.salary_min).toLocaleString()} - {parseInt(job.salary_max).toLocaleString()}</div>
+                                )}
+                                <div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-primary/60" /> Posted {format(new Date(job?.created_at || new Date()), 'MMM d, yyyy')}</div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Badge variant={job.status === 'active' ? 'default' : 'secondary'} className="rounded-none px-2 py-0.5 font-bold text-[9px] tracking-tight shadow-none lowercase border-none bg-primary/10 text-primary">
                                     {job.status}
                                 </Badge>
-                                <span className="text-[10px] font-medium text-muted-foreground opacity-60">Status</span>
+                                <span className="text-[10px] font-medium text-muted-foreground opacity-30">Status</span>
                             </div>
                         </div>
                         <div className="flex flex-wrap gap-2 md:gap-3">
@@ -178,7 +180,7 @@ const EmployerJobDetails = () => {
                                     <Eye className="mr-2 h-3.5 w-3.5" /> View portal
                                 </a>
                             </Button>
-                            <Button asChild className="rounded-none px-5 font-bold h-10 text-xs shadow-sm">
+                            <Button asChild className="rounded-none px-5 font-bold h-10 text-xs shadow-sm bg-slate-900 text-white hover:bg-slate-800">
                                 <Link to={`/dashboard/recruitment/jobs/${id}/edit`}>
                                     <Edit className="mr-2 h-3.5 w-3.5" /> Edit job
                                 </Link>
@@ -336,7 +338,7 @@ const EmployerJobDetails = () => {
                                     {filteredApplications.map((app: any) => (
                                         <div key={app.id} 
                                             className="group flex items-center justify-between py-4 px-4 md:px-6 border-b border-muted/10 last:border-0 hover:bg-muted/30 transition-colors gap-4 cursor-pointer"
-                                            onClick={() => navigate(`/dashboard/recruitment/employer/applications/${app.id}`)}
+                                            onClick={() => navigate(`/dashboard/recruitment/employer/applications/${app.id}`, { state: { from: 'job', jobId: id } })}
                                         >
                                             <div className="flex items-center gap-3 md:gap-4 flex-1 min-w-0">
                                                 <Avatar className="h-8 md:h-9 w-8 md:w-9 border shrink-0">
@@ -344,7 +346,14 @@ const EmployerJobDetails = () => {
                                                     <AvatarFallback className="bg-primary/5 text-[9px] md:text-[10px] font-bold text-primary">{app.applicant?.name?.substring(0, 2).toUpperCase()}</AvatarFallback>
                                                 </Avatar>
                                                 <div className="space-y-0 min-w-0 flex-1">
-                                                    <h3 className="font-bold text-sm md:text-base truncate pr-2 tracking-tight" title={app.applicant?.name}>{app.applicant?.name}</h3>
+                                                    <div className="flex items-center gap-2">
+                                                        <h3 className="font-bold text-sm md:text-base truncate pr-1 tracking-tight" title={app.applicant?.name}>
+                                                            {app.applicant?.name}
+                                                        </h3>
+                                                        {!app.employer_viewed_at && (
+                                                            <div className="h-1.5 w-1.5 rounded-full bg-blue-600 shadow-[0_0_8px_rgba(37,99,235,0.4)] shrink-0 animate-pulse" />
+                                                        )}
+                                                    </div>
                                                     <div className="flex items-center gap-2">
                                                         <p className="text-[9px] md:text-[10px] text-muted-foreground font-medium truncate opacity-60">{app.applicant?.email}</p>
                                                         <span className="lg:hidden text-[9px] font-bold text-primary italic shrink-0">· {Math.round(app.match_score || 0)}% fit</span>

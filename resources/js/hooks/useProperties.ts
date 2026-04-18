@@ -62,10 +62,12 @@ interface PropertyFilters {
     sort?: 'latest' | 'price_high' | 'price_low' | 'popular';
 }
 
-export function useProperties() {
+export function useProperties(options: { enabled?: boolean } = {}) {
     const queryClient = useQueryClient();
     const [filters, setFilters] = useState<PropertyFilters>({});
     const [page, setPage] = useState(1);
+
+    const isEnabled = options.enabled !== false;
 
     // 1. Query: Properties List
     const propertiesQuery = useQuery({
@@ -82,6 +84,7 @@ export function useProperties() {
             return data;
         },
         staleTime: 2 * 60 * 1000,
+        enabled: isEnabled,
     });
 
     // 2. Query: Property Types
@@ -92,6 +95,7 @@ export function useProperties() {
             return data;
         },
         staleTime: 60 * 60 * 1000,
+        enabled: isEnabled,
     });
 
     // 3. Query: Featured Properties
@@ -102,6 +106,7 @@ export function useProperties() {
             return data;
         },
         staleTime: 10 * 60 * 1000,
+        enabled: isEnabled,
     });
 
     // Mutations

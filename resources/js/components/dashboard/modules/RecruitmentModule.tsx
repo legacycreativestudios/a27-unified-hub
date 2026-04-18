@@ -1,4 +1,4 @@
-import { Briefcase, Users, Plus, ListChecks, FileText, CheckCircle } from "lucide-react";
+import { Briefcase, Plus, ListChecks, FileText } from "lucide-react";
 import { Link } from "react-router-dom";
 import { RecruitmentModuleData } from "@/hooks/useDashboardData";
 import { Button } from "@/components/ui/button";
@@ -49,13 +49,13 @@ const RecruitmentModule = ({ data }: Props) => {
                     </>
                 ) : isEmployer ? (
                     <>
-                        <Link to="/dashboard/recruitment/employer/manage" className="block group">
+                        <Link to="/dashboard/recruitment/employer?tab=jobs" className="block group">
                             <div className="bg-secondary/50 rounded-xl p-4 transition-all hover:bg-secondary/80">
                                 <div className="text-2xl font-bold mb-1">{data.stats.active_jobs || 0}</div>
                                 <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Active Jobs</div>
                             </div>
                         </Link>
-                        <Link to="/dashboard/recruitment/employer/applications?status=pending" className="block group">
+                        <Link to="/dashboard/recruitment/employer?tab=applications&app_status=pending" className="block group">
                             <div className="bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-xl p-4 transition-all hover:bg-purple-500/20">
                                 <div className="text-2xl font-bold mb-1">{data.stats.new_applicants || 0}</div>
                                 <div className="text-xs opacity-80 font-medium uppercase tracking-wider">New Candidates</div>
@@ -94,7 +94,7 @@ const RecruitmentModule = ({ data }: Props) => {
                             </Link>
                         </Button>
                         <Button variant="outline" className="flex-1" asChild>
-                            <Link to="/dashboard/recruitment/employer/manage">My Jobs</Link>
+                            <Link to="/dashboard/recruitment/employer?tab=jobs">My Jobs</Link>
                         </Button>
                     </>
                 ) : (

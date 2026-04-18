@@ -4,13 +4,11 @@ namespace App\Notifications;
 
 use App\Models\Property;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class PropertyStatusUpdate extends Notification implements ShouldBroadcast, ShouldQueue
+class PropertyStatusUpdate extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -35,7 +33,7 @@ class PropertyStatusUpdate extends Notification implements ShouldBroadcast, Shou
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'broadcast', 'mail'];
+        return ['database', 'mail'];
     }
 
     /**
@@ -87,13 +85,5 @@ class PropertyStatusUpdate extends Notification implements ShouldBroadcast, Shou
             'created_at' => now()->diffForHumans(),
             'timestamp' => now()->toISOString(),
         ];
-    }
-
-    /**
-     * Get the broadcast representation of the notification.
-     */
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

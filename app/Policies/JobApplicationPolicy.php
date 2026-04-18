@@ -56,9 +56,9 @@ class JobApplicationPolicy
             return true;
         }
 
-        // 2. Allow Admins and Staff to update applications only if the job is Internal
+        // 2. Allow Admins and Staff to update applications only if it is a platform management job
         if ($user->isAdmin() || $user->role === 'staff') {
-            return $jobApplication->job && in_array($jobApplication->job->employer->role, ['admin', 'staff']);
+            return $jobApplication->job && $jobApplication->job->isManagementJob();
         }
 
         return false;

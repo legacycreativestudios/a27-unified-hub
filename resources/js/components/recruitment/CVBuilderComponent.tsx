@@ -60,6 +60,8 @@ const formSchema = z.object({
     preferred_job_type: z.array(z.string()).min(1, "Preferred Job Type is required for vetting"),
     experience_level: z.string().min(1, "Experience level is required for vetting"),
     education_level: z.array(z.string()).min(1, "Education level is required for vetting"),
+    job_industry_id: z.number().nullable().optional(),
+    job_category_ids: z.array(z.number()).optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -83,7 +85,7 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
         setExpandedEdu(prev => prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index]);
     };
 
-    const { data: masterData } = useMasterData(['employment-types', 'experience-levels', 'education-levels', 'skills']);
+    const { data: masterData } = useMasterData(['employment-types', 'experience-levels', 'education-levels', 'skills', 'industries', 'categories']);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -99,6 +101,8 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
             preferred_job_type: [],
             experience_level: "",
             education_level: [],
+            job_industry_id: undefined,
+            job_category_ids: [],
         },
     });
 
@@ -148,6 +152,8 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
                         preferred_job_type: primary.preferred_job_type || [],
                         experience_level: primary.experience_level || "",
                         education_level: primary.education_level || [],
+                        job_industry_id: primary.job_industry_id,
+                        job_category_ids: primary.job_category_ids || [],
                     });
                 } else {
                     // No resume found, try to pre-fill from Profile
@@ -497,6 +503,59 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
                                                             })) || []}
                                                         />
                                                     </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Targeting & Sectors */}
+                                <div className="pt-4 border-t space-y-4">
+                                    <h4 className="text-sm font-semibold flex items-center gap-2">
+                                        <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                                        Targeting & Sectors
+                                    </h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <FormField
+                                            control={form.control}
+                                            name="job_industry_id"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Primary Industry (Optional)</FormLabel>
+                                                    <FormControl>
+                                                        <PillSelector
+                                                            value={field.value?.toString() || ""}
+                                                            onChange={(val) => field.onChange(val ? parseInt(val) : null)}
+                                                            options={masterData?.['industries']?.map((i: any) => ({
+                                                                value: i.id.toString(),
+                                                                label: i.name
+                                                            })) || []}
+                                                        />
+                                                    </FormControl>
+                                                    <FormDescription className="text-[10px]">Select the industry you primarily focus on.</FormDescription>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <FormField
+                                            control={form.control}
+                                            name="job_category_ids"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Preferred Job Categories (Optional)</FormLabel>
+                                                    <FormControl>
+                                                        <PillSelector
+                                                            multi={true}
+                                                            value={field.value?.map(id => id.toString()) || []}
+                                                            onChange={(val) => field.onChange(val.map(v => parseInt(v)))}
+                                                            options={masterData?.['categories']?.map((c: any) => ({
+                                                                value: c.id.toString(),
+                                                                label: c.name
+                                                            })) || []}
+                                                        />
+                                                    </FormControl>
+                                                    <FormDescription className="text-[10px]">Choose specific roles that interest you.</FormDescription>
                                                     <FormMessage />
                                                 </FormItem>
                                             )}

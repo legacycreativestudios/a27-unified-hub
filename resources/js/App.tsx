@@ -14,6 +14,15 @@ import { Suspense, lazy } from "react";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import FeatureGate from "@/components/auth/FeatureGate";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
+import ErrorBoundary from "@/components/ErrorBoundary";
+
+// Static Imports for Extension-Sensitive Modules (Recruitment)
+import Recruitment from "./pages/services/Recruitment";
+import Jobs from "./pages/Jobs";
+import RecruitmentHome from "./pages/recruitment/RecruitmentHome";
+import AdminRecruitmentDashboard from "./pages/recruitment/AdminRecruitmentDashboard";
+import RecruiterDashboard from "./pages/recruitment/RecruiterDashboard";
+import AdminJobDetails from "./pages/admin/AdminJobDetails";
 
 // Public Pages
 const Index = lazy(() => import("./pages/Index"));
@@ -32,8 +41,9 @@ const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 
 // Services Public
-const Recruitment = lazy(() => import("./pages/services/Recruitment"));
-const Jobs = lazy(() => import("./pages/Jobs"));
+// Migrated to static imports to bypass extension hijacking
+// const Recruitment = lazy(() => import("./pages/services/Recruitment"));
+// const Jobs = lazy(() => import("./pages/Jobs"));
 const RecruitmentSearchResults = lazy(() => import("./pages/recruitment/RecruitmentSearchResults"));
 const CandidateCommissions = lazy(() => import("./pages/recruitment/CandidateCommissions"));
 const JobDetails = lazy(() => import("./pages/recruitment/JobDetails"));
@@ -61,9 +71,10 @@ const Profile = lazy(() => import("./pages/Profile"));
 const DashboardPlaceholder = lazy(() => import("./pages/DashboardPlaceholder"));
 
 // Recruitment Module
-const RecruitmentHome = lazy(() => import("./pages/recruitment/RecruitmentHome"));
+// Migrated to static imports to bypass extension hijacking
+// const RecruitmentHome = lazy(() => import("./pages/recruitment/RecruitmentHome"));
 const PostJob = lazy(() => import("./pages/recruitment/PostJob"));
-const RecruiterDashboard = lazy(() => import("./pages/recruitment/RecruiterDashboard"));
+// const RecruiterDashboard = lazy(() => import("./pages/recruitment/RecruiterDashboard"));
 const EmployerApplicationDetails = lazy(() => import("./pages/recruitment/EmployerApplicationDetails"));
 const ApplicationCVPreview = lazy(() => import("./pages/recruitment/ApplicationCVPreview"));
 const CVBuilder = lazy(() => import("./pages/recruitment/CVBuilder"));
@@ -101,7 +112,7 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
 const AdminUserDetails = lazy(() => import("./pages/admin/AdminUserDetails"));
 const AdminFinance = lazy(() => import("./pages/admin/AdminFinance"));
-const AdminJobDetails = lazy(() => import("./pages/admin/AdminJobDetails"));
+// const AdminJobDetails = lazy(() => import("./pages/admin/AdminJobDetails"));
 const AdminApplicationDetails = lazy(() => import("./pages/recruitment/AdminApplicationDetails"));
 const AdminAttributes = lazy(() => import("./pages/admin/AdminAttributes"));
 const AdminPackages = lazy(() => import("./pages/recruitment/AdminPackages"));
@@ -131,7 +142,7 @@ const RealEstateInquiries = lazy(() => import("./pages/services/real-estate/Admi
 const AdminViewings = lazy(() => import("./pages/services/real-estate/AdminViewings"));
 const AdminViewingDetails = lazy(() => import("./pages/services/real-estate/AdminViewingDetails"));
 
-const AdminRecruitmentDashboard = lazy(() => import("./pages/recruitment/AdminRecruitmentDashboard"));
+// const AdminRecruitmentDashboard = lazy(() => import("./pages/recruitment/AdminRecruitmentDashboard"));
 const AdminRecruitmentCommissions = lazy(() => import("./pages/recruitment/AdminCommissions"));
 const AdminAnnouncements = lazy(() => import("./pages/admin/AdminAnnouncements"));
 const AdminDataManagement = lazy(() => import("./pages/admin/AdminDataManagement"));
@@ -168,7 +179,8 @@ const App = () => (
                     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                       <ScrollToTop />
                       <CookieConsent />
-                      <Suspense fallback={<LoadingSpinner />}>
+                      <ErrorBoundary>
+                        <Suspense fallback={<LoadingSpinner />}>
                         <Routes>
                           {/* Public Pages */}
                           <Route path="/" element={<Index />} />
@@ -242,10 +254,12 @@ const App = () => (
                               {/* Employer Routes - Company Account Required */}
                               <Route element={<ProtectedRoute allowedAccountTypes={['company']} />}>
                                 <Route path="/dashboard/recruitment/employer" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><RecruiterDashboard /></FeatureGate>} />
+                                <Route path="/dashboard/recruitment/employer/manage" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><RecruiterDashboard /></FeatureGate>} />
+                                <Route path="/dashboard/recruitment/employer/applications" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><RecruiterDashboard /></FeatureGate>} />
 
                                 <Route path="/dashboard/recruitment/employer/invitations" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><EmployerInvitations /></FeatureGate>} />
                                 <Route path="/dashboard/recruitment/employer/applications/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><EmployerApplicationDetails /></FeatureGate>} />
-                                <Route path="/dashboard/recruitment/employer/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ApplicationCVPreview /></FeatureGate>} />
+                                
                                 <Route path="/dashboard/recruitment/employer/candidates/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><EmployerCandidateProfile /></FeatureGate>} />
 
                                 <Route path="/dashboard/recruitment/employer/interviews" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><MyInterviews /></FeatureGate>} />
@@ -287,6 +301,9 @@ const App = () => (
 
                                 {/* Admin Service Modules */}
                                 <Route path="/dashboard/admin/recruitment" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><AdminRecruitmentDashboard /></FeatureGate>} />
+                                <Route path="/dashboard/admin/jobs" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><AdminRecruitmentDashboard /></FeatureGate>} />
+                                <Route path="/dashboard/admin/jobs/manage" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><AdminRecruitmentDashboard /></FeatureGate>} />
+                                <Route path="/dashboard/admin/jobs/applications" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><AdminRecruitmentDashboard /></FeatureGate>} />
 
                                 <Route path="/dashboard/admin/jobs/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><AdminJobDetails /></FeatureGate>} />
                                 <Route path="/dashboard/admin/jobs/new" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><PostJob /></FeatureGate>} />
@@ -294,7 +311,7 @@ const App = () => (
                                 <Route path="/dashboard/admin/jobs/attributes" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><AdminAttributes /></FeatureGate>} />
 
                                 <Route path="/dashboard/admin/jobs/applications/:id" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><AdminApplicationDetails /></FeatureGate>} />
-                                <Route path="/dashboard/admin/jobs/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ApplicationCVPreview /></FeatureGate>} />
+                                
                                 <Route path="/dashboard/admin/packages" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><AdminPackages /></FeatureGate>} />
                                 <Route path="/dashboard/admin/jobs/plans" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><AdminPlans /></FeatureGate>} />
                                 <Route path="/dashboard/admin/recruitment/settings" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><AdminVettingSettings /></FeatureGate>} />
@@ -326,11 +343,18 @@ const App = () => (
                               </Route>
                             </Route>
                           </Route>
+ 
+                          {/* Fullscreen Dashboard Tools (No Sidebar/Header) */}
+                          <Route element={<ProtectedRoute />}>
+                            <Route path="/dashboard/admin/jobs/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ApplicationCVPreview /></FeatureGate>} />
+                            <Route path="/dashboard/recruitment/employer/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ApplicationCVPreview /></FeatureGate>} />
+                          </Route>
 
                           {/* Catch-all */}
                           <Route path="*" element={<NotFound />} />
                         </Routes>
                       </Suspense>
+                    </ErrorBoundary>
                     </BrowserRouter>
                   </HelmetProvider>
                 </TooltipProvider>

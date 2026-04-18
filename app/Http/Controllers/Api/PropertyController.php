@@ -9,6 +9,7 @@ use App\Models\PropertyInquiry;
 use App\Models\PropertyViewing;
 use App\Notifications\PropertyInquiryReceived;
 use App\Notifications\ViewingScheduled;
+use App\Jobs\NotifyModerators;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -229,6 +230,16 @@ class PropertyController extends Controller
         // Notify user
         $user->notify(new PropertyInquiryReceived($property, $inquiry, 'user'));
 
+        // Notify Admins & Staff
+        NotifyModerators::dispatch(
+            'New Property Inquiry',
+            "A new inquiry has been sent for '{$property->title}' by {$user->name}",
+            'info',
+            "/dashboard/admin/real-estate/inquiries/{$inquiry->id}",
+            'message-square',
+            'real-estate'
+        );
+
         return response()->json([
             'message' => 'Inquiry sent successfully',
             'inquiry' => $inquiry,
@@ -438,6 +449,16 @@ class PropertyController extends Controller
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Failed to notify user of viewing: '.$e->getMessage());
         }
+
+        // Notify Admins & Staff
+        NotifyModerators::dispatch(
+            'Property Viewing Scheduled',
+            "A new viewing has been scheduled for '{$property->title}' on {$validated['date']} at {$validated['time']} by {$user->name}",
+            'info',
+            "/dashboard/admin/real-estate/viewings",
+            'calendar',
+            'real-estate'
+        );
 
         return response()->json([
             'message' => 'Viewing request sent successfully',

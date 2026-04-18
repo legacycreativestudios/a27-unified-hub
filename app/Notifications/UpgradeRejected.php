@@ -3,12 +3,10 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class UpgradeRejected extends Notification implements ShouldBroadcast
+class UpgradeRejected extends Notification
 {
     use Queueable;
 
@@ -16,14 +14,14 @@ class UpgradeRejected extends Notification implements ShouldBroadcast
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database', 'broadcast'];
+        return ['mail', 'database'];
     }
 
     public function toMail(object $notifiable): MailMessage
     {
         $mail = (new MailMessage)
             ->subject('Account Upgrade Request Rejected')
-            ->line('Your request to upgrade to a Company account has been rejected.');
+            ->line('Your request to upgrade to a Company account has been deleted.');
 
         if ($this->reason) {
             $mail->line("Reason: {$this->reason}");
@@ -40,10 +38,5 @@ class UpgradeRejected extends Notification implements ShouldBroadcast
             'message' => 'Your account upgrade request has been rejected.',
             'reason' => $this->reason,
         ];
-    }
-
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

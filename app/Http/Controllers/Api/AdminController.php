@@ -472,11 +472,6 @@ class AdminController extends Controller
         // This would typically come from a Settings model
         // For now, return static configuration
         return response()->json([
-            'job_packages' => [
-                ['id' => 'basic', 'name' => 'Basic', 'price' => 5000, 'duration_days' => 30, 'featured' => false],
-                ['id' => 'standard', 'name' => 'Standard', 'price' => 15000, 'duration_days' => 45, 'featured' => false],
-                ['id' => 'premium', 'name' => 'Premium', 'price' => 30000, 'duration_days' => 60, 'featured' => true],
-            ],
             'cleaning_services' => [
                 ['id' => 'regular', 'base_price' => 8000, 'hourly' => 2000],
                 ['id' => 'deep', 'base_price' => 15000, 'hourly' => 3500],

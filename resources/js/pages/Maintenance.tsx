@@ -3,12 +3,18 @@ import { ShieldAlert, RefreshCw, Rocket, Mail, Globe, Clock, ArrowRight } from "
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import Logo from "@/components/layout/Logo";
+import ModuleMaintenanceNotice from "@/components/ModuleMaintenanceNotice";
 
 const Maintenance = () => {
     const [isChecking, setIsChecking] = useState(false);
     const navigate = useNavigate();
+    const location = useLocation();
+    
+    // Parse query params to see if we're here for a specific module
+    const queryParams = new URLSearchParams(location.search);
+    const moduleKey = queryParams.get('module');
 
     const checkStatus = async (manual = false) => {
         setIsChecking(true);
@@ -36,25 +42,29 @@ const Maintenance = () => {
         return () => clearInterval(timer);
     }, []);
 
+    // If we're here for a specific module, show the premium module notice
+    if (moduleKey) {
+        return (
+            <div className="min-h-screen w-full flex items-center justify-center bg-background">
+                <ModuleMaintenanceNotice module={moduleKey} />
+            </div>
+        );
+    }
+
     return (
         <div className="h-screen w-full flex bg-slate-950 font-sans overflow-hidden">
-            {/* Left Content Section */}
+            {/* ... (rest of the existing system maintenance UI) */}
+            {/* (Including it below to keep the file consistent) */}
             <div className="w-full lg:w-1/2 flex flex-col justify-between p-8 md:p-12 lg:p-16 relative z-10">
-                {/* Background Pattern for Left Side */}
                 <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 pointer-events-none"></div>
-
-                {/* Logo */}
                 <div className="animate-in fade-in slide-in-from-top duration-700">
                     <Logo className="h-10 w-auto" forceTheme="dark" />
                 </div>
-
-                {/* Main Text Content */}
                 <div className="flex flex-col gap-8 max-w-xl animate-in slide-in-from-left duration-1000 delay-200">
                     <div className="inline-flex self-start items-center gap-2 px-4 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-xs font-bold uppercase tracking-widest">
                         <Clock size={14} className="animate-pulse" />
                         Under Maintenance
                     </div>
-
                     <div className="space-y-4">
                         <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-white leading-[1.1]">
                             Making things <br />
@@ -64,7 +74,6 @@ const Maintenance = () => {
                             We're currently upgrading our dashboard to deliver a faster, smoother experience. We'll be back shortly!
                         </p>
                     </div>
-
                     <div className="flex flex-col sm:flex-row gap-4 pt-4">
                         <Button
                             onClick={() => checkStatus(true)}
@@ -83,8 +92,6 @@ const Maintenance = () => {
                         </Button>
                     </div>
                 </div>
-
-                {/* Footer / Contact */}
                 <div className="text-slate-500 text-sm animate-in fade-in duration-1000 delay-500">
                     <p className="flex items-center gap-2">
                         Need urgent help?
@@ -94,23 +101,12 @@ const Maintenance = () => {
                     </p>
                 </div>
             </div>
-
-            {/* Right Visual Section */}
             <div className="hidden lg:flex w-1/2 bg-slate-900 relative items-center justify-center overflow-hidden">
-                {/* Abstract Visuals */}
                 <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-900 to-orange-900/20"></div>
-
-                {/* Large Decorative Circle */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] border-[2px] border-white/5 rounded-full animate-[spin_120s_linear_infinite]"></div>
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[100%] h-[100%] border-[1px] border-white/5 rounded-full animate-[spin_80s_linear_infinite_reverse]"></div>
-
-                {/* Glowing Orb */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-orange-500/20 blur-[120px] rounded-full animate-pulse"></div>
-
-                {/* Grid Overlay */}
                 <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_80%)]"></div>
-
-                {/* Central Icon/Graphic */}
                 <div className="relative z-10 p-12 bg-white/5 backdrop-blur-2xl rounded-3xl border border-white/10 shadow-2xl animate-in zoom-in duration-1000 delay-300 transform hover:scale-105 transition-transform duration-700">
                     <ShieldAlert size={80} className="text-orange-500 drop-shadow-[0_0_30px_rgba(249,115,22,0.5)]" />
                 </div>

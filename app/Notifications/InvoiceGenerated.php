@@ -4,13 +4,11 @@ namespace App\Notifications;
 
 use App\Models\Invoice;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class InvoiceGenerated extends Notification implements ShouldBroadcast, ShouldQueue
+class InvoiceGenerated extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -29,7 +27,7 @@ class InvoiceGenerated extends Notification implements ShouldBroadcast, ShouldQu
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'broadcast', 'mail'];
+        return ['database', 'mail'];
     }
 
     /**
@@ -68,13 +66,5 @@ class InvoiceGenerated extends Notification implements ShouldBroadcast, ShouldQu
             'created_at' => now()->diffForHumans(),
             'timestamp' => now()->toISOString(),
         ];
-    }
-
-    /**
-     * Get the broadcast representation of the notification.
-     */
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

@@ -31,34 +31,32 @@ class AppServiceProvider extends ServiceProvider
 
         \App\Models\User::observe(\App\Observers\UserObserver::class);
 
-        \Illuminate\Support\Facades\Event::listen(
-            \Illuminate\Mail\Events\MessageSending::class,
-            \App\Listeners\LogEmailSending::class
-        );
+        \App\Models\User::observe(\App\Observers\UserObserver::class);
 
-        \Illuminate\Support\Facades\Event::listen(
-            \Illuminate\Mail\Events\MessageSent::class,
-            \App\Listeners\LogEmailSent::class
-        );
+        // Override Config from Database for Failover (Cached for 24 hours)
 
-        // Listen for failed queue jobs (including mail jobs)
-        \Illuminate\Support\Facades\Event::listen(
-            \Illuminate\Queue\Events\JobFailed::class,
-            \App\Listeners\LogEmailFailed::class
-        );
-
-        // Override Config from Database for Failover
+        // Override Config from Database for Failover (Cached for 24 hours)
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('settings')) {
-                // Fetch email settings from DB
-                $mailSettings = \App\Models\Setting::where('group', 'email')->get();
-
-                if ($mailSettings->isNotEmpty()) {
-                    $dbConfig = [];
-                    foreach ($mailSettings as $setting) {
-                        $dbConfig[$setting->key] = $setting->value;
+                $dbConfig = \Illuminate\Support\Facades\Cache::remember('system_settings_config', 86400, function () {
+                    $settings = \App\Models\Setting::whereIn('group', ['email', 'system', 'branding'])->get();
+                    $config = [];
+                    foreach ($settings as $setting) {
+                        $config[$setting->key] = $setting->value;
                     }
 
+                    // Also fetch individual keys needed for sharing
+                    $keys = ['site_name', 'site_logo_light', 'site_favicon', 'site_description', 'app_debug'];
+                    foreach ($keys as $key) {
+                        if (! isset($config[$key])) {
+                            $config[$key] = \App\Models\Setting::where('key', $key)->value('value');
+                        }
+                    }
+
+                    return $config;
+                });
+
+                if (! empty($dbConfig)) {
                     // 1. Determine which mailer/driver to use
                     $driver = $dbConfig['mail_driver'] ?? 'smtp';
 
@@ -95,26 +93,27 @@ class AppServiceProvider extends ServiceProvider
                     }
 
                     // 4. Override Debug Mode
-                    $appDebugSetting = \App\Models\Setting::where('key', 'app_debug')->first();
-                    if ($appDebugSetting) {
-                        config(['app.debug' => (bool) $appDebugSetting->value]);
+                    if (isset($dbConfig['app_debug'])) {
+                        config(['app.debug' => (bool) $dbConfig['app_debug']]);
                     }
 
                     // 5. Shared Design/Branding Settings
-                    $siteName = \App\Models\Setting::where('key', 'site_name')->value('value');
-                    if ($siteName) {
-                        config(['app.name' => $siteName]);
-                        view()->share('site_name', $siteName);
+                    if (! empty($dbConfig['site_name'])) {
+                        config(['app.name' => $dbConfig['site_name']]);
+                        view()->share('site_name', $dbConfig['site_name']);
                     }
 
-                    $siteLogo = \App\Models\Setting::where('key', 'site_logo_light')->value('value');
-                    view()->share('site_logo', $siteLogo);
+                    if (! empty($dbConfig['site_logo_light'])) {
+                        view()->share('site_logo', $dbConfig['site_logo_light']);
+                    }
 
-                    $siteFavicon = \App\Models\Setting::where('key', 'site_favicon')->value('value');
-                    view()->share('site_favicon', $siteFavicon);
+                    if (! empty($dbConfig['site_favicon'])) {
+                        view()->share('site_favicon', $dbConfig['site_favicon']);
+                    }
 
-                    $siteDescription = \App\Models\Setting::where('key', 'site_description')->value('value');
-                    view()->share('site_description', $siteDescription);
+                    if (! empty($dbConfig['site_description'])) {
+                        view()->share('site_description', $dbConfig['site_description']);
+                    }
                 }
             }
         } catch (\Exception $e) {

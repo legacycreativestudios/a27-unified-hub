@@ -40,6 +40,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSettings } from "@/hooks/useSettings";
+import { Badge } from "@/components/ui/badge";
+import { LucideIcon } from "lucide-react";
+
+interface SidebarSubItem {
+  name: string;
+  href: string;
+}
+
+interface SidebarItem {
+  name: string;
+  href: string;
+  icon: LucideIcon;
+  subItems?: SidebarSubItem[];
+  isMaintenance?: boolean;
+  isDisabled?: boolean;
+}
 
 interface SidebarProps {
   isOpen: boolean;
@@ -97,8 +113,17 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const isEmployer = isCompany;
   const { getSetting } = useSettings('features');
 
-  const links = useMemo(() => {
+  const links = useMemo<SidebarItem[]>(() => {
     const isModuleEnabled = (moduleKey: string) => getSetting(`enable_${moduleKey}`) === '1';
+    
+    const getModuleStatus = (moduleKey: string) => {
+      const enabled = isModuleEnabled(moduleKey);
+      return {
+        isMaintenance: !enabled,
+        // Admins and Staff bypass the disabled interaction
+        isDisabled: !enabled && !isAdmin && !isStaff
+      };
+    };
 
     // 1. Admin & Staff Navigation (Unified)
     if (isAdmin || isStaff) {
@@ -110,6 +135,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Recruitment",
           href: "/dashboard/admin/recruitment",
           icon: Briefcase,
+          ...getModuleStatus('recruitment'),
           subItems: [
             { name: "Dashboard", href: "/dashboard/admin/recruitment" },
             { name: "Post New Job", href: "/dashboard/admin/jobs/new" },
@@ -125,6 +151,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Real Estate",
           href: "/dashboard/admin/real-estate",
           icon: Home,
+          ...getModuleStatus('real_estate'),
           subItems: [
             { name: "Dashboard", href: "/dashboard/admin/real-estate" },
             { name: "All Properties", href: "/dashboard/admin/real-estate/properties" },
@@ -136,6 +163,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Ecommerce",
           href: "/dashboard/admin/ecommerce",
           icon: ShoppingBag,
+          ...getModuleStatus('ecommerce'),
           subItems: [
             { name: "Dashboard", href: "/dashboard/admin/ecommerce" },
             { name: "Products", href: "/dashboard/admin/ecommerce/products" },
@@ -144,8 +172,8 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             ...(isStaff ? [{ name: "Order Queue", href: "/dashboard/staff/ecommerce/orders" }] : []),
           ]
         },
-        { name: "Cleaning", href: "/dashboard/admin/cleaning", icon: Sparkles },
-        { name: "Interior Design", href: "/dashboard/admin/design", icon: Paintbrush },
+        { name: "Cleaning", href: "/dashboard/admin/cleaning", icon: Sparkles, ...getModuleStatus('cleaning') },
+        { name: "Interior Design", href: "/dashboard/admin/design", icon: Paintbrush, ...getModuleStatus('interior_design') },
         { name: "Universal Inquiries", href: "/dashboard/admin/inquiries", icon: Inbox },
 
         // Restricted Items (Admin Only)
@@ -171,6 +199,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Recruitment",
           href: "/dashboard/recruitment/employer",
           icon: Briefcase,
+          ...getModuleStatus('recruitment'),
           subItems: [
             { name: "Overview", href: "/dashboard/recruitment/employer" },
             { name: "Post New Job", href: "/dashboard/recruitment/jobs/new" },
@@ -185,6 +214,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Real Estate",
           href: "/dashboard/real-estate",
           icon: Home,
+          ...getModuleStatus('real_estate'),
           subItems: [
             { name: "Overview", href: "/dashboard/real-estate" },
             { name: "Saved Properties", href: "/dashboard/real-estate/saved" },
@@ -196,25 +226,19 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Ecommerce",
           href: "/dashboard/ecommerce",
           icon: ShoppingBag,
+          ...getModuleStatus('ecommerce'),
           subItems: [
             { name: "Overview",          href: "/dashboard/ecommerce" },
             { name: "My Orders",         href: "/dashboard/ecommerce/orders" },
             { name: "Browse Marketplace", href: "/services/ecommerce" },
           ]
         },
-        { name: "Cleaning", href: "/dashboard/cleaning", icon: Sparkles },
-        { name: "Interior Design", href: "/dashboard/design", icon: Paintbrush },
+        { name: "Cleaning", href: "/dashboard/cleaning", icon: Sparkles, ...getModuleStatus('cleaning') },
+        { name: "Interior Design", href: "/dashboard/design", icon: Paintbrush, ...getModuleStatus('interior_design') },
         { name: "My Media", href: "/dashboard/media", icon: Image },
         { name: "Announcements", href: "/dashboard/announcements", icon: Megaphone },
         { name: "Settings", href: "/dashboard/settings", icon: Settings },
-      ].filter(link => {
-        if (link.name === "Recruitment" && !isModuleEnabled('recruitment')) return false;
-        if (link.name === "Real Estate" && !isModuleEnabled('real_estate')) return false;
-        if (link.name === "Shop" && !isModuleEnabled('ecommerce')) return false;
-        if (link.name === "Cleaning" && !isModuleEnabled('cleaning')) return false;
-        if (link.name === "Interior Design" && !isModuleEnabled('interior_design')) return false;
-        return true;
-      });
+      ];
     }
 
     // 4. Candidate (Default) Navigation
@@ -224,6 +248,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         name: "Recruitment",
         href: "/dashboard/recruitment",
         icon: Briefcase,
+        ...getModuleStatus('recruitment'),
         subItems: [
           { name: "Overview", href: "/dashboard/recruitment" },
           { name: "My Applications", href: "/dashboard/recruitment/applications" },
@@ -239,6 +264,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         name: "Real Estate",
         href: "/dashboard/real-estate",
         icon: Home,
+        ...getModuleStatus('real_estate'),
         subItems: [
           { name: "Overview", href: "/dashboard/real-estate" },
           { name: "Saved Properties", href: "/dashboard/real-estate/saved" },
@@ -250,25 +276,19 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         name: "Ecommerce",
         href: "/dashboard/ecommerce",
         icon: ShoppingBag,
+        ...getModuleStatus('ecommerce'),
         subItems: [
           { name: "Overview",          href: "/dashboard/ecommerce" },
           { name: "My Orders",         href: "/dashboard/ecommerce/orders" },
           { name: "Browse Marketplace", href: "/services/ecommerce" },
         ]
       },
-      { name: "Cleaning", href: "/dashboard/cleaning", icon: Sparkles },
-      { name: "Interior Design", href: "/dashboard/design", icon: Paintbrush },
+      { name: "Cleaning", href: "/dashboard/cleaning", icon: Sparkles, ...getModuleStatus('cleaning') },
+      { name: "Interior Design", href: "/dashboard/design", icon: Paintbrush, ...getModuleStatus('interior_design') },
       { name: "My Media", href: "/dashboard/media", icon: Image },
       { name: "Announcements", href: "/dashboard/announcements", icon: Megaphone },
       { name: "Settings", href: "/dashboard/settings", icon: Settings },
-    ].filter(link => {
-      if (link.name === "Recruitment" && !isModuleEnabled('recruitment')) return false;
-      if (link.name === "Real Estate" && !isModuleEnabled('real_estate')) return false;
-      if (link.name === "Shop" && !isModuleEnabled('ecommerce')) return false;
-      if (link.name === "Cleaning" && !isModuleEnabled('cleaning')) return false;
-      if (link.name === "Interior Design" && !isModuleEnabled('interior_design')) return false;
-      return true;
-    });
+    ];
 
   }, [isAdmin, isStaff, isEmployer, getSetting]);
 
@@ -282,7 +302,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       link.subItems && (
         location.pathname === link.href ||
         location.pathname.startsWith(link.href) ||
-        link.subItems.some(sub => location.pathname === sub.href || location.pathname.startsWith(sub.href))
+        link.subItems.some((sub: SidebarSubItem) => location.pathname === sub.href || location.pathname.startsWith(sub.href))
       )
     );
 
@@ -340,21 +360,22 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                 ))}
               </div>
             ) : (
-              links.map((link) => {
+              links.map((link: SidebarItem) => {
                 const isActive = location.pathname === link.href ||
                   (link.subItems && (
                     location.pathname.startsWith(link.href) ||
-                    link.subItems.some(sub => location.pathname === sub.href || location.pathname.startsWith(sub.href))
+                    link.subItems.some((sub: SidebarSubItem) => location.pathname === sub.href || location.pathname.startsWith(sub.href))
                   ));
 
                 return (
                   <div key={link.name}>
                     {link.subItems ? (
                       <div
-                        onClick={() => toggleGroup(link.name)}
+                        onClick={() => !link.isDisabled && toggleGroup(link.name)}
                         className={`
-                          flex items-center gap-3 px-4 py-3 rounded-xl transition-all cursor-pointer
-                          ${isActive
+                          flex items-center gap-3 px-4 py-3 rounded-xl transition-all
+                          ${link.isDisabled ? 'opacity-50 grayscale cursor-not-allowed pointer-events-none' : 'cursor-pointer'}
+                          ${isActive && !link.isDisabled
                             ? 'bg-sidebar-primary/10 text-sidebar-primary'
                             : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                           }
@@ -362,18 +383,32 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                       >
                         <link.icon size={20} />
                         <span className="font-medium">{link.name}</span>
-                        <ChevronRight
-                          size={16}
-                          className={`ml-auto transition-transform duration-200 ${expandedGroups[link.name] ? 'rotate-90' : ''}`}
-                        />
+                        {link.isMaintenance && (
+                          <Badge variant="outline" className="ml-auto text-[8px] h-4 px-1 border-primary/30 text-primary/80 uppercase font-black tracking-tighter bg-primary/5">
+                            Maintenance
+                          </Badge>
+                        )}
+                        {!link.isMaintenance && (
+                          <ChevronRight
+                            size={16}
+                            className={`ml-auto transition-transform duration-200 ${expandedGroups[link.name] ? 'rotate-90' : ''}`}
+                          />
+                        )}
                       </div>
                     ) : (
                       <Link
-                        to={link.href}
-                        onClick={(e) => handleSafeNavigation(e, link.href)}
+                        to={link.isDisabled ? "javascript:void(0)" : link.href}
+                        onClick={(e) => {
+                          if (link.isDisabled) {
+                            e.preventDefault();
+                            return;
+                          }
+                          handleSafeNavigation(e, link.href);
+                        }}
                         className={`
                           flex items-center gap-3 px-4 py-3 rounded-xl transition-all
-                          ${isActive
+                          ${link.isDisabled ? 'opacity-50 grayscale cursor-not-allowed pointer-events-none' : ''}
+                          ${isActive && !link.isDisabled
                             ? 'bg-sidebar-primary text-sidebar-primary-foreground'
                             : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                           }
@@ -381,22 +416,36 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                       >
                         <link.icon size={20} />
                         <span className="font-medium">{link.name}</span>
+                        {link.isMaintenance && (
+                          <Badge variant="outline" className="ml-auto text-[8px] h-4 px-1 border-primary/30 text-primary/80 uppercase font-black tracking-tighter bg-primary/5">
+                             Evolution
+                          </Badge>
+                        )}
                       </Link>
                     )}
 
                     {/* Sub-items */}
                     {link.subItems && expandedGroups[link.name] && (
                       <div className="ml-4 pl-4 border-l border-sidebar-border space-y-1 mt-1">
-                        {link.subItems.map((subItem) => {
+                        {link.subItems.map((subItem: SidebarSubItem) => {
                           const isSubActive = location.pathname === subItem.href;
+                          const isSubDisabled = link.isDisabled;
+
                           return (
                             <Link
                               key={subItem.name}
-                              to={subItem.href}
-                              onClick={(e) => handleSafeNavigation(e, subItem.href)}
+                              to={isSubDisabled ? "javascript:void(0)" : subItem.href}
+                              onClick={(e) => {
+                                if (isSubDisabled) {
+                                  e.preventDefault();
+                                  return;
+                                }
+                                handleSafeNavigation(e, subItem.href);
+                              }}
                               className={`
                                  flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-all
-                                 ${isSubActive
+                                 ${isSubDisabled ? 'opacity-50 grayscale cursor-not-allowed pointer-events-none' : ''}
+                                 ${isSubActive && !isSubDisabled
                                   ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
                                   : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
                                 }

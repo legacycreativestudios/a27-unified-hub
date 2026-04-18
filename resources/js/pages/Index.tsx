@@ -9,9 +9,9 @@ import BoxedLayout from "@/components/layout/BoxedLayout";
 import { useSettings } from "@/hooks/useSettings";
 import { useSEO, structuredData } from "@/hooks/useSEO";
 
-const Index = () => {
-    const { settings } = useSettings('design');
+import PersonaSelectionRibbon from "@/components/landing/PersonaSelectionRibbon";
 
+const Index = () => {
     useSEO({
         title: undefined, // Uses just the site name
         description: 'A27 Global Services — your unified discovery hub for premium recruitment, real estate, and lifestyle services. One platform, total clarity.',
@@ -20,27 +20,30 @@ const Index = () => {
         structuredData: structuredData.organization(),
     });
 
-    const heroesConfig = settings.find(s => s.key === 'heroes_config')?.value;
-    const parsedHeroes = heroesConfig ? (typeof heroesConfig === 'string' ? JSON.parse(heroesConfig) : heroesConfig) : null;
-    const discoveryHero = parsedHeroes?.discovery || parsedHeroes?.home;
-
     return (
         <BoxedLayout hasHero={true}>
             <Navbar />
             <main>
                 <HeroSection 
-                    badge="The Unified Hub"
-                    title={<>Architecting Your <br className="hidden md:block" /> <span className="text-plum">Total Lifestyle</span></>}
-                    subtitle="One partner for recruitment, real estate, cleaning, and interior design. Stop searching, start discovering excellence."
-                    cta1={{ text: "Browse Placements", href: "/jobs" }}
-                    cta2={{ text: "View Properties", href: "/real-estate/properties" }}
-                    {...discoveryHero}
-                />
+                    badge="A27 Global Services"
+                    title={<>The Unified Hub for <br className="hidden md:block" /> <span className="text-plum">Individuals</span> & <span className="text-plum">Organizations</span></>}
+                    subtitle="Certainty in recruitment, real estate, and lifestyle services. One ecosystem to manage your world."
+                    cta1={{ text: "Individual", href: "/register?type=individual" }}
+                    cta2={{ text: "Organization", href: "/register?type=company" }}
+                    bgImage="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=1920"
+                >
+                    <PersonaSelectionRibbon />
+                </HeroSection>
                 
                 <DiscoveryFeed />
 
                 <SocialProofSection />
-                <CtaSection />
+                <CtaSection 
+                  title="Begin with a Conversation"
+                  subtitle="Discuss your requirements with our dedicated specialists. No obligations, just clarity."
+                  buttonText="Request Consultation"
+                  buttonLink="/contact"
+                />
             </main>
             <Footer />
         </BoxedLayout>

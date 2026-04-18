@@ -10,6 +10,7 @@ use App\Models\RecruitmentActivity;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class AdminRecruitmentController extends Controller
 {
@@ -25,7 +26,7 @@ class AdminRecruitmentController extends Controller
 
         $queueRequested = $request->query('queue');
 
-        // 1. Summary & Trends (Cached for 10 minutes)
+        // 1. Summary, Trends & KPIs (Cached for 10 minutes)
         $summaryData = Cache::remember('admin_recruitment_summary_stats', 600, function () {
             $activeJobsCount = JobListing::active()->count();
 
@@ -33,7 +34,6 @@ class AdminRecruitmentController extends Controller
             $rawPipeline = JobApplication::selectRaw('status, count(*) as count')
                 ->whereIn('status', ['pending', 'reviewed', 'shortlisted', 'interviewed', 'offered', 'hired', 'rejected'])
                 ->groupBy('status')
-                ->get()
                 ->pluck('count', 'status');
 
             $pipelineMapping = [
@@ -124,7 +124,7 @@ class AdminRecruitmentController extends Controller
                 'top_employers' => $topEmployers,
                 'counts' => [
                     'pending_jobs' => JobListing::where('status', 'pending')->count(),
-                    'vetting_needed' => JobApplication::where('status', 'pending')->count(),
+                    'vetting_needed' => $rawPipeline->get('pending', 0),
                     'safety_alerts' => \App\Models\JobReport::where('status', 'pending')->count(),
                     'total_active' => $activeJobsCount,
                 ],
@@ -150,7 +150,7 @@ class AdminRecruitmentController extends Controller
                     'title' => $title,
                     'user' => $activity->user ? [
                         'name' => $activity->user->name,
-                        'avatar' => $activity->user->avatar_url,
+                        'avatar' => $activity->user->avatar,
                     ] : null,
                     'time' => $activity->created_at->diffForHumans(),
                 ];
@@ -170,35 +170,61 @@ class AdminRecruitmentController extends Controller
         }
 
         if (! $queueRequested || $queueRequested === 'pending') {
-            $queues['pending'] = $this->getPendingJobsList();
+            $queues['pending'] = $this->getPendingJobsList($request);
         }
 
         if (! $queueRequested || $queueRequested === 'safety') {
-            $queues['safety'] = $this->getSafetyQueueList();
+            $queues['safety'] = $this->getSafetyQueueList($request);
         }
 
-        return response()->json([
+        $response = [
             'summary' => $summaryData['counts'],
-            'kpis' => $summaryData['kpis'],
-            'pipeline' => $summaryData['pipeline'],
-            'trends' => $summaryData['trends'],
-            'top_employers' => $summaryData['top_employers'],
+            'kpis' => $summaryData['kpis'] ?? [],
+            'pipeline' => $summaryData['pipeline'] ?? [],
+            'trends' => $summaryData['trends'] ?? [],
+            'top_employers' => $summaryData['top_employers'] ?? [],
             'activities' => $activities,
             'queues' => $queues,
-        ]);
+        ];
+
+        if ($request->query('debug') === 'true') {
+            DB::enableQueryLog();
+            if ($queueRequested === 'applications') {
+                $this->getAllApplicationsList($request);
+            } elseif ($queueRequested === 'pending') {
+                $this->getPendingJobsList($request);
+            } elseif ($queueRequested === 'safety') {
+                $this->getSafetyQueueList($request);
+            } else {
+                $this->getAllJobsList($request);
+            }
+            $response['debug_queries'] = DB::getQueryLog();
+        }
+
+        return response()->json($response);
     }
 
-    private function getPendingJobsList()
+    private function getPendingJobsList($request = null)
     {
         return JobListing::with('employer:id,name,company_name,role')
             ->where('status', 'pending')
+            ->when($request?->query('search'), function ($q, $search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('title', 'LIKE', "%{$search}%")
+                        ->orWhereHas('employer', function ($e) use ($search) {
+                            $e->where('company_name', 'LIKE', "%{$search}%")
+                                ->orWhere('name', 'LIKE', "%{$search}%")
+                                ->orWhere('email', 'LIKE', "%{$search}%");
+                        });
+                });
+            })
             ->latest()
             ->get()
             ->map(fn ($job) => [
                 'id' => $job->id,
                 'title' => $job->title,
-                'employer' => $job->employer->company_name ?? $job->employer->name,
-                'is_internal' => in_array($job->employer->role, ['admin', 'staff']),
+                'employer' => $job->employer?->company_name ?? $job->employer?->name ?? 'Unknown Employer',
+                'is_internal' => $job->employer && in_array($job->employer->role, ['admin', 'staff']),
                 'created_at' => $job->created_at->diffForHumans(),
             ]);
     }
@@ -212,52 +238,69 @@ class AdminRecruitmentController extends Controller
             ->get()
             ->map(fn ($app) => [
                 'id' => $app->id,
-                'applicant' => $app->applicant->name,
-                'avatar' => $app->applicant->avatar_url,
-                'job' => $app->job->title,
+                'applicant' => $app->applicant?->name ?? 'Deleted User',
+                'avatar' => $app->applicant?->avatar,
+                'job' => $app->job?->title ?? 'Deleted Job',
                 'created_at' => $app->created_at->diffForHumans(),
             ]);
     }
 
-    private function getSafetyQueueList()
+    private function getSafetyQueueList($request = null)
     {
         return \App\Models\JobReport::with(['job:id,title', 'reporter:id,name'])
             ->where('status', 'pending')
+            ->when($request?->query('search'), function ($q, $search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->whereHas('job', function ($query) use ($search) {
+                        $query->where('title', 'LIKE', "%{$search}%");
+                    })->orWhereHas('reporter', function ($query) use ($search) {
+                        $query->where('name', 'LIKE', "%{$search}%")
+                            ->orWhere('email', 'LIKE', "%{$search}%");
+                    })->orWhere('reason', 'LIKE', "%{$search}%");
+                });
+            })
             ->latest()
             ->get()
             ->map(fn ($report) => [
                 'id' => $report->id,
                 'reason' => $report->reason,
-                'job' => $report->job->title ?? 'Deleted Job',
-                'reporter' => $report->reporter->name ?? 'System',
+                'job' => $report->job?->title ?? 'Deleted Job',
+                'reporter' => $report->reporter?->name ?? 'System',
                 'created_at' => $report->created_at->diffForHumans(),
             ]);
     }
 
     private function getAllJobsList($request = null)
     {
+        $status = $request ? ($request->query('status') ?: $request->query('job_status')) : 'all';
+        $type = $request ? ($request->query('type') ?: $request->query('job_type')) : 'all';
+        $scope = $request ? $request->query('scope', 'all') : 'all';
+
         $query = JobListing::with('employer:id,name,company_name,role')
-            ->when($request && $request->query('job_status'), fn ($q, $s) => $q->where('status', $s))
-            ->when($request && $request->query('job_type') && $request->query('job_type') !== 'all', fn ($q, $t) => $q->where('job_type', $t))
-            ->when($request && $request->query('search'), function ($q, $search) {
+            ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($type && $type !== 'all', fn ($q) => $q->where('job_type', $type))
+            ->when($request?->query('search'), function ($q, $search) {
                 $q->where(function ($sub) use ($search) {
-                    $sub->where('title', 'like', "%{$search}%")
+                    $sub->where('title', 'LIKE', "%{$search}%")
+                        ->orWhere('description', 'LIKE', "%{$search}%")
+                        ->orWhere('location', 'LIKE', "%{$search}%")
                         ->orWhereHas('employer', function ($e) use ($search) {
-                            $e->where('company_name', 'like', "%{$search}%")
-                                ->orWhere('name', 'like', "%{$search}%");
+                            $e->where('company_name', 'LIKE', "%{$search}%")
+                                ->orWhere('name', 'LIKE', "%{$search}%")
+                                ->orWhere('email', 'LIKE', "%{$search}%");
                         });
                 });
             })
-            ->when($request && $request->query('scope') === 'platform', fn ($q) => $q->management())
-            ->when($request && $request->query('scope') === 'external', fn ($q) => $q->external())
+            ->when($scope === 'platform', fn ($q) => $q->management())
+            ->when($scope === 'external', fn ($q) => $q->external())
             ->latest();
 
         if ($request && $request->query('paginate') === 'true') {
             return $query->paginate($request->query('per_page', 20))->through(fn ($job) => [
                 'id' => $job->id,
                 'title' => $job->title,
-                'employer' => $job->employer->company_name ?? $job->employer->name,
-                'is_internal' => in_array($job->employer->role, ['admin', 'staff']),
+                'employer' => $job->employer?->company_name ?? $job->employer?->name ?? 'Unknown Employer',
+                'is_internal' => $job->employer && in_array($job->employer->role, ['admin', 'staff']),
                 'status' => $job->status,
                 'created_at' => $job->created_at->diffForHumans(),
                 'is_featured' => $job->is_featured,
@@ -267,8 +310,8 @@ class AdminRecruitmentController extends Controller
         return $query->limit(100)->get()->map(fn ($job) => [
             'id' => $job->id,
             'title' => $job->title,
-            'employer' => $job->employer->company_name ?? $job->employer->name,
-            'is_internal' => in_array($job->employer->role, ['admin', 'staff']),
+            'employer' => $job->employer?->company_name ?? $job->employer?->name ?? 'Unknown Employer',
+            'is_internal' => $job->employer && in_array($job->employer->role, ['admin', 'staff']),
             'status' => $job->status,
             'created_at' => $job->created_at->diffForHumans(),
             'is_featured' => $job->is_featured,
@@ -277,18 +320,25 @@ class AdminRecruitmentController extends Controller
 
     private function getAllApplicationsList($request = null)
     {
+        $status = $request ? ($request->query('status') ?: $request->query('app_status')) : 'all';
+        $scope = $request ? $request->query('scope', 'all') : 'all';
+
         $query = JobApplication::with(['applicant:id,name,avatar', 'job:id,title,employer_id', 'job.employer:id,role'])
-            ->when($request && $request->query('app_status'), fn ($q, $s) => $q->where('status', $s))
-            ->when($request && $request->query('search'), function ($q, $search) {
+            ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($request?->query('search'), function ($q, $search) {
                 $q->where(function ($sub) use ($search) {
-                    $sub->whereHas('applicant', fn ($a) => $a->where('name', 'like', "%{$search}%"))
-                        ->orWhereHas('job', fn ($j) => $j->where('title', 'like', "%{$search}%"));
+                    $sub->whereHas('applicant', function ($a) use ($search) {
+                        $a->where('name', 'LIKE', "%{$search}%")
+                            ->orWhere('email', 'LIKE', "%{$search}%");
+                    })->orWhereHas('job', function ($j) use ($search) {
+                        $j->where('title', 'LIKE', "%{$search}%");
+                    });
                 });
             })
-            ->when($request && $request->query('scope') === 'platform', function ($q) {
+            ->when($scope === 'platform', function ($q) {
                 $q->whereHas('job', fn ($j) => $j->management());
             })
-            ->when($request && $request->query('scope') === 'external', function ($q) {
+            ->when($scope === 'external', function ($q) {
                 $q->whereHas('job', fn ($j) => $j->external());
             })
             ->latest();
@@ -296,27 +346,31 @@ class AdminRecruitmentController extends Controller
         if ($request && $request->query('paginate') === 'true') {
             return $query->paginate($request->query('per_page', 20))->through(fn ($app) => [
                 'id' => $app->id,
-                'applicant' => $app->applicant->name,
-                'avatar' => $app->applicant->avatar_url,
-                'job' => $app->job->title,
+                'applicant' => $app->applicant?->name ?? 'Deleted User',
+                'avatar' => $app->applicant?->avatar,
+                'job' => $app->job?->title ?? 'Deleted Job',
                 'status' => $app->status,
                 'created_at' => $app->created_at->diffForHumans(),
                 'match_score' => $app->match_score,
                 'screening_score' => $app->screening_score,
-                'is_manageable' => $app->job && in_array($app->job->employer->role, ['admin', 'staff']),
+                'admin_viewed_at' => $app->admin_viewed_at,
+                'employer_viewed_at' => $app->employer_viewed_at,
+                'is_manageable' => $app->job && $app->job->employer && in_array($app->job->employer->role, ['admin', 'staff']),
             ]);
         }
 
         return $query->limit(100)->get()->map(fn ($app) => [
             'id' => $app->id,
-            'applicant' => $app->applicant->name,
-            'avatar' => $app->applicant->avatar_url,
-            'job' => $app->job->title,
+            'applicant' => $app->applicant?->name ?? 'Deleted User',
+            'avatar' => $app->applicant?->avatar,
+            'job' => $app->job?->title ?? 'Deleted Job',
             'status' => $app->status,
             'created_at' => $app->created_at->diffForHumans(),
             'match_score' => $app->match_score,
             'screening_score' => $app->screening_score,
-            'is_manageable' => $app->job && in_array($app->job->employer->role, ['admin', 'staff']),
+            'admin_viewed_at' => $app->admin_viewed_at,
+            'employer_viewed_at' => $app->employer_viewed_at,
+            'is_manageable' => $app->job && $app->job->employer && in_array($app->job->employer->role, ['admin', 'staff']),
         ]);
     }
 

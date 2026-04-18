@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import axios from "axios";
 import AuthLayout from "@/components/layout/AuthLayout";
+import RegistrationShowcase from "@/components/auth/RegistrationShowcase";
 import {
   InputOTP,
   InputOTPGroup,
@@ -48,7 +49,13 @@ const Register = () => {
 
   useEffect(() => {
     checkRegistrationStatus();
-  }, []);
+    
+    // Set account type from URL if provided
+    const type = searchParams.get('type');
+    if (type === 'individual' || type === 'company') {
+      setAccountType(type as AccountType);
+    }
+  }, [searchParams]);
 
   const checkRegistrationStatus = async () => {
     try {
@@ -205,6 +212,7 @@ const Register = () => {
   return (
     <AuthLayout
       title={step === 1 ? "Create new account" : "Verify your email"}
+      sideContent={<RegistrationShowcase accountType={accountType} />}
       subtitle={
         <span>
           Already a member?{" "}
@@ -227,63 +235,60 @@ const Register = () => {
             transition={{ duration: 0.3 }}
             className="w-full max-w-2xl"
           >
-            {/* Account Type Selection */}
-            <div className="flex gap-2 mb-6">
+            {/* Account Type Selection - Minimalist Chips */}
+            <div className="flex lg:justify-start justify-center gap-6 mb-6">
               <button
                 type="button"
                 onClick={() => setAccountType("individual")}
-                className={cn(
-                  "flex-1 flex items-center gap-2.5 p-2.5 rounded-xl border-2 transition-all duration-300",
-                  accountType === "individual"
-                    ? "dark:border-gold border-plum-light dark:bg-gold/5 bg-plum/5"
-                    : "dark:bg-black/20 bg-gray-50 dark:border-white/5 border-black/5 opacity-60 hover:opacity-100"
-                )}
+                className="group flex flex-col items-center gap-3 transition-all duration-300"
               >
                 <div className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-sm shrink-0",
-                  accountType === "individual" ? "dark:bg-gold bg-plum text-white dark:text-primary-foreground" : "dark:bg-white/10 bg-white dark:text-white/40 text-black/40"
+                  "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-500",
+                  accountType === "individual" 
+                    ? "dark:bg-gold bg-plum text-white" 
+                    : "dark:bg-white/5 bg-black/5 dark:text-white/20 text-black/20 group-hover:bg-white/10"
                 )}>
-                  <User size={16} />
+                  <User size={20} strokeWidth={accountType === "individual" ? 2.5 : 2} />
                 </div>
-                <div className="text-left">
-                  <span className={cn("text-[9px] font-bold uppercase tracking-widest block leading-none", accountType === "individual" ? "dark:text-gold text-plum-light" : "dark:text-white/40 text-black/40")}>Individual</span>
-                  <span className={cn("text-[7px] font-medium leading-none dark:text-white/30 text-black/30", accountType === "individual" ? "dark:text-white/40" : "hidden")}>Personal Profile</span>
-                </div>
+                <span className={cn(
+                  "text-[11px] font-bold transition-colors",
+                  accountType === "individual" ? "dark:text-white text-black" : "dark:text-white/20 text-black/20"
+                )}>
+                  Individual Track
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAccountType("company")}
-                className={cn(
-                  "flex-1 flex items-center gap-2.5 p-2.5 rounded-xl border-2 transition-all duration-300",
-                  accountType === "company"
-                    ? "dark:border-gold border-plum-light dark:bg-gold/5 bg-plum/5"
-                    : "dark:bg-black/20 bg-gray-50 dark:border-white/5 border-black/5 opacity-60 hover:opacity-100"
-                )}
+                className="group flex flex-col items-center gap-3 transition-all duration-300"
               >
                 <div className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-sm shrink-0",
-                  accountType === "company" ? "dark:bg-gold bg-plum text-white dark:text-primary-foreground" : "dark:bg-white/10 bg-white dark:text-white/40 text-black/40"
+                  "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-500",
+                  accountType === "company" 
+                    ? "dark:bg-gold bg-plum text-white" 
+                    : "dark:bg-white/5 bg-black/5 dark:text-white/20 text-black/20 group-hover:bg-white/10"
                 )}>
-                  <Building2 size={16} />
+                  <Building2 size={20} strokeWidth={accountType === "company" ? 2.5 : 2} />
                 </div>
-                <div className="text-left">
-                  <span className={cn("text-[9px] font-bold uppercase tracking-widest block leading-none", accountType === "company" ? "dark:text-gold text-plum-light" : "dark:text-white/40 text-black/40")}>Company</span>
-                  <span className={cn("text-[7px] font-medium leading-none dark:text-white/30 text-black/30", accountType === "company" ? "dark:text-white/40" : "hidden")}>Business Entity</span>
-                </div>
+                <span className={cn(
+                  "text-[11px] font-bold transition-colors",
+                  accountType === "company" ? "dark:text-white text-black" : "dark:text-white/20 text-black/20"
+                )}>
+                  Company Track
+                </span>
               </button>
             </div>
 
             <form onSubmit={handleSendOTP} className="space-y-4">
-              {/* Name Fields Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
                 {accountType === "individual" ? (
                   <>
                     <AuthInput
                       id="firstName"
                       label="First name"
                       type="text"
-                      placeholder="Michal"
+                      placeholder="e.g. Michal"
                       value={formData.firstName}
                       onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                       required
@@ -292,7 +297,7 @@ const Register = () => {
                       id="lastName"
                       label="Last name"
                       type="text"
-                      placeholder="Masiak"
+                      placeholder="e.g. Masiak"
                       value={formData.lastName}
                       onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                       required
@@ -317,81 +322,78 @@ const Register = () => {
                 id="email"
                 label="Email"
                 type="email"
-                placeholder="michal.masiak@anywhere.co"
+                placeholder="account@a27.co"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 required
-                icon={<Mail size={18} />}
+                icon={<Mail size={16} />}
               />
 
-              {/* Password Input */}
-              <AuthInput
-                id="password"
-                label="Password"
-                type={showPassword ? "text" : "password"}
-                placeholder="........"
-                value={formData.password}
-                onChange={(e) => {
-                  setFormData({ ...formData, password: e.target.value });
-                  if (!isPasswordTyping) setIsPasswordTyping(true);
-                }}
-                required
-                icon={
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="hover:text-white transition-colors"
+              {/* Password Section - Two Columns */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                <AuthInput
+                  id="password"
+                  label="Password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="min. 8 characters"
+                  value={formData.password}
+                  onChange={(e) => {
+                    setFormData({ ...formData, password: e.target.value });
+                    if (!isPasswordTyping) setIsPasswordTyping(true);
+                  }}
+                  required
+                  icon={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="hover:dark:text-white hover:text-black transition-colors"
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  }
+                />
+
+                <AuthInput
+                  id="confirmPassword"
+                  label="Confirm"
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Repeat password"
+                  value={formData.confirmPassword}
+                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                  required
+                  icon={
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="hover:dark:text-white hover:text-black transition-colors"
+                    >
+                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  }
+                />
+
+                {/* Password Requirements Overlay - Spanning across columns */}
+                {isPasswordTyping && (
+                  <motion.div 
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="pt-1 md:col-span-2"
                   >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                }
-              />
+                    <div className="grid grid-cols-2 gap-2 pb-3 border-b dark:border-white/5 border-black/5">
+                      <RequirementItem label="8+ chars" met={passwordRequirements.minLength} />
+                      <RequirementItem label="Mixed case" met={passwordRequirements.hasMixedCase} />
+                      <RequirementItem label="Numbers" met={passwordRequirements.hasNumber} />
+                      <RequirementItem label="Symbol" met={passwordRequirements.hasSymbol} />
+                    </div>
+                  </motion.div>
+                )}
+              </div>
 
-              {/* Password Requirements Overlay */}
-              {isPasswordTyping && (
-                <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm rounded-xl p-3 border dark:border-white/5 border-black/5 space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <RequirementItem label="8+ characters" met={passwordRequirements.minLength} />
-                    <RequirementItem label="Mixed case" met={passwordRequirements.hasMixedCase} />
-                    <RequirementItem label="Number included" met={passwordRequirements.hasNumber} />
-                    <RequirementItem label="Special char" met={passwordRequirements.hasSymbol} />
-                  </div>
-                </div>
-              )}
-
-              {/* Confirm Password */}
-              <AuthInput
-                id="confirmPassword"
-                label="Confirm Password"
-                type={showConfirmPassword ? "text" : "password"}
-                placeholder="........"
-                value={formData.confirmPassword}
-                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                required
-                icon={
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="hover:text-white transition-colors"
-                  >
-                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                }
-              />
-
-              <div className="flex items-center gap-4 pt-4">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => navigate("/")}
-                  className="flex-1 h-12 rounded-xl dark:bg-white/5 bg-black/5 dark:text-white/60 text-black/60 border-none transition-all hover:bg-black/10 hover:text-black dark:hover:bg-white/10 dark:hover:text-white font-bold text-xs uppercase tracking-wider"
-                >
-                  Back
-                </Button>
+              <div className="pt-8 flex flex-col gap-4">
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className="flex-[2] h-12 rounded-xl dark:bg-gold bg-plum hover:bg-gold text-white font-bold shadow-lg dark:shadow-gold/20 shadow-plum/10 border-none transition-all group relative overflow-hidden"
+                  className="w-full h-12 rounded-full dark:bg-gold bg-plum hover:opacity-90 text-white font-bold text-[13px] transition-all group overflow-hidden border-none"
                 >
                   <AnimatePresence mode="wait">
                     {isLoading ? (
@@ -400,14 +402,10 @@ const Register = () => {
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
-                        className="flex items-center gap-2"
+                        className="flex items-center gap-3"
                       >
-                        <motion.div
-                          animate={{ scale: [1, 1.2, 1] }}
-                          transition={{ repeat: Infinity, duration: 1.5 }}
-                          className="w-2 h-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]"
-                        />
-                        <span>Creating Account...</span>
+                        <RefreshCw size={14} className="animate-spin" />
+                        <span>Initializing...</span>
                       </motion.div>
                     ) : (
                       <motion.span
@@ -417,20 +415,32 @@ const Register = () => {
                         exit={{ opacity: 0, y: -10 }}
                         className="flex items-center gap-2"
                       >
-                        Create account
-                        <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                        Signup
+                        <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                       </motion.span>
                     )}
                   </AnimatePresence>
                 </Button>
+                
+                <button
+                  type="button"
+                  onClick={() => navigate("/")}
+                  className="text-[11px] font-bold dark:text-white/20 text-black/20 hover:text-gold transition-colors py-2 lg:text-left text-center"
+                >
+                  Return to Ecosystem
+                </button>
               </div>
             </form>
-
             <div className="mt-8 pt-4 border-t dark:border-white/5 border-black/5 text-center">
-              <p className="text-[10px] dark:text-white/30 text-black/40 leading-relaxed max-w-sm mx-auto">
-                By creating an account, you agree to our{" "}
-                <Link to="/terms" className="dark:text-gold text-plum-light hover:text-gold hover:underline transition-colors">Terms of Service</Link> and{" "}
-                <Link to="/privacy" className="dark:text-gold text-plum-light hover:text-gold hover:underline transition-colors">Privacy Policy</Link>
+              {/* Mobile Marquee Integration - Positioned above legal footers */}
+              <div className="lg:hidden w-full overflow-hidden mb-8">
+                <RegistrationShowcase accountType={accountType} />
+              </div>
+
+              <p className="text-[10px] dark:text-white/20 text-black/20 leading-relaxed font-medium">
+                By continuing, you accept our{" "}
+                <Link to="/terms" className="dark:text-white/40 text-black/40 hover:text-gold transition-colors underline underline-offset-4">Terms</Link> and{" "}
+                <Link to="/privacy" className="dark:text-white/40 text-black/40 hover:text-gold transition-colors underline underline-offset-4">Privacy</Link>
               </p>
             </div>
           </motion.div>
@@ -542,7 +552,7 @@ const AuthInput = ({ label, id, icon, className, ...props }: AuthInputProps) => 
   return (
     <div className={cn("group/input", className)}>
       <div className={cn(
-        "relative flex items-center gap-4 py-3 transition-all duration-300 border-b-2",
+        "relative flex items-center gap-2 py-1.5 transition-all duration-300 border-b-2",
         isFocused
           ? "dark:border-gold border-plum-light"
           : "dark:border-white/10 border-black/10 hover:dark:border-white/20 hover:border-black/20"
@@ -550,7 +560,7 @@ const AuthInput = ({ label, id, icon, className, ...props }: AuthInputProps) => 
         <Label
           htmlFor={id}
           className={cn(
-            "text-[10px] font-bold tracking-[0.15em] uppercase transition-all duration-300 w-24 shrink-0",
+            "text-[11px] font-bold transition-all duration-300 w-20 shrink-0",
             isFocused ? "dark:text-gold text-plum-light" : "dark:text-white/40 text-black/40"
           )}
         >

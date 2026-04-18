@@ -15,8 +15,16 @@ class RecruitmentSettingsSeeder extends Seeder
         $settings = [
             // Vetting Weights (Total 100)
             [
+                'key' => 'vetting_weight_industry',
+                'value' => '20',
+                'type' => 'integer',
+                'group' => 'vetting',
+                'label' => 'Industry Weight (%)',
+                'description' => 'Percentage of total score assigned to Industry/Sector match.',
+            ],
+            [
                 'key' => 'vetting_weight_education',
-                'value' => '40',
+                'value' => '25',
                 'type' => 'integer',
                 'group' => 'vetting',
                 'label' => 'Education Weight (%)',
@@ -24,7 +32,7 @@ class RecruitmentSettingsSeeder extends Seeder
             ],
             [
                 'key' => 'vetting_weight_skills',
-                'value' => '30',
+                'value' => '25',
                 'type' => 'integer',
                 'group' => 'vetting',
                 'label' => 'Skills Weight (%)',

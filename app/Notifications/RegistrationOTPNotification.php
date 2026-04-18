@@ -2,11 +2,15 @@
 
 namespace App\Notifications;
 
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class RegistrationOTPNotification extends Notification
+class RegistrationOTPNotification extends Notification implements ShouldQueue
 {
+    use Queueable;
+
     protected $otp;
 
     /**
@@ -34,7 +38,7 @@ class RegistrationOTPNotification extends Notification
     {
         return (new MailMessage)
             ->subject('Registration Verification Code')
-            ->view('emails.otp-verification', [
+            ->markdown('emails.otp-verification', [
                 'otp' => $this->otp,
                 'expiresIn' => '15',
             ]);

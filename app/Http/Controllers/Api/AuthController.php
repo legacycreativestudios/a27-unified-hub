@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\RegistrationOTPNotification;
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\WelcomeNotification;
+use App\Jobs\NotifyModerators;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -148,6 +149,16 @@ class AuthController extends Controller
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("Welcome notification failed for user {$user->id}: ".$e->getMessage());
         }
+
+        // Notify Admins & Staff
+        NotifyModerators::dispatch(
+            'New User Registration',
+            "A new {$user->account_type} account has been created by {$user->name} ({$user->email})",
+            'info',
+            "/dashboard/admin/users",
+            'user-plus',
+            'auth'
+        );
 
         return response()->json([
             'message' => 'Registration successful',

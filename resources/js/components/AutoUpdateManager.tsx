@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useUnsavedChangesContext } from "@/contexts/UnsavedChangesContext";
 import axios from "axios";
-import { echo } from "@/lib/echo";
 import { useLocation } from "react-router-dom";
 
 const IDLE_TIMEOUT = 10 * 60 * 1000; // 10 minutes
@@ -27,17 +26,6 @@ export const AutoUpdateManager = () => {
 
         fetchInitialVersion();
 
-        // 2. Listen for Broadcast
-        if (echo) {
-            echo.channel("system-updates")
-                .listen(".system.updated", (e: { version: string }) => {
-                    console.log("System update received:", e.version);
-                    if (initialVersion.current && e.version !== initialVersion.current) {
-                        setIsUpdatePending(true);
-                    }
-                });
-        }
-
         // 3. Setup Idle Detection
         const resetIdleTimer = () => {
             if (idleTimer.current) clearTimeout(idleTimer.current);
@@ -54,7 +42,6 @@ export const AutoUpdateManager = () => {
             window.removeEventListener("mousemove", resetIdleTimer);
             window.removeEventListener("keydown", resetIdleTimer);
             if (idleTimer.current) clearTimeout(idleTimer.current);
-            if (echo) echo.leave("system-updates");
         };
     }, []);
 

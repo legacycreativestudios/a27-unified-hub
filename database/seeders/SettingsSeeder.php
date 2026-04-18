@@ -130,15 +130,6 @@ class SettingsSeeder extends Seeder
                 'label' => 'Interior Design',
                 'description' => 'Enable the interior design module.',
             ],
-            [
-                'key' => 'enable_finance',
-                'value' => '0',
-                'type' => 'boolean',
-                'group' => 'features',
-                'label' => 'Finance & Payments',
-                'description' => 'Enable platform-wide payment and financial tracking.',
-            ],
-
             // Production Email Settings
             [
                 'key' => 'mail_driver',

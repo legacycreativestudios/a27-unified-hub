@@ -12,6 +12,7 @@ use App\Notifications\JobApplicationSubmitted;
 use App\Notifications\SystemNotification;
 use App\Services\VettingService;
 use App\Traits\LogsRecruitmentActivity;
+use App\Jobs\NotifyModerators;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,16 +38,44 @@ class JobApplicationController extends Controller
 
             // Match Breakdown Logic
             $matchBreakdown = null;
-            if ($application->job && $application->resume) {
-                $vettingService = app(\App\Services\VettingService::class);
-                $analysis = $vettingService->analyzeApplication($application->job, $application->resume);
-                $matchBreakdown = $analysis['breakdown'] ?? null;
-                if ($matchBreakdown) {
-                    $matchBreakdown['reasoning'] = $analysis['reasoning'] ?? null;
+            $resume = $application->resume;
+            
+            // Fallback to snapshot if primary resume is missing (deleted user profile etc)
+            if (!$resume && $application->resume_snapshot) {
+                $resume = new \App\Models\Resume();
+                $resume->forceFill($application->resume_snapshot);
+            }
+
+            if ($application->job && $resume) {
+                try {
+                    $vettingService = app(\App\Services\VettingService::class);
+                    $analysis = $vettingService->analyzeApplication($application->job, $resume, [
+                        'expected_salary' => $application->expected_salary,
+                        'available_from' => $application->available_from,
+                    ]);
+                    $matchBreakdown = $analysis['breakdown'] ?? null;
+                    if ($matchBreakdown) {
+                        $matchBreakdown['reasoning'] = $analysis['reasoning'] ?? null;
+                    }
+                } catch (\Throwable $ve) {
+                    \Illuminate\Support\Facades\Log::warning("On-the-fly vetting failed for App {$application->id}: " . $ve->getMessage());
                 }
             }
 
             $user = $request->user();
+
+            // ROLE-BASED READ RECEIPTS: Track views independently
+            // 1. Platform Admin/Staff Read Receipt
+            if (($user->isAdmin() || $user->role === 'staff') && !$application->admin_viewed_at) {
+                $application->update(['admin_viewed_at' => now()]);
+                $application->refresh(); // Refresh to ensure returned data has the timestamp
+            }
+
+            // 2. Job Owner (Employer) Read Receipt
+            if ($application->job && $user->id === $application->job->employer_id && !$application->employer_viewed_at) {
+                $application->update(['employer_viewed_at' => now()]);
+                $application->refresh(); 
+            }
 
             // PRIVACY: Redact Candidate Contact Info for Employers until Unlocked (Shortlisted/Interviewed)
             // If user is Employer (not Admin/Staff) AND status is still early stage
@@ -206,7 +235,10 @@ class JobApplicationController extends Controller
             try {
                 $resume = \App\Models\Resume::find($resumeId);
                 if ($resume) {
-                    $analysis = $this->vettingService->analyzeApplication($job, $resume);
+                    $analysis = $this->vettingService->analyzeApplication($job, $resume, [
+                        'expected_salary' => $application->expected_salary,
+                        'available_from' => $application->available_from,
+                    ]);
                     $application->update([
                         'match_score' => $analysis['score'],
                         'vetting_notes' => $analysis['flags'],
@@ -227,6 +259,16 @@ class JobApplicationController extends Controller
         // Notify Candidate
         $user->notify(new JobApplicationSubmitted($job, $application, 'candidate'));
 
+        // Notify Admins & Staff
+        NotifyModerators::dispatch(
+            'New Application Received',
+            "A new candidate has applied for '{$job->title}' posted by " . ($job->employer->company_name ?? $job->employer->name),
+            'info',
+            "/dashboard/admin/jobs/applications/{$application->id}",
+            'briefcase',
+            'recruitment'
+        );
+
         return response()->json([
             'message' => 'Application submitted successfully',
             'application' => $application,
@@ -245,11 +287,11 @@ class JobApplicationController extends Controller
         $validated = $request->validate([
             'status' => ['required', Rule::in(['pending', 'reviewed', 'shortlisted', 'interviewed', 'offered', 'hired', 'rejected'])],
             'notes' => ['nullable', 'string', 'max:500'],
-            'type' => ['required_if:status,interviewed', Rule::in(['phone', 'video', 'in-person'])],
-            'scheduled_at' => ['required_if:status,interviewed', 'nullable', 'date'],
+            'type' => [Rule::requiredIf($request->status === 'interviewed'), 'nullable', Rule::in(['phone', 'video', 'in-person'])],
+            'scheduled_at' => [Rule::requiredIf($request->status === 'interviewed'), 'nullable', 'date'],
             'location' => ['nullable', 'string', 'max:255'],
             'meeting_link' => ['nullable', 'url'],
-            'offered_salary' => ['required_if:status,offered', 'nullable', 'numeric', 'min:0'],
+            'offered_salary' => [Rule::requiredIf($request->status === 'offered'), 'nullable', 'numeric', 'min:0'],
         ]);
 
         return \Illuminate\Support\Facades\DB::transaction(function () use ($application, $validated, $user) {
@@ -272,9 +314,9 @@ class JobApplicationController extends Controller
                         'scheduler_id' => $user->id,
                         'scheduled_at' => $validated['scheduled_at'],
                         'type' => $validated['type'] ?? 'video',
-                        'location' => $validated['location'],
+                        'location' => $validated['location'] ?? null,
                         'meeting_link' => $validated['meeting_link'] ?? null,
-                        'notes' => $validated['notes'],
+                        'notes' => $validated['notes'] ?? null,
                         'status' => 'scheduled',
                     ]
                 );
@@ -299,7 +341,6 @@ class JobApplicationController extends Controller
             }
 
             // Trigger Async Notifications (Phase 3)
-            event(new JobApplicationStatusChanged($application->fresh()));
 
             $this->logActivity('application_status_updated', $application, [
                 'old_status' => $oldStatus,
@@ -449,7 +490,9 @@ class JobApplicationController extends Controller
                 $primaryResume = $user->resumes->first();
                 if ($primaryResume) {
                     $vettingService = app(\App\Services\VettingService::class);
-                    $analysis = $vettingService->analyzeApplication($job, $primaryResume);
+                    $analysis = $vettingService->analyzeApplication($job, $primaryResume, [
+                        'expected_salary' => $request->query('expected_salary'), // Optional if coming from a specific job context
+                    ]);
                     $matchBreakdown = $analysis['breakdown'] ?? null;
                     $score = $analysis['score'] ?? 0;
                     $confidence = $analysis['confidence'] ?? 0;
@@ -593,8 +636,6 @@ class JobApplicationController extends Controller
                         'new_status' => $status,
                     ]);
 
-                    // Trigger Event (for notifications)
-                    event(new JobApplicationStatusChanged($app));
 
                     // Notify Applicant (individual notifications)
                     try {

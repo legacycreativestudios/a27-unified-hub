@@ -87,38 +87,66 @@ const FeatureOffline = ({
     }
 
     return (
-        <div className="h-screen w-full flex bg-background font-body overflow-hidden">
-            {/* Left Content Section */}
-            <div className="w-full lg:w-1/2 flex flex-col justify-between p-8 md:p-12 lg:p-16 relative z-10">
-                <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.03] pointer-events-none"></div>
+        <div className="h-screen w-full flex flex-col items-center justify-center p-6 bg-background relative overflow-hidden font-body">
+            {/* Ambient Background Elements */}
+            <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-gold/5 blur-[120px] rounded-full" />
+            <div className="absolute bottom-1/4 left-1/2 translate-x-1/2 w-64 h-64 bg-primary/5 blur-[100px] rounded-full" />
+            <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.02] pointer-events-none"></div>
 
-                <div className="animate-in fade-in slide-in-from-top duration-700">
-                    <Logo size="lg" />
+            {/* Header / Logo Area */}
+            <div className="absolute top-8 left-8 md:top-12 md:left-12 animate-in fade-in duration-700">
+                <Logo size="md" />
+            </div>
+
+            {/* Main Content Card */}
+            <div className="max-w-xl w-full text-center relative z-10 space-y-8">
+                <div className="flex justify-center">
+                    <div className="p-6 rounded-[2.5rem] bg-secondary/30 backdrop-blur-xl border border-border/10 relative overflow-hidden group hover:scale-105 transition-transform duration-500">
+                        <ShieldAlert size={48} className="text-gold/40" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-gold/5 to-transparent"></div>
+                    </div>
                 </div>
 
-                {content}
+                <div className="space-y-4">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/50 border border-border/50 text-muted-foreground text-[10px] font-bold tracking-[0.2em] uppercase">
+                        <Construction size={12} className="text-gold/60" />
+                        Service Notification
+                    </div>
 
-                <div className="text-muted-foreground text-sm animate-in fade-in duration-1000 delay-500 font-medium">
-                    <p className="flex items-center gap-2">
+                    <h1 className="text-4xl md:text-6xl font-heading font-black tracking-tighter text-foreground leading-tight">
+                        {featureName} <span className="text-gold italic font-medium">standby</span>
+                    </h1>
+
+                    <p className="text-lg md:text-xl text-muted-foreground leading-relaxed font-medium mx-auto max-w-md">
+                        {displayDescription}
+                    </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
+                    {!minimal && (
+                        <Button
+                            onClick={() => navigate("/dashboard")}
+                            className="h-14 px-10 rounded-2xl text-base font-bold bg-gradient-to-br from-gold to-gold-dark text-primary-foreground hover:scale-105 hover:shadow-2xl hover:shadow-gold/20 transition-all font-heading"
+                        >
+                            <Rocket className="mr-2" size={20} /> Enter Dashboard
+                        </Button>
+                    )}
+                    <Button
+                        variant="ghost"
+                        onClick={() => navigate("/")}
+                        className="h-14 px-8 rounded-2xl text-base font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all"
+                    >
+                        <Globe className="mr-2" size={18} /> Return Home
+                    </Button>
+                </div>
+
+                <div className="pt-12">
+                    <p className="text-sm text-muted-foreground/60 flex items-center justify-center gap-2 font-medium">
                         Require assistance?
                         <a href="mailto:support@a27globalservices.com" className="text-gold hover:text-gold-light transition-colors flex items-center gap-1">
                             Contact Support <ArrowRight size={14} />
                         </a>
                     </p>
-                </div>
-            </div>
-
-            {/* Right Visual Section */}
-            <div className="hidden lg:flex w-1/2 bg-sidebar relative items-center justify-center overflow-hidden border-l border-border/10">
-                <div className="absolute inset-0 bg-gradient-to-br from-sidebar via-sidebar to-gold/10"></div>
-
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] border-[1px] border-gold/5 rounded-full animate-[spin_180s_linear_infinite]"></div>
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[100%] h-[100%] border-[1px] border-primary/5 rounded-full animate-[spin_120s_linear_infinite_reverse]"></div>
-
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gold/5 blur-[120px] rounded-full animate-pulse"></div>
-
-                <div className="relative z-10 p-16 bg-background/20 backdrop-blur-xl rounded-[2.5rem] border border-white/5 shadow-2xl animate-in zoom-in duration-1000 delay-300 transform hover:scale-110 transition-transform duration-1000">
-                    <ShieldAlert size={100} className="text-gold/30 drop-shadow-[0_0_40px_rgba(212,175,55,0.2)]" />
                 </div>
             </div>
         </div>

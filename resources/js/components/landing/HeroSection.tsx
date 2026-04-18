@@ -10,6 +10,7 @@ interface HeroSectionProps {
   bgImage?: string;
   cta1?: { text: string; href: string };
   cta2?: { text: string; href: string };
+  children?: React.ReactNode;
 }
 
 const HeroSection = ({
@@ -18,7 +19,8 @@ const HeroSection = ({
   subtitle = "A27 Global Services delivers carefully managed solutions across recruitment, real estate, e-commerce, cleaning, and interior design — with one standard: excellence.",
   bgImage = "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=1920",
   cta1 = { text: "Request a Private Consultation", href: "/contact" },
-  cta2 = { text: "View Solutions", href: "#capabilities" }
+  cta2 = { text: "View Solutions", href: "#capabilities" },
+  children
 }: HeroSectionProps) => {
   return (
     <section className="relative pt-32 pb-12 md:pt-40 md:pb-16 px-4 md:px-16 overflow-hidden bg-background">
@@ -51,18 +53,19 @@ const HeroSection = ({
             {subtitle}
           </p>
 
+          {children}
           <div className="flex flex-col sm:flex-row justify-center gap-4 pt-6">
-            <Button size="lg" className="h-14 px-8 text-base bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-transform active:scale-95" asChild>
+            <Button size="lg" className="h-12 px-10 text-sm bg-primary/90 hover:bg-primary text-primary-foreground font-semibold rounded-full shadow-lg shadow-primary/10 transition-all active:scale-95" asChild>
               {cta1.href.startsWith('http') ? (
-                <a href={cta1.href}>{cta1.text} <ArrowRight className="ml-2 h-4 w-4" /></a>
+                <a href={cta1.href}>{cta1.text} <ArrowRight className="ml-2 h-3.5 w-3.5" /></a>
               ) : (
                 <Link to={cta1.href}>
                   {cta1.text}
-                  <ArrowRight className="ml-2 h-4 w-4" />
+                  <ArrowRight className="ml-2 h-3.5 w-3.5" />
                 </Link>
               )}
             </Button>
-            <Button size="lg" variant="ghost" className="h-14 px-8 text-base border border-border hover:bg-secondary transition-transform active:scale-95" asChild>
+            <Button size="lg" variant="ghost" className="h-12 px-10 text-sm border border-border/40 hover:bg-secondary/50 rounded-full backdrop-blur-md transition-all active:scale-95" asChild>
               {cta2.href.startsWith('#') || cta2.href.startsWith('http') ? (
                 <a href={cta2.href}>{cta2.text}</a>
               ) : (

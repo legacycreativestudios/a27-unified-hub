@@ -94,7 +94,9 @@ const AdminFeatureSettings = () => {
                             </AccordionTrigger>
                             <AccordionContent className="p-0">
                                 <CardContent className="p-0 divide-y divide-border/50">
-                                    {settings.map((setting) => (
+                                    {settings
+                                        .filter(s => s.key !== 'enable_finance')
+                                        .map((setting) => (
                                         <div
                                             key={setting.key}
                                             className="flex items-center justify-between p-6 hover:bg-secondary/10 transition-colors"

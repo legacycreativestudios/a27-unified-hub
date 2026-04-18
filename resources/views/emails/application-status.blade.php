@@ -15,8 +15,8 @@
         <p style="margin: 0; font-weight: 700; color: #1e293b; font-size: 18px;">Current Status: {{ ucfirst($status) }}</p>
     </div>
 
-    @if(!empty($message))
-        <p>{!! nl2br(e($message)) !!}</p>
+    @if(!empty($statusMessage))
+        <p>{!! nl2br(e($statusMessage)) !!}</p>
     @endif
 
     <div class="button-container">

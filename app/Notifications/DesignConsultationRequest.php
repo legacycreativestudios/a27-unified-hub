@@ -4,13 +4,11 @@ namespace App\Notifications;
 
 use App\Models\DesignProject;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class DesignConsultationRequest extends Notification implements ShouldBroadcast, ShouldQueue
+class DesignConsultationRequest extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -29,7 +27,7 @@ class DesignConsultationRequest extends Notification implements ShouldBroadcast,
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'broadcast', 'mail'];
+        return ['database', 'mail'];
     }
 
     /**
@@ -70,13 +68,5 @@ class DesignConsultationRequest extends Notification implements ShouldBroadcast,
             'created_at' => now()->diffForHumans(),
             'timestamp' => now()->toISOString(),
         ];
-    }
-
-    /**
-     * Get the broadcast representation of the notification.
-     */
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

@@ -38,48 +38,53 @@ class RecommendationController extends Controller
 
         $jobs = collect();
 
-        // A. Content-Based Filtering (if resume exists)
+        // A. Tiered Matching (if resume exists)
         if ($resume) {
-            $skillQuery = clone $baseQuery;
-            $userKeywords = $resume->skills ?? [];
+            $userKeywords = $this->extractKeywords($resume);
+            $industryId = $resume->job_industry_id;
+            $categoryIds = $resume->job_category_ids ?? [];
 
-            // Extract keywords form Bio/Title/CV
-            $textToScan = ($resume->title.' '.$resume->bio.' '.($resume->cv_content ?? ''));
-            $bioWords = explode(' ', str_replace(['/', '&', '-', ',', '.', '(', ')'], ' ', strip_tags($textToScan)));
-            foreach ($bioWords as $word) {
-                if (strlen(trim($word)) > 1) {
-                    $userKeywords[] = trim($word);
+            // Tier 1: Industry + Keywords
+            if ($industryId) {
+                $tier1 = (clone $baseQuery)->where('job_industry_id', $industryId);
+                if (! empty($userKeywords)) {
+                    $tier1->where(function ($q) use ($userKeywords) {
+                        foreach (array_slice($userKeywords, 0, 10) as $keyword) {
+                            $q->orWhere('title', 'like', "%{$keyword}%");
+                        }
+                    });
                 }
+                $jobs = $jobs->merge($tier1->take(10)->get());
             }
 
-            // Extract from Experience
-            if (! empty($resume->experience)) {
-                foreach ($resume->experience as $exp) {
-                    $context = ($exp['role'] ?? '').' '.($exp['description'] ?? '');
-                    $expWords = explode(' ', str_replace(['/', '&', '-', ','], ' ', $context));
-                    foreach ($expWords as $word) {
-                        if (strlen(trim($word)) > 1) {
-                            $userKeywords[] = trim($word);
+            // Tier 2: Industry Only (if still need more)
+            if ($jobs->count() < 10 && $industryId) {
+                $tier2 = (clone $baseQuery)->where('job_industry_id', $industryId)
+                    ->whereNotIn('id', $jobs->pluck('id'));
+                $jobs = $jobs->merge($tier2->take(10 - $jobs->count())->get());
+            }
+
+            // Tier 3: Category or Keywords (Fallback for specific profile)
+            if ($jobs->count() < 15) {
+                $tier3 = clone $baseQuery;
+                $tier3->where(function ($q) use ($categoryIds, $userKeywords) {
+                    if (! empty($categoryIds)) {
+                        $q->orWhereHas('categories', function ($cq) use ($categoryIds) {
+                            $cq->whereIn('job_categories.id', $categoryIds);
+                        });
+                    }
+                    if (! empty($userKeywords)) {
+                        foreach (array_slice($userKeywords, 0, 10) as $keyword) {
+                            $q->orWhere('title', 'like', "%{$keyword}%");
                         }
                     }
-                }
-            }
-
-            $userKeywords = array_unique(array_filter($userKeywords));
-
-            if (! empty($userKeywords)) {
-                $skillQuery->where(function ($q) use ($userKeywords) {
-                    foreach (array_slice($userKeywords, 0, 20) as $keyword) {
-                        $q->orWhere('title', 'like', "%{$keyword}%")
-                            ->orWhere('description', 'like', "%{$keyword}%")
-                            ->orWhereJsonContains('screening_criteria->skills', $keyword);
-                    }
-                });
-                $jobs = $skillQuery->take(15)->get();
+                })->whereNotIn('id', $jobs->pluck('id'));
+                
+                $jobs = $jobs->merge($tier3->take(15 - $jobs->count())->get());
             }
         }
 
-        // B. Fallback to Random
+        // B. Fallback for new/empty profiles (Random within categories if any, else random)
         if ($jobs->isEmpty()) {
             $jobs = $baseQuery->inRandomOrder()->take(6)->get();
         }
@@ -154,4 +159,36 @@ class RecommendationController extends Controller
 
         return response()->json($sorted);
     }
+
+    protected function extractKeywords($resume): array
+    {
+        $keywords = $resume->skills ?? [];
+        if (is_string($keywords)) {
+            $keywords = array_map('trim', explode(',', $keywords));
+        }
+
+        // Extract keywords form Bio/Title/CV
+        $textToScan = ($resume->title.' '.$resume->bio.' '.($resume->cv_content ?? ''));
+        
+        // Add experience context
+        if (! empty($resume->experience)) {
+            foreach ($resume->experience as $exp) {
+                $textToScan .= ' '.($exp['role'] ?? '').' '.($exp['description'] ?? '');
+            }
+        }
+
+        $words = explode(' ', str_replace(['/', '&', '-', ',', '.', '(', ')', "\n", "\r"], ' ', strip_tags($textToScan)));
+        
+        $stopWords = ['to', 'the', 'and', 'a', 'in', 'is', 'it', 'you', 'that', 'he', 'was', 'for', 'on', 'are', 'with', 'as', 'I', 'his', 'they', 'be', 'at', 'one', 'have', 'this', 'from', 'or', 'had', 'by', 'hot', 'word', 'but', 'some', 'what', 'there', 'we', 'can', 'out', 'other', 'were', 'all', 'your', 'when', 'up', 'use', 'how', 'said', 'an', 'each', 'she', 'excellent', 'strong', 'good', 'skilled', 'highly', 'motivated'];
+
+        foreach ($words as $word) {
+            $word = strtolower(trim($word));
+            if (strlen($word) > 2 && ! in_array($word, $stopWords) && ! is_numeric($word)) {
+                $keywords[] = $word;
+            }
+        }
+
+        return array_unique(array_filter($keywords));
+    }
 }
+

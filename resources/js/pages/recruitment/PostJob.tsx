@@ -55,6 +55,7 @@ import { MediaItem } from "@/types/media";
 const formSchema = z.object({
     title: z.string().min(5, "Title must be at least 5 characters"),
     excerpt: z.string().optional(),
+    job_industry_id: z.string().min(1, "Please select an industry"),
     category_ids: z.array(z.string()).min(1, "Please select at least one category"),
     benefit_ids: z.array(z.string()).optional(),
     location: z.string().min(3, "Location is required"),
@@ -103,6 +104,7 @@ const PostJob = () => {
     const { getJob } = useJobs();
     const { data: masterData, refetch: refetchMasterData } = useMasterData([
         'categories',
+        'industries',
         'benefits',
         'employment-types',
         'experience-levels',
@@ -135,6 +137,7 @@ const PostJob = () => {
             job_type: "",
             experience_level: "",
             is_featured: false,
+            job_industry_id: "",
             category_ids: [],
             benefit_ids: [],
             education_level_ids: [],
@@ -209,6 +212,7 @@ const PostJob = () => {
                         state: job.state || "",
                         job_type: job.job_type || "full-time",
                         experience_level: job.experience_level || "mid",
+                        job_industry_id: job.job_industry_id?.toString() || "",
                         education_level_ids: job.educationLevels?.map((l: any) => l.id.toString()) || [],
                         description: job.description || "",
                         must_have_skills: mustHave,
@@ -262,6 +266,7 @@ const PostJob = () => {
         if (values.state) formData.append('state', values.state);
         if (values.job_type) formData.append('job_type', values.job_type);
         if (values.experience_level) formData.append('experience_level', values.experience_level);
+        if (values.job_industry_id) formData.append('job_industry_id', values.job_industry_id);
         if (values.expires_at) formData.append('expires_at', values.expires_at);
 
         // Salary
@@ -605,6 +610,28 @@ const PostJob = () => {
                             )}
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {/* Industry */}
+                                <FormField
+                                    control={form.control}
+                                    name="job_industry_id"
+                                    render={({ field }) => (
+                                        <FormItem className="col-span-full">
+                                            <FormLabel>Primary Industry</FormLabel>
+                                            <FormControl>
+                                                <PillSelector
+                                                    value={field.value}
+                                                    onChange={field.onChange}
+                                                    options={masterData['industries']?.map((ind: any) => ({
+                                                        value: ind.id.toString(),
+                                                        label: ind.name
+                                                    })) || []}
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+
                                 {/* Categories */}
                                 <FormField
                                     control={form.control}

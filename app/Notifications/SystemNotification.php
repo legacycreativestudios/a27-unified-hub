@@ -3,13 +3,11 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class SystemNotification extends Notification implements ShouldBroadcast, ShouldQueue
+class SystemNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -48,7 +46,7 @@ class SystemNotification extends Notification implements ShouldBroadcast, Should
      */
     public function via(object $notifiable): array
     {
-        return ['mail', 'database', 'broadcast'];
+        return ['mail', 'database'];
     }
 
     /**
@@ -76,7 +74,7 @@ class SystemNotification extends Notification implements ShouldBroadcast, Should
     public function toArray(object $notifiable): array
     {
         return [
-            'id' => $this->id, // Add ID for real-time tracking
+            'id' => $this->id, // Add ID for tracking
             'title' => $this->title,
             'message' => $this->message,
             'type' => $this->type,
@@ -87,13 +85,5 @@ class SystemNotification extends Notification implements ShouldBroadcast, Should
             'created_at' => now()->diffForHumans(),
             'timestamp' => now()->toISOString(),
         ];
-    }
-
-    /**
-     * Get the broadcast representation of the notification.
-     */
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

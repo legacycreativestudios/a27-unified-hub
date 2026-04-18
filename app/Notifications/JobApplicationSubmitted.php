@@ -5,13 +5,11 @@ namespace App\Notifications;
 use App\Models\JobApplication;
 use App\Models\JobListing;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class JobApplicationSubmitted extends Notification implements ShouldBroadcast, ShouldQueue
+class JobApplicationSubmitted extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -36,7 +34,7 @@ class JobApplicationSubmitted extends Notification implements ShouldBroadcast, S
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'broadcast', 'mail'];
+        return ['database', 'mail'];
     }
 
     /**
@@ -95,13 +93,5 @@ class JobApplicationSubmitted extends Notification implements ShouldBroadcast, S
             'created_at' => now()->diffForHumans(),
             'timestamp' => now()->toISOString(),
         ];
-    }
-
-    /**
-     * Get the broadcast representation of the notification.
-     */
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

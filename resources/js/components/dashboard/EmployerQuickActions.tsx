@@ -17,13 +17,13 @@ const actions = [
     {
         label: "Manage Jobs",
         icon: FileText,
-        href: "/dashboard/recruitment/employer/manage",
+        href: "/dashboard/recruitment/employer?tab=jobs",
         variant: "outline" as const
     },
     {
         label: "Review Apps",
         icon: Users,
-        href: "/dashboard/recruitment/employer/applications",
+        href: "/dashboard/recruitment/employer?tab=applications",
         variant: "outline" as const
     },
     {

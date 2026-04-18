@@ -29,6 +29,7 @@ class PublicSettingController extends Controller
             'enable_real_estate',
             'enable_interior_design',
             'enable_finance',
+            'enable_ecommerce',
             'auth_config',
         ];
 

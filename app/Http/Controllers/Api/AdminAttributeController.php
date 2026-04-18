@@ -15,6 +15,7 @@ use App\Models\WorkMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AdminAttributeController extends Controller
 {
@@ -64,7 +65,12 @@ class AdminAttributeController extends Controller
         }
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique($model->getTable(), 'name')
+            ],
             'description' => 'sometimes|nullable|string',
             'icon' => 'sometimes|nullable|string',
             'type' => 'sometimes|string', // For skills
@@ -103,7 +109,12 @@ class AdminAttributeController extends Controller
         $item = $model::findOrFail($id);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique($model->getTable(), 'name')->ignore($id)
+            ],
             'description' => 'sometimes|nullable|string',
             'icon' => 'sometimes|nullable|string',
             'type' => 'sometimes|string',
@@ -163,9 +174,9 @@ class AdminAttributeController extends Controller
         return response()->json(['message' => 'Selected items deleted successfully']);
     }
 
-    private function getModelByType(string $type): ?string
+    private function getModelByType(string $type)
     {
-        return match ($type) {
+        $class = match ($type) {
             'skills' => Skill::class,
             'industries' => JobIndustry::class,
             'roles' => JobRole::class,
@@ -175,7 +186,8 @@ class AdminAttributeController extends Controller
             'experience-levels' => ExperienceLevel::class,
             'categories' => JobCategory::class,
             'benefits' => JobBenefit::class,
-            default => null,
         };
+
+        return $class ? new $class : null;
     }
 }

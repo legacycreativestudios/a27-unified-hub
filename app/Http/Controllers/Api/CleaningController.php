@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\CleaningBooking;
 use App\Notifications\SystemNotification;
+use App\Jobs\NotifyModerators;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -188,6 +189,16 @@ class CleaningController extends Controller
             'calendar',
             'cleaning'
         ));
+
+        // Notify Admins & Staff
+        NotifyModerators::dispatch(
+            'New Cleaning Booking',
+            "A new {$serviceNames[$validated['service_type']]} has been booked for {$validated['date']} at {$validated['time_slot']} by {$user->name}",
+            'success',
+            '/dashboard/admin/cleaning/bookings',
+            'calendar',
+            'cleaning'
+        );
 
         return response()->json([
             'message' => 'Booking confirmed',

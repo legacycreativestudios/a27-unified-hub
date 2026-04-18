@@ -4,12 +4,10 @@ namespace App\Notifications;
 
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class UpgradeRequested extends Notification implements ShouldBroadcast
+class UpgradeRequested extends Notification
 {
     use Queueable;
 
@@ -17,7 +15,7 @@ class UpgradeRequested extends Notification implements ShouldBroadcast
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database', 'broadcast'];
+        return ['mail', 'database'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -40,10 +38,5 @@ class UpgradeRequested extends Notification implements ShouldBroadcast
             'company_name' => $this->user->company_name,
             'message' => "New upgrade request: {$this->user->company_name}",
         ];
-    }
-
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

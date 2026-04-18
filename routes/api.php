@@ -53,6 +53,7 @@ Route::get('/attributes/{type}', [App\Http\Controllers\Api\AttributeController::
 Route::prefix('jobs')->middleware('feature:enable_recruitment')->group(function () {
     Route::get('/', [JobController::class, 'index']);
     Route::get('/categories', [JobController::class, 'categories']);
+    Route::get('/industries', [JobController::class, 'industries']);
 
     Route::get('/my-jobs', [JobController::class, 'myJobs'])->middleware('auth:sanctum'); // Moved here to avoid collision with {job}
     Route::get('/recommended', [JobController::class, 'recommended'])->middleware('auth:sanctum');
@@ -136,8 +137,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('resumes', ResumeController::class);
 
     // Interviews
-    Route::apiResource('interviews', InterviewController::class);
-    Route::post('interviews/{interview}/feedback', [InterviewController::class, 'storeFeedback']);
+    Route::apiResource('interviews', InterviewController::class)->middleware('feature:enable_recruitment');
+    Route::post('interviews/{interview}/feedback', [InterviewController::class, 'storeFeedback'])->middleware('feature:enable_recruitment');
 
     // Commissions
     Route::get('/commissions', [App\Http\Controllers\Api\EmployerCommissionController::class, 'index']);
@@ -152,7 +153,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Jobs - Protected routes
-    Route::prefix('jobs')->group(function () {
+    Route::prefix('jobs')->middleware('feature:enable_recruitment')->group(function () {
         // my-jobs moved to public block due to routing order
         Route::get('/{job}/insights', [JobController::class, 'insights']); // Stats & Recent Apps
         Route::get('/{job}/matches', [JobController::class, 'matches']); // Suggested candidates
@@ -184,7 +185,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Invitations
-    Route::prefix('invitations')->group(function () {
+    Route::prefix('invitations')->middleware('feature:enable_recruitment')->group(function () {
         Route::get('/', [JobInvitationController::class, 'index']);
         Route::post('/', [JobInvitationController::class, 'store']); // New standard route
         Route::get('/{invitation}', [JobInvitationController::class, 'show']);
@@ -193,7 +194,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Applications
-    Route::prefix('applications')->group(function () {
+    Route::prefix('applications')->middleware('feature:enable_recruitment')->group(function () {
         Route::get('/my-applications', [JobApplicationController::class, 'myApplications']); // My applications
         Route::get('/stats', [JobApplicationController::class, 'stats']); // Employer stats
         Route::get('/recent', [JobApplicationController::class, 'recentApplications']); // Recent applications
@@ -207,7 +208,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Cleaning Bookings
-    Route::prefix('cleaning')->group(function () {
+    Route::prefix('cleaning')->middleware('feature:enable_cleaning')->group(function () {
         Route::post('/book', [CleaningController::class, 'book']);
         Route::get('/my-bookings', [CleaningController::class, 'myBookings']);
         Route::get('/{booking}', [CleaningController::class, 'show']);
@@ -216,7 +217,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Property Inquiries
-    Route::prefix('properties')->group(function () {
+    Route::prefix('properties')->middleware('feature:enable_real_estate')->group(function () {
         Route::get('/my-inquiries', [PropertyController::class, 'myInquiries']);
         Route::get('/my-viewings', [PropertyController::class, 'myViewings']);
         Route::get('/viewings/{id}', [PropertyController::class, 'showViewing']);
@@ -229,11 +230,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{property:id}/toggle-save', [PropertyController::class, 'toggleSave']);
 
         // Public wildcard moved here or just below
-        Route::get('/{property}', [PropertyController::class, 'show'])->withoutMiddleware('auth:sanctum');
+        Route::get('/{property}', [PropertyController::class, 'show'])->withoutMiddleware(['auth:sanctum', 'feature:enable_real_estate']);
     });
 
     // Design Projects
-    Route::prefix('design')->group(function () {
+    Route::prefix('design')->middleware('feature:enable_interior_design')->group(function () {
         Route::post('/book', [DesignController::class, 'book']);
         Route::get('/my-projects', [DesignController::class, 'myProjects']);
         Route::get('/{project}', [DesignController::class, 'show']);

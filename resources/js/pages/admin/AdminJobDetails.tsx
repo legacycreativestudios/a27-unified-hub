@@ -229,29 +229,29 @@ const AdminJobDetails = () => {
             }} className="space-y-0">
                 {/* Zero-Box Header Section */}
                 <div className="px-4 md:px-6 py-6 border-b border-muted/10">
-                    <div className="space-y-4">
+                    <div className="space-y-6">
                         <div className="flex items-center gap-2">
-                            <Button variant="ghost" size="sm" className="h-6 px-0 hover:bg-transparent text-muted-foreground/40 hover:text-primary transition-colors text-[10px] font-medium" onClick={() => navigate("/dashboard/admin/recruitment")}>
-                                <ArrowLeft size={12} className="mr-2" />
+                            <Button variant="ghost" size="sm" className="h-6 px-0 hover:bg-transparent text-muted-foreground hover:text-primary transition-colors text-xs font-bold" onClick={() => navigate("/dashboard/admin/recruitment")}>
+                                <ArrowLeft size={14} className="mr-2" />
                                 Go back
                             </Button>
                         </div>
 
                         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                            <div className="space-y-1">
+                            <div className="space-y-3">
                                 <div className="flex flex-wrap items-center gap-4">
-                                    <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">{job.title}</h1>
-                                    <Badge variant={job.status === 'active' ? 'default' : 'secondary'} className="rounded-none px-2 py-0.5 font-bold text-[10px] bg-primary/10 text-primary border-none">
+                                    <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground">{job.title}</h1>
+                                    <Badge variant={job.status === 'active' ? 'default' : 'secondary'} className="rounded-none px-2 py-0.5 font-bold text-[10px] bg-primary/10 text-primary border-none lowercase">
                                         {job.status}
                                     </Badge>
                                 </div>
-                                <div className="flex flex-wrap items-center gap-6 text-[10px] font-medium text-muted-foreground/50">
+                                <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-muted-foreground">
                                     <div className="flex items-center gap-2">
-                                        <Building2 size={13} className="text-primary/40" />
+                                        <Building2 size={14} className="text-primary/60" />
                                         <span>{job.employer?.company_name || job.employer?.name}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <Clock size={13} />
+                                        <Clock size={14} className="text-primary/60" />
                                         <span>{format(new Date(job.created_at), 'MMMM d, yyyy')}</span>
                                     </div>
                                     <div className="opacity-30">Reference: #{id}</div>
@@ -531,11 +531,7 @@ const AdminJobDetails = () => {
                                 filteredApplications.map((app: any) => (
                                     <div key={app.id} 
                                         className="group flex items-center justify-between py-4 px-4 md:px-6 border-b border-muted/10 last:border-0 hover:bg-muted/30 transition-colors gap-4 cursor-pointer"
-                                        onClick={() => {
-                                            setSelectedCandidateId(app.applicant_id);
-                                            setSelectedCandidateName(app.applicant?.name);
-                                            setProfileDialogOpen(true);
-                                        }}
+                                        onClick={() => navigate(`/dashboard/admin/jobs/applications/${app.id}`, { state: { from: 'job', jobId: id } })}
                                     >
                                         <div className="flex items-center gap-3 md:gap-4 flex-1 min-w-0">
                                             <Avatar className="h-8 md:h-9 w-8 md:w-9 border shrink-0">

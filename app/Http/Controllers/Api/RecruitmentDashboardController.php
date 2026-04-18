@@ -28,39 +28,50 @@ class RecruitmentDashboardController extends Controller
         // Cache employer stats for 5 minutes, specific to filters
         $jobStatus = $request->query('job_status', 'all');
         $appStatus = $request->query('app_status', 'all');
-        $cacheKey = "user_{$user->id}_recruitment_employer_stats_{$jobStatus}_{$appStatus}";
+        $search = $request->query('search', '');
+        $cacheKey = "user_{$user->id}_recruitment_employer_stats_{$jobStatus}_{$appStatus}_{$search}";
 
         return Cache::remember($cacheKey, 300, function () use ($user, $request) {
-            // Get Employer's Job IDs
-            $jobIds = \App\Models\JobListing::where('employer_id', $user->id)->pluck('id');
+            // Get Employer's Job IDs (Using for subqueries)
+            $jobQuery = \App\Models\JobListing::where('employer_id', $user->id);
 
-            // 1. KPIs
-            $activeJobs = \App\Models\JobListing::where('employer_id', $user->id)
-                ->where('status', 'active')
-                ->count();
+            // 1. KPIs Consolidated
+            $kpiStats = JobApplication::selectRaw("
+                count(*) as total_apps,
+                count(case when status = 'hired' then 1 end) as hired
+            ")->whereIn('job_id', function($q) use ($user) {
+                $q->select('id')->from('job_listings')->where('employer_id', $user->id);
+            })->first();
 
-            $totalApplications = JobApplication::whereIn('job_id', $jobIds)->count();
+            $activeJobs = (clone $jobQuery)->where('status', 'active')->count();
+            
+            $interviews = Interview::whereHas('application', fn ($q) => 
+                $q->whereIn('job_id', function($sq) use ($user) {
+                    $sq->select('id')->from('job_listings')->where('employer_id', $user->id);
+                })
+            )->where('status', 'scheduled')->count();
 
-            $interviews = Interview::whereHas('application', fn ($q) => $q->whereIn('job_id', $jobIds))
-                ->where('status', 'scheduled')
-                ->count();
+            // 2. Pipeline Summary Consolidated
+            $pipelineCounts = JobApplication::selectRaw("status, count(*) as count")
+                ->whereIn('job_id', function($q) use ($user) {
+                    $q->select('id')->from('job_listings')->where('employer_id', $user->id);
+                })
+                ->groupBy('status')
+                ->pluck('count', 'status');
 
-            $hired = JobApplication::whereIn('job_id', $jobIds)
-                ->where('status', 'hired')
-                ->count();
-
-            // 2. Pipeline Summary
             $pipeline = [
-                'pending' => JobApplication::whereIn('job_id', $jobIds)->where('status', 'pending')->count(),
-                'reviewed' => JobApplication::whereIn('job_id', $jobIds)->where('status', 'reviewed')->count(),
-                'shortlisted' => JobApplication::whereIn('job_id', $jobIds)->where('status', 'shortlisted')->count(),
-                'interviewed' => JobApplication::whereIn('job_id', $jobIds)->whereIn('status', ['interviewed', 'offered'])->count(),
-                'hired' => $hired,
-                'rejected' => JobApplication::whereIn('job_id', $jobIds)->where('status', 'rejected')->count(),
+                'pending' => $pipelineCounts['pending'] ?? 0,
+                'reviewed' => $pipelineCounts['reviewed'] ?? 0,
+                'shortlisted' => $pipelineCounts['shortlisted'] ?? 0,
+                'interviewed' => ($pipelineCounts['interviewed'] ?? 0) + ($pipelineCounts['offered'] ?? 0),
+                'hired' => $pipelineCounts['hired'] ?? 0,
+                'rejected' => $pipelineCounts['rejected'] ?? 0,
             ];
 
             // 3. Application Trend (Last 30 Days)
-            $trend = JobApplication::whereIn('job_id', $jobIds)
+            $trend = JobApplication::whereIn('job_id', function($q) use ($user) {
+                    $q->select('id')->from('job_listings')->where('employer_id', $user->id);
+                })
                 ->where('created_at', '>=', now()->subDays(30))
                 ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
                 ->groupBy('date')
@@ -81,7 +92,11 @@ class RecruitmentDashboardController extends Controller
 
             // 4. Upcoming Interviews
             $upcomingInterviews = Interview::with(['application.applicant', 'application.job:id,title'])
-                ->whereHas('application', fn ($q) => $q->whereIn('job_id', $jobIds))
+                ->whereHas('application', fn ($q) => 
+                    $q->whereIn('job_id', function($sq) use ($user) {
+                        $sq->select('id')->from('job_listings')->where('employer_id', $user->id);
+                    })
+                )
                 ->where('scheduled_at', '>=', now())
                 ->orderBy('scheduled_at')
                 ->take(5)
@@ -89,7 +104,9 @@ class RecruitmentDashboardController extends Controller
 
             // 5. Recent Activity (Latest Applications for now)
             $activities = JobApplication::with(['applicant', 'job:id,title'])
-                ->whereIn('job_id', $jobIds)
+                ->whereIn('job_id', function($q) use ($user) {
+                    $q->select('id')->from('job_listings')->where('employer_id', $user->id);
+                })
                 ->orderByDesc('created_at')
                 ->take(5)
                 ->get()
@@ -107,14 +124,25 @@ class RecruitmentDashboardController extends Controller
             return [
                 'kpis' => [
                     'active_jobs' => $activeJobs,
-                    'total_applications' => $totalApplications,
+                    'total_applications' => $kpiStats->total_apps ?? 0,
                     'interviews_scheduled' => $interviews,
-                    'hired_candidates' => $hired,
-                    'safety_alerts' => \App\Models\JobReport::whereIn('job_id', $jobIds)->where('status', 'pending')->count(),
+                    'hired_candidates' => $kpiStats->hired ?? 0,
+                    'safety_alerts' => \App\Models\JobReport::whereIn('job_id', function($q) use ($user) {
+                        $q->select('id')->from('job_listings')->where('employer_id', $user->id);
+                    })->where('status', 'pending')->count(),
                 ],
                 'queues' => [
                     'jobs' => \App\Models\JobListing::where('employer_id', $user->id)
-                        ->when($request->query('job_status'), fn ($q, $s) => $q->where('status', $s))
+                        ->when($request->query('job_status'), function ($q, $status) {
+                            return $status === 'all' ? $q : $q->where('status', $status);
+                        })
+                        ->when($request->query('search'), function ($q, $search) {
+                            $q->where(function ($sub) use ($search) {
+                                $sub->where('title', 'LIKE', "%{$search}%")
+                                    ->orWhere('description', 'LIKE', "%{$search}%")
+                                    ->orWhere('location', 'LIKE', "%{$search}%");
+                            });
+                        })
                         ->latest()
                         ->limit(100)
                         ->get()
@@ -126,8 +154,18 @@ class RecruitmentDashboardController extends Controller
                             'is_featured' => $job->is_featured,
                         ]),
                     'applications' => JobApplication::with(['applicant:id,name,avatar', 'job:id,title'])
-                        ->whereIn('job_id', $jobIds)
-                        ->when($request->query('app_status'), fn ($q, $s) => $q->where('status', $s))
+                        ->whereIn('job_id', function($q) use ($user) {
+                            $q->select('id')->from('job_listings')->where('employer_id', $user->id);
+                        })
+                        ->when($request->query('app_status'), function ($q, $status) {
+                            return $status === 'all' ? $q : $q->where('status', $status);
+                        })
+                        ->when($request->query('search'), function ($q, $search) {
+                            $q->where(function ($sub) use ($search) {
+                                $sub->whereHas('applicant', fn ($a) => $a->where('name', 'LIKE', "%{$search}%"))
+                                    ->orWhereHas('job', fn ($j) => $j->where('title', 'LIKE', "%{$search}%"));
+                            });
+                        })
                         ->latest()
                         ->limit(100)
                         ->get()
@@ -140,6 +178,8 @@ class RecruitmentDashboardController extends Controller
                             'created_at' => $app->created_at->diffForHumans(),
                             'match_score' => $app->match_score,
                             'screening_score' => $app->screening_score,
+                            'admin_viewed_at' => $app->admin_viewed_at,
+                            'employer_viewed_at' => $app->employer_viewed_at,
                         ]),
                     'pending' => \App\Models\JobListing::where('employer_id', $user->id)
                         ->where('status', 'pending')
@@ -151,7 +191,11 @@ class RecruitmentDashboardController extends Controller
                             'created_at' => $job->created_at->diffForHumans(),
                         ]),
                     'interviews' => Interview::with(['application.applicant', 'application.job:id,title'])
-                        ->whereHas('application', fn ($q) => $q->whereIn('job_id', $jobIds))
+                        ->whereHas('application', fn ($q) => 
+                            $q->whereIn('job_id', function($sq) use ($user) {
+                                $sq->select('id')->from('job_listings')->where('employer_id', $user->id);
+                            })
+                        )
                         ->orderByDesc('scheduled_at')
                         ->limit(50)
                         ->get()
@@ -161,6 +205,26 @@ class RecruitmentDashboardController extends Controller
                             'job' => $int->application->job->title,
                             'scheduled_at' => $int->scheduled_at->diffForHumans(),
                             'status' => $int->status,
+                        ]),
+                    'safety' => \App\Models\JobReport::with(['job:id,title'])
+                        ->whereIn('job_id', function($q) use ($user) {
+                            $q->select('id')->from('job_listings')->where('employer_id', $user->id);
+                        })
+                        ->when($request->query('search'), function ($q, $search) {
+                            $q->where(function ($sub) use ($search) {
+                                $sub->whereHas('job', fn ($j) => $j->where('title', 'LIKE', "%{$search}%"))
+                                    ->orWhere('reason', 'LIKE', "%{$search}%");
+                            });
+                        })
+                        ->latest()
+                        ->get()
+                        ->map(fn ($report) => [
+                            'id' => $report->id,
+                            'reason' => $report->reason,
+                            'description' => $report->description,
+                            'job' => $report->job?->title ?? 'Deleted Job',
+                            'reporter' => 'Candidate', // Masking for privacy
+                            'created_at' => $report->created_at->diffForHumans(),
                         ]),
                 ],
                 'pipeline' => $pipeline,
@@ -216,11 +280,20 @@ class RecruitmentDashboardController extends Controller
                 $missingSections[] = 'Create a Resume';
             }
 
-            // 2. KPIs
+            // 2. KPIs Consolidated
+            $kpiStats = JobApplication::selectRaw("
+                count(*) as sent,
+                count(case when status = 'shortlisted' then 1 end) as shortlisted
+            ")->where('applicant_id', $user->id)->first();
+
+            $interviewCount = Interview::whereHas('application', fn ($q) => 
+                $q->where('applicant_id', $user->id)
+            )->count();
+
             $kpis = [
-                'applications_sent' => JobApplication::where('applicant_id', $user->id)->count(),
-                'interviews_scheduled' => Interview::whereHas('application', fn ($q) => $q->where('applicant_id', $user->id))->count(),
-                'shortlisted' => JobApplication::where('applicant_id', $user->id)->where('status', 'shortlisted')->count(),
+                'applications_sent' => $kpiStats->sent ?? 0,
+                'interviews_scheduled' => $interviewCount,
+                'shortlisted' => $kpiStats->shortlisted ?? 0,
             ];
 
             // 3. Recent Applications

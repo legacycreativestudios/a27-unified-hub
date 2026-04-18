@@ -18,7 +18,8 @@ class LogEmailSending
             $message = $event->message;
 
             // Generate a persistent tracking ID
-            $trackingId = (string) \Illuminate\Support\Str::uuid().'@'.request()->getHost();
+            $host = parse_url(config('app.url'), PHP_URL_HOST) ?? 'unified-hub.internal';
+            $trackingId = (string) \Illuminate\Support\Str::uuid().'@'.$host;
 
             // Add custom header for tracking
             $headers = $message->getHeaders();

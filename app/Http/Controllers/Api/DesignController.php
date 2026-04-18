@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\BookingConfirmed;
 use App\Notifications\DesignConsultationRequest;
 use App\Notifications\ServiceCompleted;
+use App\Jobs\NotifyModerators;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -183,17 +184,15 @@ class DesignController extends Controller
             $packageNames[$validated['package']]
         ));
 
-        // Notify Admins for Consultation request
-        if ($validated['package'] === 'consultation') {
-            $admins = User::where('role', 'admin')->orWhere('role', 'staff')->get();
-            foreach ($admins as $admin) {
-                try {
-                    $admin->notify(new DesignConsultationRequest($project));
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning("Consultation notification failed for admin {$admin->id}: ".$e->getMessage());
-                }
-            }
-        }
+        // Notify Admins & Staff
+        NotifyModerators::dispatch(
+            "New Design Project: {$packageNames[$validated['package']]}",
+            "A new design project request has been submitted for {$validated['city']} by {$user->name}. Preferred date: {$validated['preferred_date']}",
+            'info',
+            "/dashboard/admin/design/projects",
+            'palette',
+            'design'
+        );
 
         return response()->json([
             'message' => 'Design project booked successfully',

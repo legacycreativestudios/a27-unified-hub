@@ -7,7 +7,7 @@ import {
     FileText, Loader2, CheckCircle2,
     Clock, XCircle,
     Briefcase, Mail,
-    MoreHorizontal, Star
+    MoreHorizontal, Star, Video, Phone
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -183,33 +183,43 @@ const MyApplications = () => {
                                                     <div className="space-y-3">
                                                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                                             <div className="flex items-center gap-3">
-                                                                <div className="bg-orange-100 p-1.5 rounded-lg text-orange-600">
-                                                                    <Calendar size={16} />
+                                                                <div className="bg-orange-100 dark:bg-orange-900/40 p-1.5 rounded-lg text-orange-600 dark:text-orange-400">
+                                                                    {app.interview.type === 'phone' ? <Phone size={16} /> : app.interview.type === 'in-person' ? <MapPin size={16} /> : <Video size={16} />}
                                                                 </div>
                                                                 <div className="text-sm">
-                                                                    <span className="font-semibold text-orange-900 block leading-tight">
+                                                                    <span className="font-semibold text-orange-900 dark:text-orange-100 block leading-tight">
                                                                         Interview: {format(new Date(app.interview.scheduled_at), 'MMM d, h:mm a')}
                                                                     </span>
-                                                                    <span className="text-orange-700/80 text-[10px] uppercase font-bold tracking-tight">
+                                                                    <span className="text-orange-700/80 dark:text-orange-400/80 text-[10px] uppercase font-bold tracking-tight">
                                                                         {app.interview.duration_minutes} min • {app.interview.type}
                                                                     </span>
                                                                 </div>
                                                             </div>
 
-                                                            {app.interview.type === 'video' || (app.interview.location && app.interview.location.startsWith('http')) ? (
-                                                                <Button size="sm" className="h-7 text-xs bg-orange-600 hover:bg-orange-700 text-white w-full sm:w-auto" asChild>
-                                                                    <a href={app.interview.location} target="_blank" rel="noopener noreferrer">
-                                                                        Join Meeting
-                                                                    </a>
-                                                                </Button>
-                                                            ) : (
-                                                                <div className="text-[10px] font-bold text-orange-800 bg-orange-200/50 px-2 py-1 rounded w-fit uppercase tracking-tight">
-                                                                    {app.interview.location || 'Location provided'}
-                                                                </div>
-                                                            )}
+                                                            <div className="flex items-center gap-2 w-full sm:w-auto">
+                                                                {app.interview.type === 'video' && (app.interview.meeting_link || app.interview.location) && (
+                                                                    <Button size="sm" className="h-7 text-xs bg-orange-600 hover:bg-orange-700 text-white flex-1 sm:flex-initial" asChild>
+                                                                        <a href={app.interview.meeting_link || app.interview.location} target="_blank" rel="noopener noreferrer">
+                                                                            Join Meeting
+                                                                        </a>
+                                                                    </Button>
+                                                                )}
+                                                                {app.interview.type === 'in-person' && app.interview.location && (
+                                                                    <Button variant="outline" size="sm" className="h-7 text-xs border-orange-200 text-orange-700 hover:bg-orange-100 flex-1 sm:flex-initial bg-white/50" asChild>
+                                                                        <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(app.interview.location)}`} target="_blank" rel="noopener noreferrer">
+                                                                            Directions
+                                                                        </a>
+                                                                    </Button>
+                                                                )}
+                                                                {app.interview.type === 'phone' && (
+                                                                    <div className="text-[10px] font-bold text-orange-800 bg-orange-200/50 px-2 py-1 rounded w-fit uppercase tracking-tight shrink-0">
+                                                                        Phone Interview
+                                                                    </div>
+                                                                )}
+                                                            </div>
                                                         </div>
 
-                                                        {/* Assessment Section */}
+                                                        {/* Assessment Section (Unchanged logic, just consistent styling) */}
                                                         {app.interview.feedback && (
                                                             <div className="bg-white/40 dark:bg-black/20 p-2.5 rounded-lg border border-orange-200/50 dark:border-orange-900/20">
                                                                 <div className="flex items-center justify-between mb-1.5">

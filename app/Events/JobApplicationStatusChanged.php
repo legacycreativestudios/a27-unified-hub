@@ -9,7 +9,7 @@ use Illuminate\Queue\SerializesModels;
 
 class JobApplicationStatusChanged
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use Dispatchable, SerializesModels;
 
     /**
      * Create a new event instance.
@@ -17,16 +17,4 @@ class JobApplicationStatusChanged
     public function __construct(
         public \App\Models\JobApplication $application
     ) {}
-
-    /**
-     * Get the channels the event should broadcast on.
-     *
-     * @return array<int, \Illuminate\Broadcasting\Channel>
-     */
-    public function broadcastOn(): array
-    {
-        return [
-            new PrivateChannel('channel-name'),
-        ];
-    }
 }

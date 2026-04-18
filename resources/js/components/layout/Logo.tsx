@@ -52,13 +52,15 @@ const Logo = ({ size = "md", showText = true, className, forceTheme, textClassNa
       )}
 
       {showText && (
-        <div className={`flex flex-col leading-tight ${textClassName || ''}`}>
-          <span className={`font-heading font-bold tracking-tight ${textSizeClasses[size]} text-foreground group-hover:text-primary transition-colors`}>
+        <div className={`flex flex-col leading-none ${textClassName || ''}`}>
+          <span className={`font-heading font-bold tracking-tight ${textSizeClasses[size]} text-foreground group-hover:text-primary transition-colors uppercase`}>
             {siteName}
           </span>
-          <span className="text-[10px] text-muted-foreground tracking-widest uppercase opacity-70">
-            Global Services
-          </span>
+          {!siteName.toLowerCase().includes("global services") && (
+            <span className="text-[9px] text-muted-foreground/60 tracking-[0.2em] uppercase mt-1">
+              Global Services
+            </span>
+          )}
         </div>
       )}
     </Link>

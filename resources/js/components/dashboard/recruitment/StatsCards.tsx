@@ -21,7 +21,7 @@ export default function StatsCards({ stats, loading }: StatsProps) {
             icon: Briefcase,
             color: "text-blue-500",
             bg: "bg-blue-500/10",
-            link: "/dashboard/recruitment/employer/manage"
+            link: "/dashboard/recruitment/employer?tab=jobs"
         },
         {
             label: "Total Applications",
@@ -29,7 +29,7 @@ export default function StatsCards({ stats, loading }: StatsProps) {
             icon: Users,
             color: "text-purple-500",
             bg: "bg-purple-500/10",
-            link: "/dashboard/recruitment/employer/applications"
+            link: "/dashboard/recruitment/employer?tab=applications"
         },
         {
             label: "Interviews Scheduled",
@@ -37,7 +37,7 @@ export default function StatsCards({ stats, loading }: StatsProps) {
             icon: Calendar,
             color: "text-orange-500",
             bg: "bg-orange-500/10",
-            link: "/dashboard/recruitment/employer/interviews"
+            link: "/dashboard/recruitment/employer?tab=interviews"
         },
         {
             label: "Hired Candidates",
@@ -45,7 +45,7 @@ export default function StatsCards({ stats, loading }: StatsProps) {
             icon: TrendingUp,
             color: "text-green-500",
             bg: "bg-green-500/10",
-            link: "/dashboard/recruitment/employer/applications?status=hired"
+            link: "/dashboard/recruitment/employer?tab=applications&app_status=hired"
         },
     ];
 

@@ -127,19 +127,55 @@ const services = [
 ];
 
 const Navbar = () => {
-  const { isAuthenticated, isAdmin, isStaff } = useAuth();
+  const { isAuthenticated, user, isAdmin, isStaff } = useAuth();
   const location = useLocation();
   const [isServicesOpen, setIsServicesOpen] = useState(false);
   const [isQuicklinksOpen, setIsQuicklinksOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { settings: featureSettings, loading: settingsLoading } = useSettings('features');
   const { settings } = useSettings('design');
   const { itemCount } = useCart();
   const [isCartOpen, setIsCartOpen] = useState(false);
 
+  const isModuleEnabled = (moduleKey: string) => {
+    if (isAdmin || isStaff) return true; // Admins and Staff keep access
+    if (settingsLoading) return false; // Wait for settings to load
+    const setting = featureSettings.find(s => s.key === moduleKey);
+    // Default to true if not found, but check for "0" or "false"
+    if (!setting) return true;
+    return setting.value === "1" || setting.value === "true";
+  };
+
+  const serviceToFeatureMap: Record<string, string> = {
+    "Recruitment": "enable_recruitment",
+    "Real Estate": "enable_real_estate",
+    "E-Commerce": "enable_ecommerce",
+    "Cleaning": "enable_cleaning",
+    "Interior Design": "enable_interior_design"
+  };
+
+  const quicklinkToFeatureMap: Record<string, string> = {
+    "Job Board": "enable_recruitment",
+    "Real Estate": "enable_real_estate",
+    "Cleaning": "enable_cleaning",
+    "Interior Design": "enable_interior_design"
+  };
+
+  const enabledServices = services.filter(s => {
+    const featureKey = serviceToFeatureMap[s.title];
+    return featureKey ? isModuleEnabled(featureKey) : true;
+  });
+
   const navConfig = settings.find(s => s.key === 'nav_config')?.value;
   const parsedNav = navConfig ? (typeof navConfig === 'string' ? JSON.parse(navConfig) : navConfig) : null;
   const navLinks = parsedNav?.links || DEFAULT_NAV_LINKS;
-  const quickLinks = parsedNav?.quickLinks || DEFAULT_QUICK_LINKS;
+  
+  const rawQuickLinks = parsedNav?.quickLinks || DEFAULT_QUICK_LINKS;
+  const quickLinks = rawQuickLinks.filter((ql: any) => {
+    const featureKey = quicklinkToFeatureMap[ql.title];
+    return featureKey ? isModuleEnabled(featureKey) : true;
+  });
+
   const cta = parsedNav?.cta || { text: "Get Started", href: "/register" };
 
   useEffect(() => {
@@ -173,7 +209,7 @@ const Navbar = () => {
                           <NavigationMenuContent>
                             <div className="grid w-[400px] gap-3 p-4 bg-background/95 backdrop-blur-xl border border-border/50 rounded-xl">
                               <div className="grid grid-cols-1 gap-1">
-                                {services.map((service) => (
+                                {enabledServices.map((service) => (
                                   <NavigationMenuLink asChild key={service.title}>
                                     <Link
                                       to={service.href}
@@ -258,19 +294,21 @@ const Navbar = () => {
 
             {/* Auth Buttons + Desktop Toggle */}
             <div className="hidden md:flex items-center gap-4">
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="relative"
-                onClick={() => setIsCartOpen(true)}
-              >
-                <ShoppingBag size={20} />
-                {itemCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground border-2 border-background">
-                    {itemCount}
-                  </span>
-                )}
-              </Button>
+              {isModuleEnabled('enable_ecommerce') && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="relative"
+                  onClick={() => setIsCartOpen(true)}
+                >
+                  <ShoppingBag size={20} />
+                  {itemCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground border-2 border-background">
+                      {itemCount}
+                    </span>
+                  )}
+                </Button>
+              )}
               <ThemeToggle />
               {isAuthenticated ? (
                 <Button variant="lux" className="group" asChild>
@@ -293,19 +331,21 @@ const Navbar = () => {
 
             {/* Mobile Menu (Dialog) */}
             <div className="md:hidden flex items-center gap-2">
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="relative"
-                onClick={() => setIsCartOpen(true)}
-              >
-                <ShoppingBag size={20} />
-                {itemCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground border-2 border-background">
-                    {itemCount}
-                  </span>
-                )}
-              </Button>
+              {isModuleEnabled('enable_ecommerce') && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="relative"
+                  onClick={() => setIsCartOpen(true)}
+                >
+                  <ShoppingBag size={20} />
+                  {itemCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground border-2 border-background">
+                      {itemCount}
+                    </span>
+                  )}
+                </Button>
+              )}
               <ThemeToggle />
               <Button variant="ghost" size="icon" className="shrink-0" asChild>
                 <Link to={isAuthenticated ? (isAdmin ? "/dashboard/admin" : isStaff ? "/dashboard/staff" : "/dashboard") : "/login"}>
@@ -342,7 +382,7 @@ const Navbar = () => {
                             </button>
                             {isServicesOpen && (
                               <div className="grid grid-cols-1 gap-1 pl-2">
-                                {services.map((service) => (
+                                {enabledServices.map((service) => (
                                   <DialogClose key={service.title} asChild>
                                     <Link
                                       to={service.href}

@@ -48,10 +48,37 @@ const services = [
     }
 ];
 
+import { useSettings } from "@/hooks/useSettings";
+import { useAuth } from "@/contexts/AuthContext";
+
 const ServiceIconGrid = () => {
+    const { settings: featureSettings } = useSettings('features');
+    const { isAdmin, isStaff } = useAuth();
+
+    const isModuleEnabled = (moduleKey: string) => {
+        if (isAdmin || isStaff) return true; // Admins and Staff keep access
+        const setting = featureSettings.find(s => s.key === moduleKey);
+        // Default to true if not found, but check for "0" or "false"
+        if (!setting) return true;
+        return setting.value === "1" || setting.value === "true";
+    };
+
+    const labelToFeatureMap: Record<string, string> = {
+        "Recruitment": "enable_recruitment",
+        "Real Estate": "enable_real_estate",
+        "Shop": "enable_ecommerce",
+        "Cleaning": "enable_cleaning",
+        "Interiors": "enable_interior_design"
+    };
+
+    const enabledServices = services.filter(s => {
+        const featureKey = labelToFeatureMap[s.label];
+        return featureKey ? isModuleEnabled(featureKey) : true;
+    });
+
     return (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-            {services.map((service, index) => (
+            {enabledServices.map((service, index) => (
                 <Link
                     key={index}
                     to={service.href}

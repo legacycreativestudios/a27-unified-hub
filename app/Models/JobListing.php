@@ -47,7 +47,7 @@ class JobListing extends Model
         'rejection_reason',
     ];
 
-    protected $appends = ['featured_image_url'];
+    protected $appends = ['featured_image_url', 'salary_range', 'is_management_job'];
 
     protected function casts(): array
     {
@@ -271,5 +271,10 @@ class JobListing extends Model
         $this->loadMissing('employer');
 
         return $this->employer && in_array($this->employer->role, ['admin', 'staff']);
+    }
+
+    public function getIsManagementJobAttribute(): bool
+    {
+        return $this->isManagementJob();
     }
 }

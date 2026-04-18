@@ -17,17 +17,31 @@ class VettingService
     /**
      * Analyze an application and return a score + warnings
      */
-    public function analyzeApplication(JobListing $job, Resume $resume): array
+    public function analyzeApplication(JobListing $job, Resume $resume, array $params = []): array
     {
         $flags = [];
         $score = 0;
 
+        // Metadata from specific application (if available)
+        $expectedSalary = $params['expected_salary'] ?? null;
+        $availableFrom = $params['available_from'] ?? null;
+
         // Fetch Weights dynamically
-        $wEdu = $this->getWeight('vetting_weight_education', 40);
-        $wSkill = $this->getWeight('vetting_weight_skills', 30);
+        $wInd = $this->getWeight('vetting_weight_industry', 15); // New: Industry/Category
+        $wEdu = $this->getWeight('vetting_weight_education', 20);
+        $wSkill = $this->getWeight('vetting_weight_skills', 25);
         $wExp = $this->getWeight('vetting_weight_experience', 20);
         $wType = $this->getWeight('vetting_weight_job_type', 5);
         $wLoc = $this->getWeight('vetting_weight_location', 5);
+        $wBudget = $this->getWeight('vetting_weight_budget', 10); // NEW: Binary/Warning based weight
+
+        // 0. Industry & Category Check
+        $indResult = $this->checkIndustryAndCategory($job, $resume);
+        if ($indResult['passed']) {
+            $score += $wInd;
+        } else {
+            $flags[] = $indResult['message'];
+        }
 
         // 1. Education Check
         $eduResult = $this->checkEducation($job, $resume);
@@ -51,7 +65,7 @@ class VettingService
             }
         }
 
-        // 3. Experience Check
+        // 3. Experience & Tenure Check
         $expResult = $this->checkExperience($job, $resume);
         if ($expResult['passed']) {
             $score += $wExp;
@@ -75,18 +89,41 @@ class VettingService
             $flags[] = $locResult['message'];
         }
 
-        // 6. Generate Narrative Reasoning
-        $reasoning = $this->generateReasoning($score, $skillResult, $eduResult, $expResult, $typeResult, $locResult);
+        // 6. NEW: Salary/Budget Check
+        $salaryResult = $this->checkSalaryAlignment($job, $expectedSalary);
+        if ($salaryResult['passed']) {
+            $score += $wBudget;
+        } elseif ($salaryResult['status'] === 'warning') {
+            $score += ($wBudget * 0.5); // Half points for warnings
+            $flags[] = $salaryResult['message'];
+        } else {
+            // No score for critical mismatch
+            $flags[] = $salaryResult['message'];
+        }
 
-        // 7. Calculate Confidence Score (Data completeness)
-        $confidence = $this->calculateConfidence($resume);
+        // 7. NEW: Availability Check
+        $avaResult = $this->checkAvailability($job, $availableFrom);
+        if (!$avaResult['passed']) {
+            $flags[] = $avaResult['message'];
+        }
+
+        // 8. Generate Narrative Reasoning
+        $reasoningData = $this->generateReasoning($score, $skillResult, $eduResult, $expResult, $typeResult, $locResult, $salaryResult, $avaResult, $indResult);
+
+        // 9. Calculate Confidence Score (Data completeness)
+        $confData = $this->calculateConfidence($resume);
+        $confidence = $confData['score'];
 
         return [
             'score' => round($score),
             'flags' => $flags,
-            'reasoning' => $reasoning,
+            'reasoning' => $reasoningData,
             'confidence' => $confidence,
             'skill_match_percent' => $skillResult['percent'],
+            'confidence_details' => [
+                'score' => $confidence,
+                'missing' => $confData['missing'] ?? [],
+            ],
             'breakdown' => [
                 'education' => [
                     'score' => $eduResult['passed'] ? $wEdu : 0,
@@ -96,9 +133,11 @@ class VettingService
                     'message' => $eduResult['message'] ?? '',
                     'required' => $eduResult['required'] ?? 'N/A',
                     'provided' => $eduResult['provided'] ?? 'N/A',
-                    'summary' => $eduResult['passed']
-                        ? 'Candidate meets or exceeds the education requirements ('.($eduResult['provided'] ?? 'Verified').').'
-                        : ($eduResult['message'] ?? 'Education level mismatch.'),
+                    'summary' => $eduResult['status'] === 'skipped'
+                        ? 'No specific education requirement set for this role.'
+                        : ($eduResult['passed']
+                            ? 'Candidate meets or exceeds the education requirements ('.($eduResult['provided'] ?? 'Verified').').'
+                            : ($eduResult['message'] ?? 'The candidate’s education level doesn’t match the job needs.')),
                 ],
                 'skills' => [
                     'score' => round($skillPoints, 1),
@@ -114,10 +153,10 @@ class VettingService
                         'missing' => $skillResult['missing_nice'] ?? [],
                     ],
                     'summary' => $skillResult['percent'] >= 80
-                        ? 'Strong technical alignment with '.count($skillResult['matches_must'] ?? []).' critical skills verified.'
+                        ? 'They have a great technical background with '.count($skillResult['matches_must'] ?? []).' of the required skills verified.'
                         : (count($skillResult['missing_must'] ?? []) > 0
-                            ? 'Gap detected in critical skills: '.implode(', ', array_slice($skillResult['missing_must'], 0, 2))
-                            : 'Partial match with secondary requirements.'),
+                            ? 'We noticed a few gaps in key skills: '.implode(', ', array_slice($skillResult['missing_must'], 0, 2))
+                            : 'They match some of the requirements, but not all.'),
                 ],
                 'experience' => [
                     'score' => $expResult['passed'] ? $wExp : 0,
@@ -127,9 +166,22 @@ class VettingService
                     'message' => $expResult['message'] ?? '',
                     'required' => $expResult['required'] ?? 'N/A',
                     'provided' => $expResult['provided'] ?? 'N/A',
-                    'summary' => $expResult['passed']
-                        ? 'Tenure follows the target profile for this level ('.($expResult['provided'] ?? 'Verified').').'
-                        : ($expResult['message'] ?? 'Experience level mismatch.'),
+                    'tenure' => $expResult['tenure_years'] ?? 0,
+                    'summary' => $expResult['status'] === 'skipped'
+                        ? 'No minimum experience level required for this role.'
+                        : ($expResult['passed']
+                            ? 'Their work history fits the target level ('.($expResult['tenure_years'] ?? '?').' years total tenure).'
+                            : ($expResult['message'] ?? 'Their experience level is a bit different from what was requested.')),
+                ],
+                'budget' => [
+                    'score' => $salaryResult['score_val'] ?? 0,
+                    'max' => $wBudget,
+                    'passed' => $salaryResult['passed'],
+                    'status' => $salaryResult['status'],
+                    'message' => $salaryResult['message'],
+                    'required' => "Budget capped at ₦" . number_format($job->salary_max ?? 0),
+                    'provided' => $expectedSalary ? "₦" . number_format($expectedSalary) : 'Not Provided',
+                    'summary' => $salaryResult['message']
                 ],
                 'job_type' => [
                     'score' => $typeResult['passed'] ? $wType : 0,
@@ -138,8 +190,10 @@ class VettingService
                     'status' => $typeResult['status'] ?? ($typeResult['passed'] ? 'match' : 'gap'),
                     'message' => $typeResult['message'] ?? '',
                     'summary' => $typeResult['passed']
-                        ? 'Working arrangement preferences are fully compatible.'
-                        : "Candidate's preferences may conflict with this role.",
+                        ? 'Their preferred working style is a perfect fit for this job.'
+                        : "There might be a conflict with their preferred way of working.",
+                    'required' => $job->job_type,
+                    'provided' => $typeResult['status'] === 'skipped' ? 'Not Specified' : implode('/', array_map('ucfirst', array_map('trim', is_array($resume->preferred_job_type) ? $resume->preferred_job_type : explode(',', $resume->preferred_job_type)))),
                 ],
                 'location' => [
                     'score' => $locResult['passed'] ? $wLoc : 0,
@@ -147,94 +201,161 @@ class VettingService
                     'passed' => $locResult['passed'],
                     'status' => $locResult['status'] ?? ($locResult['passed'] ? 'match' : 'gap'),
                     'message' => $locResult['message'] ?? '',
-                    'summary' => $locResult['passed']
-                        ? 'Logistical alignment verified (Location/Remote accessibility).'
-                        : 'Geographic location mismatch identified.',
+                    'summary' => $locResult['status'] === 'skipped'
+                        ? 'No specific location requirement defined.'
+                        : ($locResult['passed']
+                            ? 'The location works well for this role.'
+                            : 'The candidate’s location is a bit far or doesn’t match the requirements.'),
+                    'required' => $job->state ?: ($job->location ?: 'Any'),
+                    'provided' => $locResult['provided'] ?? 'Not Verified',
+                ],
+                'availability' => [
+                    'score' => $avaResult['passed'] ? (int)($wBudget * 0.2) : 0, // Minor weight if we had one
+                    'max' => 0, 
+                    'passed' => $avaResult['passed'],
+                    'status' => $avaResult['status'],
+                    'message' => $avaResult['message'],
+                    'provided' => $availableFrom ? \Carbon\Carbon::parse($availableFrom)->format('M d, Y') : 'Immediate',
+                    'summary' => $avaResult['message'] ?: 'Candidate is available for immediate hire or within 30 days.'
+                ],
+                'industry' => [
+                    'score' => $indResult['passed'] ? $wInd : 0,
+                    'max' => $wInd,
+                    'passed' => $indResult['passed'],
+                    'status' => $indResult['status'] ?? ($indResult['passed'] ? 'match' : 'gap'),
+                    'message' => $indResult['message'] ?? '',
+                    'summary' => $indResult['status'] === 'skipped'
+                        ? 'No specific industry background required for this role.'
+                        : ($indResult['passed']
+                            ? 'Their industry background is a great fit for this sector.'
+                            : ($indResult['message'] ?? 'Their industry background doesn’t quite match.')),
+                    'required' => $indResult['required'] ?? 'N/A',
+                    'provided' => $indResult['provided'] ?? 'N/A',
                 ],
             ],
         ];
     }
 
-    protected function generateReasoning($score, $skills, $edu, $exp, $type, $loc): string
+    protected function generateReasoning($score, $skills, $edu, $exp, $type, $loc, $salary, $ava, $ind = null): array
     {
-        // 1. Determine Strength Label
-        $strength = $score >= 80 ? 'EXCEPTIONAL' : ($score >= 60 ? 'STRONG' : (($score >= 40) ? 'MODERATE' : 'WEAK'));
+        $narrativeGroup = [];
+        $strength = $score >= 80 ? 'Exceptional' : ($score >= 60 ? 'Strong' : (($score >= 40) ? 'Moderate' : 'Limited'));
 
-        $narrative = [];
-
-        // 2. Main Statement
+        // 1. Narrative Synthesis (The "Why")
         if ($score >= 80) {
-            $narrative[] = "Candidate presents as an {$strength} match, aligning closely with the ideal profile.";
+            $narrativeGroup[] = "### Narrative Synthesis\nThis candidate represents an {$strength} match. Their profile demonstrates a high degree of alignment with the technical requirements and cultural expectations of the role. The breadth of their background suggests they could transition into the position with minimal friction.";
         } elseif ($score >= 60) {
-            $narrative[] = "Candidate is a {$strength} match with a solid foundation, though some specific requirements may be partial.";
+            $narrativeGroup[] = "### Narrative Synthesis\nThis is a {$strength} match with a solid foundation. While the candidate possesses the core competencies required, there are specific areas where their experience or skills deviate slightly from the ideal profile. However, their overall trajectory indicates strong potential for the role.";
         } else {
-            $narrative[] = 'Candidate profile shows significant gaps against the core requirements.';
+            $narrativeGroup[] = "### Narrative Synthesis\nThe candidate's profile currently shows several fundamental alignment gaps. While they may possess valuable individual traits, the combination of missing technical skills and experience levels suggests a significant learning curve would be required to meet the role's immediate demands.";
         }
 
-        // 3. Highlight Blockers (Gaps) first
+        // 2. Tiered Breakdown
+        $strengths = [];
         $gaps = [];
-        if (($skills['status'] ?? '') === 'gap') {
+        $fit = [];
+
+        // Analysis: Industry
+        if ($ind && ($ind['status'] ?? '') === 'match') {
+            $strengths[] = "Relevant Industry Background: Strong tenure within the " . ($ind['provided'] ?? 'target') . " sector.";
+        } elseif ($ind && ($ind['status'] ?? '') === 'gap') {
+            $gaps[] = "Industry Pivot: Transitioning from " . ($ind['provided'] ?? 'a different sector') . " to " . ($ind['required'] ?? 'this industry') . ".";
+        }
+
+        // Analysis: Skills
+        if (($skills['status'] ?? '') === 'match') {
+            $strengths[] = "Technical Velocity: Matches " . ($skills['percent'] ?? 0) . "% of the required technical stack.";
+        } else {
             $missingCount = count($skills['missing_must'] ?? []);
             if ($missingCount > 0) {
-                $topMissing = implode(', ', array_slice($skills['missing_must'], 0, 2));
-                $gaps[] = "missing {$missingCount} critical skill(s) ({$topMissing})";
-            } else {
-                $gaps[] = 'skill alignment is below 50%';
+                $gaps[] = "Technical Gaps: Missing critical competencies in " . implode(', ', array_slice($skills['missing_must'], 0, 2)) . ".";
             }
         }
 
-        if (($edu['status'] ?? '') === 'gap') {
-            $gaps[] = "education level ({$edu['provided']}) falls short of {$edu['required']}";
+        // Analysis: Education & Experience
+        if (($edu['status'] ?? '') === 'match') {
+            $strengths[] = "Educational Alignment: Meets the minimum requirement of " . ($edu['required'] ?? 'Degree') . ".";
+        } elseif (($edu['status'] ?? '') === 'gap') {
+            $gaps[] = "Academic Variance: Candidate holds a " . ($edu['provided'] ?? 'different level') . " vs requested " . ($edu['required'] ?? 'level') . ".";
         }
 
-        if (($exp['status'] ?? '') === 'gap') {
-            $gaps[] = "experience level is {$exp['provided']} vs {$exp['required']}";
+        if (($exp['status'] ?? '') === 'match') {
+            $strengths[] = "Experience Grade: Verified at the " . ($exp['provided'] ?? 'target') . " professional level (" . ($exp['tenure_years'] ?? '?') . " years total tenure).";
+        } elseif (($exp['status'] ?? '') === 'warning') {
+            $fit[] = "Tenure Anomaly: Operates as a " . ($exp['provided'] ?? 'Senior') . " but works history shows limited total duration (" . ($exp['tenure_years'] ?? '?') . "yr). Needs verification.";
+        } elseif (($exp['status'] ?? '') === 'gap') {
+            $gaps[] = "Seniority Gap: Operating at " . ($exp['provided'] ?? 'a different') . " level than the requested " . ($exp['required'] ?? 'seniority') . ".";
         }
 
-        if (($loc['status'] ?? '') === 'gap') {
-            $gaps[] = 'location does not match';
+        // Analysis: Strategic Fit (Salary/Location/Type/Availability)
+        if (($salary['status'] ?? '') === 'match') {
+            $fit[] = "Budget Alignment: Personal salary expectations fall within the established budget range.";
+        } elseif (($salary['status'] ?? '') === 'warning' || ($salary['status'] ?? '') === 'gap') {
+            $fit[] = "Remuneration Gap: " . ($salary['message'] ?? 'Salary expectations exceed budget.');
         }
 
-        if (count($gaps) > 0) {
-            $narrative[] = 'Primary concerns include: '.implode('; ', $gaps).'.';
+        if (($ava['status'] ?? '') === 'warning') {
+            $fit[] = "Availability Timeline: " . ($ava['message'] ?? 'Delayed start date.');
+        }
+
+        if (($type['status'] ?? '') === 'match' && ($loc['status'] ?? '') === 'match') {
+            $fit[] = "Operational Harmony: Preferred working style and location are perfectly aligned with job logistics.";
         } else {
-            // 4. Highlight Strengths if no major gaps
-            $strengths = [];
-            if (($skills['status'] ?? '') === 'match') {
-                $strengths[] = 'strong technical proficiency';
-            }
-            if (($edu['status'] ?? '') === 'match') {
-                $strengths[] = 'verified educational background';
-            }
-            if (($exp['status'] ?? '') === 'match') {
-                $strengths[] = 'tenure at the desired level';
-            }
-
-            if (count($strengths) > 0) {
-                $narrative[] = 'Key assets: '.implode(', ', $strengths).'.';
-            }
+            if (($type['status'] ?? '') === 'gap') $fit[] = "Logistics Note: Candidate prefers " . ($type['provided'] ?? 'different') . " arrangements.";
+            if (($loc['status'] ?? '') === 'gap') $fit[] = "Location Note: Potential relocation or remote verification required (currently in " . ($loc['provided'] ?? 'different area') . ").";
         }
 
-        return implode(' ', $narrative);
+        // Construct Tiered Markdown
+        $tiered = [];
+        if (!empty($strengths)) {
+            $tiered[] = "**[STRENGTHS]**\n- " . implode("\n- ", $strengths);
+        }
+        if (!empty($gaps)) {
+            $tiered[] = "\n**[CRITICAL GAPS]**\n- " . implode("\n- ", $gaps);
+        }
+        if (!empty($fit)) {
+            $tiered[] = "\n**[STRATEGIC FIT]**\n- " . implode("\n- ", $fit);
+        }
+
+        return [
+            'narrative' => implode("\n", $narrativeGroup),
+            'tiered' => implode("\n", $tiered)
+        ];
     }
 
-    protected function calculateConfidence($resume): int
+    protected function calculateConfidence($resume): array
     {
         $points = 0;
+        $missing = [];
+
         if (! empty($resume->bio)) {
             $points += 25;
-        }
-        if (! empty($resume->skills)) {
-            $points += 25;
-        }
-        if ($resume->experience && count($resume->experience) > 0) {
-            $points += 25;
-        }
-        if ($resume->education && count($resume->education) > 0) {
-            $points += 25;
+        } else {
+            $missing[] = 'bio';
         }
 
-        return $points;
+        if (! empty($resume->skills) && (is_array($resume->skills) ? count($resume->skills) > 0 : strlen($resume->skills) > 5)) {
+            $points += 25;
+        } else {
+            $missing[] = 'skills';
+        }
+
+        if ($resume->experience && count($resume->experience) > 0) {
+            $points += 25;
+        } else {
+            $missing[] = 'experience';
+        }
+
+        if ($resume->education && count($resume->education) > 0) {
+            $points += 25;
+        } else {
+            $missing[] = 'education';
+        }
+
+        return [
+            'score' => $points,
+            'missing' => $missing,
+        ];
     }
 
     protected function getWeight(string $key, int $default): int
@@ -283,7 +404,7 @@ class VettingService
     {
         // If job is remote, location doesn't matter
         if (stripos($job->job_type, 'remote') !== false || stripos($job->location, 'remote') !== false) {
-            return ['passed' => true, 'status' => 'match', 'message' => ''];
+            return ['passed' => true, 'status' => 'match', 'provided' => 'Remote Flexible', 'message' => ''];
         }
 
         // Get candidate location from profile
@@ -292,7 +413,7 @@ class VettingService
 
         if (! $profile || ! $profile->state) {
             // Cannot verify
-            return ['passed' => true, 'status' => 'skipped', 'message' => 'Profile location not set'];
+            return ['passed' => true, 'status' => 'skipped', 'message' => 'Candidate location not verified'];
         }
 
         // Compare States (Simple check)
@@ -300,50 +421,71 @@ class VettingService
         if ($job->state && strcasecmp($job->state, $profile->state) !== 0) {
             return [
                 'passed' => false,
+                'status' => 'gap',
+                'provided' => $profile->state,
                 'message' => "Location Mismatch: Candidate in {$profile->state}, Job in {$job->state}",
             ];
         }
 
         // Optional: City check could go here but might be too strict
 
-        return ['passed' => true, 'message' => ''];
+        return ['passed' => true, 'status' => 'match', 'provided' => $profile->state, 'message' => ''];
     }
 
     protected function checkExperience(JobListing $job, Resume $resume): array
     {
-        // If job has no requirement, pass
-        if (! $job->experience_level) {
-            return ['passed' => true, 'status' => 'skipped', 'message' => 'No experience requirement set'];
+        $jobLevel = $job->experience_level; // Slugs: junior, mid, senior, etc.
+        $resumeLevel = $resume->experience_level;
+
+        // 1. Tenure Calculation (Deep Analysis)
+        $tenureYears = 0;
+        if (is_array($resume->experience)) {
+            $tenureYears = $this->calculateTotalExperience($resume->experience);
         }
 
-        // Load cache if needed
-        if (self::$experienceRanks === null) {
-            try {
-                self::$experienceRanks = ExperienceLevel::pluck('sort_order', 'slug')->toArray();
-            } catch (\Throwable $e) {
-                self::$experienceRanks = [];
-            }
+        if (! $jobLevel || ! $resumeLevel) {
+            return [
+                'passed' => true,
+                'status' => 'skipped',
+                'tenure_years' => $tenureYears,
+                'message' => 'Experience level not set for comparison.',
+            ];
         }
 
-        // Fetch ranks from cache (default to 0 to prevent crash)
-        $jobRank = self::$experienceRanks[$job->experience_level] ?? 0;
-        $userRank = self::$experienceRanks[$resume->experience_level] ?? 0;
+        // Target Tenure Benchmark (Based on User Recommendation/Approval)
+        $targetTenure = match ($jobLevel) {
+            'senior-level', '10-years', '5-10-years' => 5.0,
+            'mid-level', '3-5-years' => 2.5,
+            'junior-level', '1-2-years' => 1.0,
+            default => 0.0,
+        };
 
-        if ($userRank < $jobRank) {
+        // Get sort orders from DB
+        $levels = \App\Models\ExperienceLevel::pluck('sort_order', 'slug')->toArray();
+        $jobSort = $levels[$jobLevel] ?? 0;
+        $resSort = $levels[$resumeLevel] ?? 0;
+
+        $passed = $resSort >= $jobSort;
+
+        // Check for "Tenure Anomaly" (Level claimed doesn't match history duration)
+        if ($passed && $targetTenure > 0 && $tenureYears < ($targetTenure * 0.7)) {
             return [
                 'passed' => false,
-                'status' => 'gap',
-                'required' => ucfirst($job->experience_level),
-                'provided' => ucfirst($resume->experience_level),
-                'message' => "Experience Mismatch: Job requires {$job->experience_level}, Candidate is at {$resume->experience_level} level.",
+                'status' => 'warning',
+                'tenure_years' => $tenureYears,
+                'provided' => $resume->experience_level,
+                'required' => $job->experience_level,
+                'message' => "Experience Anomaly: Claimed level is {$resumeLevel}, but work history shows only {$tenureYears} years total tenure.",
             ];
         }
 
         return [
-            'passed' => true,
-            'status' => 'match',
-            'required' => ucfirst($job->experience_level),
-            'provided' => ucfirst($resume->experience_level),
+            'passed' => $passed,
+            'status' => $passed ? 'match' : 'gap',
+            'tenure_years' => $tenureYears,
+            'provided' => $resume->experience_level,
+            'required' => $job->experience_level,
+            'message' => $passed ? '' : "Seniority Mismatch: Job requires {$jobLevel}, candidate is at {$resumeLevel}.",
         ];
     }
 
@@ -498,5 +640,137 @@ class VettingService
         }
 
         return [];
+    }
+
+    protected function checkSalaryAlignment(JobListing $job, $expectedSalary): array
+    {
+        if (! $job->salary_max || ! $expectedSalary) {
+            return [
+                'passed' => true,
+                'status' => 'skipped',
+                'message' => 'No salary data for automated verification.',
+            ];
+        }
+
+        $expected = (int) $expectedSalary;
+        $budget = (int) $job->salary_max;
+
+        if ($expected <= $budget) {
+            return [
+                'passed' => true,
+                'status' => 'match',
+                'message' => 'Candidate expectations align with the job budget.',
+            ];
+        }
+
+        // Calculate variance
+        $percOver = (($expected - $budget) / $budget) * 100;
+
+        if ($percOver <= 20) {
+            return [
+                'passed' => false,
+                'status' => 'warning',
+                'message' => "Salary expectation is slightly over budget (+".round($percOver)."%).",
+            ];
+        }
+
+        return [
+            'passed' => false,
+            'status' => 'gap',
+            'message' => 'Salary expectation is significantly above the defined budget.',
+        ];
+    }
+
+    protected function checkAvailability(JobListing $job, $availableFrom): array
+    {
+        if (! $availableFrom) {
+            return ['passed' => true, 'status' => 'skipped', 'message' => ''];
+        }
+
+        try {
+            $avail = \Carbon\Carbon::parse($availableFrom);
+            $now = \Carbon\Carbon::now();
+
+            if ($avail->isPast() || $avail->diffInDays($now) <= 30) {
+                return ['passed' => true, 'status' => 'match', 'message' => ''];
+            }
+
+            return [
+                'passed' => false,
+                'status' => 'warning',
+                'message' => 'Candidate available from '. $avail->format('M d, Y') . '.',
+            ];
+        } catch (\Exception $e) {
+            return ['passed' => true, 'status' => 'skipped', 'message' => ''];
+        }
+    }
+
+    protected function calculateTotalExperience(array $experience): float
+    {
+        $totalMonths = 0;
+        foreach ($experience as $role) {
+            try {
+                $start = \Carbon\Carbon::parse($role['start_date'] ?? null);
+                $end = ($role['current'] ?? false) ? \Carbon\Carbon::now() : \Carbon\Carbon::parse($role['end_date'] ?? null);
+
+                if ($start && $end) {
+                    $totalMonths += $start->diffInMonths($end);
+                }
+            } catch (\Exception $e) {
+                continue;
+            }
+        }
+
+        return round($totalMonths / 12, 1);
+    }
+
+    protected function checkIndustryAndCategory(JobListing $job, Resume $resume): array
+    {
+        $jobIndustryId = $job->job_industry_id;
+        $resumeIndustryId = $resume->job_industry_id;
+
+        // 1. Industry Check
+        if ($jobIndustryId && $resumeIndustryId && $jobIndustryId != $resumeIndustryId) {
+            $jobInd = \App\Models\JobIndustry::find($jobIndustryId)?->name ?? 'Target Industry';
+            $resInd = \App\Models\JobIndustry::find($resumeIndustryId)?->name ?? 'Another Industry';
+
+            return [
+                'passed' => false,
+                'status' => 'gap',
+                'provided' => $resInd,
+                'required' => $jobInd,
+                'message' => "Industry Mismatch: Job is in {$jobInd}, candidate is from {$resInd}.",
+            ];
+        }
+
+        // 2. Category Check (Optional/Bonus)
+        // If industry matches (or both empty), check categories
+        $jobCategories = $job->categories->pluck('id')->toArray();
+        $resumeCategories = $resume->job_category_ids ?? [];
+
+        if (! empty($jobCategories) && ! empty($resumeCategories)) {
+            $overlap = array_intersect($jobCategories, $resumeCategories);
+            if (empty($overlap)) {
+                return [
+                    'passed' => false,
+                    'status' => 'gap',
+                    'message' => 'Category Mismatch: Candidate background does not align with the job categories.',
+                ];
+            }
+        }
+
+        if (! $jobIndustryId && ! $resumeIndustryId) {
+            return [
+                'passed' => true,
+                'status' => 'skipped',
+                'message' => 'No industry specified',
+            ];
+        }
+
+        return [
+            'passed' => true,
+            'status' => 'match',
+            'message' => '',
+        ];
     }
 }

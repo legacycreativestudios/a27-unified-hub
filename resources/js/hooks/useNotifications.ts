@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { useAuth } from '@/contexts/AuthContext';
-import { echo } from '@/lib/echo';
 
 export interface Notification {
     id: string;
@@ -16,7 +15,7 @@ export interface Notification {
     timestamp: string;
 }
 
-export const useNotifications = (pollingInterval = 60000) => { // Slower fallback polling
+export const useNotifications = (pollingInterval = 20000) => { // Poll every 20 seconds
     const { user } = useAuth();
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
@@ -82,18 +81,10 @@ export const useNotifications = (pollingInterval = 60000) => { // Slower fallbac
         }
     };
 
-    // Initial fetch, Polling Fallback, and WebSocket Listener
+    // Initial fetch and Polling
     useEffect(() => {
         if (user) {
             fetchNotifications();
-
-            // Real-time listener
-            const channel = echo.private(`App.Models.User.${user.id}`)
-                .notification((notification: Notification) => {
-                    console.log('Real-time notification received:', notification);
-                    setNotifications(prev => [notification, ...prev]);
-                    setUnreadCount(prev => prev + 1);
-                });
 
             // Fallback polling
             let interval: NodeJS.Timeout;
@@ -102,7 +93,6 @@ export const useNotifications = (pollingInterval = 60000) => { // Slower fallbac
             }
 
             return () => {
-                channel.stopListening('.Illuminate\\Notifications\\Events\\BroadcastNotificationCreated');
                 if (interval) clearInterval(interval);
             };
         } else {

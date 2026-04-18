@@ -3,13 +3,11 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class UserInvited extends Notification implements ShouldBroadcast, ShouldQueue
+class UserInvited extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -32,7 +30,7 @@ class UserInvited extends Notification implements ShouldBroadcast, ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return ['mail', 'database', 'broadcast'];
+        return ['mail', 'database'];
     }
 
     /**
@@ -70,10 +68,5 @@ class UserInvited extends Notification implements ShouldBroadcast, ShouldQueue
             'message' => 'You have been invited to join A27 Unified Hub.',
             'action_url' => $this->resetUrl,
         ];
-    }
-
-    public function toBroadcast(object $notifiable): BroadcastMessage
-    {
-        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

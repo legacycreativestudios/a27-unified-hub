@@ -28,8 +28,8 @@ const Index = () => {
                     badge="A27 Global Services"
                     title={<>The Unified Hub for <br className="hidden md:block" /> <span className="text-plum">Individuals</span> & <span className="text-plum">Organizations</span></>}
                     subtitle="Certainty in recruitment, real estate, and lifestyle services. One ecosystem to manage your world."
-                    cta1={{ text: "Individual", href: "/register?type=individual" }}
-                    cta2={{ text: "Organization", href: "/register?type=company" }}
+                    cta1={null}
+                    cta2={null}
                     bgImage="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=1920"
                 >
                     <PersonaSelectionRibbon />

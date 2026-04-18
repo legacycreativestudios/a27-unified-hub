@@ -376,7 +376,7 @@ const AdminJobDetails = () => {
                                 value="matches"
                                 className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-amber-500 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-xs text-muted-foreground/60 data-[state=active]:text-foreground transition-all flex items-center gap-2"
                             >
-                                Candidates
+                                Suggested talents
                             </TabsTrigger>
                         </TabsList>
 

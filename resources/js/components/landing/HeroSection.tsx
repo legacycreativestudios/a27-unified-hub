@@ -8,8 +8,8 @@ interface HeroSectionProps {
   title?: string | React.ReactNode;
   subtitle?: string | React.ReactNode;
   bgImage?: string;
-  cta1?: { text: string; href: string };
-  cta2?: { text: string; href: string };
+  cta1?: { text: string; href: string } | null;
+  cta2?: { text: string; href: string } | null;
   children?: React.ReactNode;
 }
 
@@ -23,7 +23,7 @@ const HeroSection = ({
   children
 }: HeroSectionProps) => {
   return (
-    <section className="relative pt-32 pb-12 md:pt-40 md:pb-16 px-4 md:px-16 overflow-hidden bg-background">
+    <section className="relative pt-32 pb-6 md:pt-40 md:pb-8 px-4 md:px-16 overflow-hidden bg-background">
       {/* Background Image with Overlay */}
       <div className="absolute inset-0 z-0">
         <img
@@ -54,25 +54,31 @@ const HeroSection = ({
           </p>
 
           {children}
-          <div className="flex flex-col sm:flex-row justify-center gap-4 pt-6">
-            <Button size="lg" className="h-12 px-10 text-sm bg-primary/90 hover:bg-primary text-primary-foreground font-semibold rounded-full shadow-lg shadow-primary/10 transition-all active:scale-95" asChild>
-              {cta1.href.startsWith('http') ? (
-                <a href={cta1.href}>{cta1.text} <ArrowRight className="ml-2 h-3.5 w-3.5" /></a>
-              ) : (
-                <Link to={cta1.href}>
-                  {cta1.text}
-                  <ArrowRight className="ml-2 h-3.5 w-3.5" />
-                </Link>
+          {(cta1 || cta2) && (
+            <div className="flex flex-col sm:flex-row justify-center gap-4 pt-6">
+              {cta1 && (
+                <Button size="lg" className="h-12 px-10 text-sm bg-primary/90 hover:bg-primary text-primary-foreground font-semibold rounded-full shadow-lg shadow-primary/10 transition-all active:scale-95" asChild>
+                  {cta1.href.startsWith('http') ? (
+                    <a href={cta1.href}>{cta1.text} <ArrowRight className="ml-2 h-3.5 w-3.5" /></a>
+                  ) : (
+                    <Link to={cta1.href}>
+                      {cta1.text}
+                      <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                </Button>
               )}
-            </Button>
-            <Button size="lg" variant="ghost" className="h-12 px-10 text-sm border border-border/40 hover:bg-secondary/50 rounded-full backdrop-blur-md transition-all active:scale-95" asChild>
-              {cta2.href.startsWith('#') || cta2.href.startsWith('http') ? (
-                <a href={cta2.href}>{cta2.text}</a>
-              ) : (
-                <Link to={cta2.href}>{cta2.text}</Link>
+              {cta2 && (
+                <Button size="lg" variant="ghost" className="h-12 px-10 text-sm border border-border/40 hover:bg-secondary/50 rounded-full backdrop-blur-md transition-all active:scale-95" asChild>
+                  {cta2.href.startsWith('#') || cta2.href.startsWith('http') ? (
+                    <a href={cta2.href}>{cta2.text}</a>
+                  ) : (
+                    <Link to={cta2.href}>{cta2.text}</Link>
+                  )}
+                </Button>
               )}
-            </Button>
-          </div>
+            </div>
+          )}
         </motion.div>
       </div>
     </section>

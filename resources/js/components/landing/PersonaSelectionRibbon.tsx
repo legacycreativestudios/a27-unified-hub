@@ -45,7 +45,7 @@ const PersonaSelectionRibbon = () => {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.5 }}
-      className="w-full max-w-6xl mx-auto mb-12 px-4"
+      className="w-full max-w-6xl mx-auto mb-4 px-4"
     >
       <div className="flex flex-col items-center">
         {/* Responsive Container: Stack on small, row on large */}
@@ -101,7 +101,7 @@ const PersonaSelectionRibbon = () => {
         </div>
       </div>
       
-      <p className="text-center mt-12 md:mt-8 text-[10px] text-muted-foreground/40 tracking-[0.5em] uppercase font-black">
+      <p className="text-center mt-6 md:mt-4 text-[10px] text-muted-foreground/40 tracking-[0.5em] uppercase font-black">
         A27 Unified Discovery
       </p>
     </motion.div>

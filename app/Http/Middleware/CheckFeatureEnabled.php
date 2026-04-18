@@ -16,7 +16,7 @@ class CheckFeatureEnabled
      */
     public function handle(Request $request, Closure $next, string $feature): Response
     {
-        $user = $request->user();
+        $user = $request->user() ?: auth('sanctum')->user();
 
         // Bypass for Admin and Staff - As confirmed by the user
         if ($user && ($user->role === 'admin' || $user->role === 'staff')) {

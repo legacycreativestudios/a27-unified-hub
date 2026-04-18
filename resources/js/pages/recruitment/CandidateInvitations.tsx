@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
 import {
@@ -43,6 +43,7 @@ const CandidateInvitations = () => {
     const { fetchInvitations, acceptInvitation, rejectInvitation, isLoading } = useJobs();
     const [invitations, setInvitations] = React.useState<JobInvitation[]>([]);
     const [error, setError] = React.useState<string | null>(null);
+    const navigate = useNavigate();
 
     const handleRefresh = async () => {
         setError(null);
@@ -76,11 +77,13 @@ const CandidateInvitations = () => {
         handleRefresh();
     }, [fetchInvitations]);
 
-    const handleAccept = async (id: number) => {
-        const success = await acceptInvitation(id);
+    const handleAccept = async (invite: JobInvitation) => {
+        const success = await acceptInvitation(invite.id);
         if (success) {
-            toast.success("Invitation accepted! You can now apply to the job.");
-            handleRefresh();
+            toast.success("Invitation accepted! Redirecting to application...");
+            setTimeout(() => {
+                navigate(`/jobs/${invite.job?.slug || invite.job_id}?action=apply`);
+            }, 1000);
         } else {
             toast.error("Failed to accept invitation");
         }
@@ -198,7 +201,7 @@ const CandidateInvitations = () => {
                                                         <Button
                                                             size="sm"
                                                             className="h-8 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 font-bold text-[10px] uppercase tracking-wider"
-                                                            onClick={() => handleAccept(invite.id)}
+                                                            onClick={() => handleAccept(invite)}
                                                         >
                                                             Accept
                                                         </Button>
@@ -213,7 +216,7 @@ const CandidateInvitations = () => {
                                                     </div>
                                                 ) : invite.status === 'accepted' ? (
                                                     <Button asChild size="sm" className="h-8 px-4 rounded-full bg-primary font-bold text-[10px] uppercase tracking-wider">
-                                                        <Link to={`/jobs/${invite.job?.slug || invite.job_id}`}>
+                                                        <Link to={`/jobs/${invite.job?.slug || invite.job_id}?action=apply`}>
                                                             Apply Now
                                                         </Link>
                                                     </Button>

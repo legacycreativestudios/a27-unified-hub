@@ -7,13 +7,15 @@ const SocialProofSection = () => {
     const slidersConfig = settings.find(s => s.key === 'sliders_config')?.value;
     const parsedSliders = slidersConfig ? (typeof slidersConfig === 'string' ? JSON.parse(slidersConfig) : slidersConfig) : null;
 
-    const stats = parsedSliders?.social_proof?.stats || [
+    const rawStats = parsedSliders?.social_proof?.stats;
+    const stats = (Array.isArray(rawStats) && rawStats.length > 0) ? rawStats : [
         { label: "Successful Placements", value: "120+" },
         { label: "Properties Managed", value: "$45M+" },
         { label: "Client Retention Rate", value: "98%" },
     ];
 
-    const industries = parsedSliders?.social_proof?.industries || [
+    const rawIndustries = parsedSliders?.social_proof?.industries;
+    const industries = (Array.isArray(rawIndustries) && rawIndustries.length > 0) ? rawIndustries : [
         "Financial Services",
         "Technology",
         "Real Estate Development",
@@ -21,7 +23,7 @@ const SocialProofSection = () => {
         "Private Family Offices"
     ];
 
-    const testimonials = parsedSliders?.testimonials || [];
+    const testimonials = Array.isArray(parsedSliders?.testimonials) ? parsedSliders.testimonials : [];
 
     return (
         <section className="py-24 bg-background">

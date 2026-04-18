@@ -40,6 +40,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const [isLoading, setIsLoading] = useState(false);
 
     const isEcommerceEnabled = () => {
+        if (user && (user.role === 'admin' || user.role === 'staff')) return true; // Admins and Staff bypass
         if (settingsLoading) return false; // Wait for settings to load
         const setting = featureSettings.find(s => s.key === 'enable_ecommerce');
         return setting ? setting.value === "1" : true;

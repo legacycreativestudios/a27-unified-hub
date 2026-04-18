@@ -9,7 +9,9 @@ import {
     Loader2,
     X,
     Phone,
-    Users
+    Users,
+    MapPin,
+    Clock
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -124,158 +126,106 @@ export const CandidateProfileView = ({
     return (
         <div className="space-y-12 pb-10">
             {/* Header Section */}
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-border/40">
-                <div className="flex items-center gap-4 md:gap-6">
-                    <Avatar className="h-16 w-16 md:h-24 md:w-24 border-4 border-primary/10 shadow-xl shrink-0">
-                        <AvatarImage src={user.avatar} />
-                        <AvatarFallback className="text-xl md:text-2xl bg-primary/5 text-primary font-black uppercase">
-                            {user.name.substring(0, 2)}
-                        </AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <h1 className="text-2xl md:text-3xl font-black tracking-tight font-heading uppercase mb-2">
+            <div className="flex flex-col sm:flex-row items-start justify-between gap-6 pb-6 border-b border-border/40">
+                <div className="flex-1 w-full text-left">
+                    <div className="flex items-center gap-3 mb-4">
+                         <Avatar className="h-12 w-12 md:h-24 md:w-24 border-2 md:border-4 border-primary/10 shadow-lg shrink-0">
+                            <AvatarImage src={user.avatar} />
+                            <AvatarFallback className="text-sm md:text-2xl bg-primary/5 text-primary font-black uppercase">
+                                {user.name.substring(0, 2)}
+                            </AvatarFallback>
+                        </Avatar>
+                        <h1 className="text-xl md:text-3xl font-black tracking-tight font-heading uppercase">
                             {user.name}
                         </h1>
-                        <div className="flex flex-wrap items-center gap-2 mb-1">
-                            <span className="text-[10px] bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full font-black tracking-widest uppercase whitespace-nowrap">ID: {user.id}</span>
-                            {user.is_beta_discovery && (
-                                <Dialog>
-                                    <DialogTrigger asChild>
-                                        <button className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white text-[9px] font-black uppercase tracking-widest hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/10 active:scale-95 whitespace-nowrap">
-                                            <Sparkles size={10} className="text-amber-500" />
-                                            Discovery Active
-                                        </button>
-                                    </DialogTrigger>
-                                    <DialogContent className="sm:max-w-md bg-slate-950 text-white border-slate-800 rounded-[2.5rem] p-0 overflow-hidden">
-                                        <div className="p-6 space-y-6">
-                                            <div className="flex items-start gap-4">
-                                                <div className="bg-amber-500 p-3 rounded-2xl shadow-lg shadow-amber-500/20 shrink-0">
-                                                    <Sparkles size={24} className="text-black" />
-                                                </div>
-                                                <div className="space-y-1">
-                                                    <h4 className="text-lg font-black uppercase tracking-tight font-heading italic">Talent Discovery Mode</h4>
-                                                    <p className="text-slate-400 text-sm font-medium leading-relaxed">
-                                                        You are auditing this candidate through our high-privacy **Talent Discovery** network.
-                                                    </p>
-                                                </div>
-                                            </div>
+                    </div>
 
-                                            <div className="space-y-3">
-                                                <div className="p-5 bg-white/5 rounded-3xl border border-white/5 space-y-3">
-                                                    <p className="text-xs text-slate-300 font-medium">
-                                                        To protect candidate privacy during the initial audit, direct contact information and full CV files are encrypted.
-                                                    </p>
-                                                    <div className="flex items-center gap-3 py-1">
-                                                        <div className="flex -space-x-3">
-                                                            {[1, 2, 3].map(i => (
-                                                                <div key={i} className="h-7 w-7 rounded-full bg-slate-800 border-2 border-slate-950 flex items-center justify-center">
-                                                                    <span className="text-[7px] font-black">{i}</span>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                        <div className="text-[9px] font-black uppercase tracking-widest text-slate-500">
-                                                            Protected • Encrypted
-                                                        </div>
-                                                    </div>
-                                                </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 mb-4">
+                             <div className="text-sm md:text-lg font-bold text-muted-foreground/80">
+                                {primaryResume?.title || "Professional Talent Portfolio"}
+                            </div>
+                            <div className="text-sm md:text-lg font-bold text-muted-foreground/50 flex items-center gap-2">
+                                <MapPin size={14} className="text-primary/40" />
+                                {user.profile?.city}, {user.profile?.state}
+                            </div>
+                        </div>
 
-                                                <div className="p-5 bg-primary/10 rounded-3xl border border-primary/20">
-                                                    <p className="text-xs font-bold text-primary mb-0.5">How to unlock?</p>
-                                                    <p className="text-[11px] text-slate-400 leading-normal">
-                                                        Sending an invitation that gets accepted or a direct application reveals all contact details.
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <Button variant="outline" className="w-full rounded-2xl bg-white/5 border-white/10 hover:bg-white/10 text-[9px] font-black uppercase tracking-widest h-10" onClick={(e) => (e.target as HTMLElement).closest('button')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))}>
-                                                I Understand
-                                            </Button>
-                                        </div>
-                                    </DialogContent>
-                                </Dialog>
+                        <div className="flex flex-wrap gap-2 md:gap-4 mb-6">
+                            <div className="text-[10px] md:text-xs font-bold text-primary flex items-center gap-2 bg-primary/5 px-3 py-1.5 rounded-full border border-primary/10 w-fit shrink-0">
+                                <Mail size={12} /> {user.email}
+                            </div>
+                            {user.profile?.phone && (
+                                <div className="text-[10px] md:text-xs font-bold text-primary flex items-center gap-2 bg-primary/5 px-3 py-1.5 rounded-full border border-primary/10 w-fit shrink-0">
+                                    <Phone size={12} /> {user.profile.phone}
+                                </div>
                             )}
                         </div>
-                        <p className="text-muted-foreground font-medium flex items-center gap-2">
-                            {primaryResume?.title || "Professional Talent Portfolio"}
-                            <span className="h-1 w-1 bg-muted-foreground/30 rounded-full" />
-                            {user.profile?.city}, {user.profile?.state}
-                        </p>
-                        {isAdminOrStaff && (
-                            <div className="flex flex-wrap gap-4 mt-2">
-                                <span className="text-[11px] font-bold text-primary flex items-center gap-1.5 bg-primary/5 px-2.5 py-1 rounded-full border border-primary/10">
-                                    <Mail size={10} /> {user.email}
-                                </span>
-                                {user.profile?.phone && (
-                                    <span className="text-[11px] font-bold text-primary flex items-center gap-1.5 bg-primary/5 px-2.5 py-1 rounded-full border border-primary/10">
-                                        <Phone size={10} /> {user.profile.phone}
-                                    </span>
-                                )}
-                            </div>
-                        )}
                     </div>
                 </div>
 
                 {showActions && (
-                    <div className="flex items-center gap-3">
+                    <div className="w-full sm:w-auto">
                         {jobId && (
                             (() => {
                                 const existingApplication = data.applications?.find((app: any) => app.job_id == jobId);
 
-                                return existingApplication ? (
-                                    <Button
-                                        variant="outline"
-                                        className="rounded-full px-8 h-12 font-bold text-xs uppercase tracking-widest border-primary/20 text-primary bg-primary/5 hover:bg-primary/10"
-                                        asChild
-                                    >
-                                        <Link to={`/dashboard/recruitment/employer/applications/${existingApplication.id}`}>
-                                            <span className="flex items-center gap-2">
-                                                <Briefcase size={16} />
-                                                {existingApplication.status === 'hired' ? 'Hired' :
-                                                    existingApplication.status === 'interviewed' ? 'Interviewing' :
-                                                        'View Application'}
-                                            </span>
-                                        </Link>
-                                    </Button>
-                                ) : (
-                                    <Button
-                                        variant={hasInvited ? "outline" : "default"}
-                                        className={cn(
-                                            "rounded-full px-8 h-12 font-black text-xs uppercase tracking-widest shadow-lg shadow-primary/10 transition-all",
-                                            hasInvited && "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100 italic"
-                                        )}
-                                        onClick={handleInvite}
-                                        disabled={inviting || hasInvited || (!!jobId && !data?.is_job_owner)}
-                                    >
-                                        {hasInvited ? (
-                                            <span className="flex items-center gap-2"><CheckCircle2 size={16} /> Already Invited</span>
-                                        ) : inviting ? (
-                                            <span className="flex items-center gap-2 animate-pulse"><Loader2 size={16} className="animate-spin" /> Sending...</span>
-                                        ) : !data?.is_job_owner ? (
-                                            <span className="flex items-center gap-2 opacity-50"><X size={16} /> Restricted to Owner</span>
+                                return (
+                                    <div className="flex flex-col gap-4">
+                                        {existingApplication ? (
+                                            <Button
+                                                variant="outline"
+                                                className="rounded-full px-8 h-12 font-bold text-xs uppercase tracking-widest border-primary/20 text-primary bg-primary/5 hover:bg-primary/10 w-full sm:w-auto"
+                                                asChild
+                                            >
+                                                <Link to={`/dashboard/recruitment/employer/applications/${existingApplication.id}`}>
+                                                    <span className="flex items-center gap-2">
+                                                        <Briefcase size={16} />
+                                                        {existingApplication.status === 'hired' ? 'Hired' :
+                                                            existingApplication.status === 'interviewed' ? 'Interviewing' :
+                                                                'View Application'}
+                                                    </span>
+                                                </Link>
+                                            </Button>
                                         ) : (
-                                            <span className="flex items-center gap-2"><Sparkles size={16} /> Send Invitation</span>
+                                            <Button
+                                                variant={hasInvited ? "outline" : "default"}
+                                                className={cn(
+                                                    "rounded-full px-8 h-12 font-black text-xs uppercase tracking-widest shadow-lg shadow-primary/10 transition-all w-full sm:w-auto",
+                                                    hasInvited && "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100 italic"
+                                                )}
+                                                onClick={handleInvite}
+                                                disabled={inviting || hasInvited || (!!jobId && !data?.is_job_owner)}
+                                            >
+                                                {hasInvited ? (
+                                                    <span className="flex items-center gap-2"><CheckCircle2 size={16} /> Already Invited</span>
+                                                ) : inviting ? (
+                                                    <span className="flex items-center gap-2 animate-pulse"><Loader2 size={16} className="animate-spin" /> Sending...</span>
+                                                ) : !data?.is_job_owner ? (
+                                                    <span className="flex items-center gap-2 opacity-50"><X size={16} /> Restricted to Owner</span>
+                                                ) : (
+                                                    <span className="flex items-center gap-2"><Sparkles size={16} /> Send Invitation</span>
+                                                )}
+                                            </Button>
                                         )}
-                                    </Button>
+                                        
+                                        {(isAdminOrStaff || !user.is_beta_discovery) && (
+                                            <div className="flex items-center gap-3 justify-start sm:justify-end">
+                                                <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 hover:bg-primary/5 text-primary border border-primary/10" asChild>
+                                                    <a href={`mailto:${user.email}`} title="Send Email"><Mail size={18} /></a>
+                                                </Button>
+                                                {user.profile?.phone && (
+                                                    <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 hover:bg-primary/5 text-primary border border-primary/10" asChild>
+                                                        <a href={`tel:${user.profile.phone}`} title="Call Candidate"><Phone size={18} /></a>
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
                                 );
                             })()
                         )}
-
-                        {(isAdminOrStaff || !user.is_beta_discovery) && (
-                            <>
-                                <Button variant="ghost" size="icon" className="rounded-full h-12 w-12 hover:bg-primary/5 text-primary" asChild>
-                                    <a href={`mailto:${user.email}`} title="Send Email"><Mail size={20} /></a>
-                                </Button>
-                                {user.profile?.phone && (
-                                    <Button variant="ghost" size="icon" className="rounded-full h-12 w-12 hover:bg-primary/5 text-primary" asChild>
-                                        <a href={`tel:${user.profile.phone}`} title="Call Candidate"><Phone size={20} /></a>
-                                    </Button>
-                                )}
-                            </>
-                        )}
                     </div>
                 )}
-            </div>
-
 
 
             <div className="space-y-16">
@@ -301,7 +251,7 @@ export const CandidateProfileView = ({
                             <div className="absolute -top-5 left-1/2 -translate-x-1/2 bg-background px-4">
                                 <Activity size={24} className="text-primary opacity-20" />
                             </div>
-                            <p className="text-2xl md:text-3xl font-serif text-foreground/80 leading-relaxed italic text-center max-w-3xl mx-auto">
+                            <p className="text-lg md:text-2xl font-serif text-foreground/80 leading-relaxed italic text-center max-w-3xl mx-auto px-4">
                                 "{primaryResume.bio}"
                             </p>
                         </div>
@@ -319,15 +269,16 @@ export const CandidateProfileView = ({
                             {primaryResume?.experience?.map((exp: any, i: number) => (
                                 <div key={i} className="relative group">
                                     <div className="absolute -left-[35px] top-1 h-5 w-5 rounded-full bg-background border-4 border-primary group-hover:scale-125 transition-transform shadow-sm" />
-                                    <div className="space-y-4">
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                            <h4 className="text-2xl font-black uppercase tracking-tight group-hover:text-primary transition-colors font-heading">{exp.position}</h4>
-                                            <div className="text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1 rounded-full bg-muted/50 text-muted-foreground border">
+                                    <div className="space-y-3">
+                                        <div className="flex flex-col gap-1.5">
+                                            <h4 className="text-xl md:text-2xl font-black uppercase tracking-tight group-hover:text-primary transition-colors font-heading leading-tight">{exp.position}</h4>
+                                            <div className="flex items-center gap-2 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">
+                                                <Clock size={12} className="opacity-50" />
                                                 {exp.start_date ? format(new Date(exp.start_date), 'MMM yyyy') : ''} — {exp.current ? ' Present' : exp.end_date ? format(new Date(exp.end_date), 'MMM yyyy') : ''}
                                             </div>
                                         </div>
-                                        <p className="text-lg font-bold text-muted-foreground/80">{exp.company}</p>
-                                        <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap max-w-3xl">{exp.description}</p>
+                                        <p className="text-base md:text-lg font-bold text-muted-foreground/70">{exp.company}</p>
+                                        <p className="text-sm md:text-base text-muted-foreground/60 leading-relaxed whitespace-pre-wrap max-w-3xl">{exp.description}</p>
                                     </div>
                                 </div>
                             ))}
@@ -342,10 +293,10 @@ export const CandidateProfileView = ({
                             </div>
                             <div className="space-y-6">
                                 {primaryResume?.education?.map((edu: any, i: number) => (
-                                    <div key={i} className="p-6 rounded-3xl bg-muted/20 border border-border/50 hover:bg-muted/30 transition-all">
-                                        <h4 className="text-base font-black uppercase tracking-tight mb-2 font-heading">{edu.institution}</h4>
-                                        <p className="text-sm font-bold text-muted-foreground/90">{edu.degree}</p>
-                                        <p className="text-xs font-medium text-muted-foreground/60">{edu.field_of_study}</p>
+                                    <div key={i} className="p-5 md:p-6 rounded-3xl bg-muted/20 border border-border/50 hover:bg-muted/30 transition-all">
+                                        <h4 className="text-sm md:text-base font-black uppercase tracking-tight mb-2 font-heading">{edu.institution}</h4>
+                                        <p className="text-xs md:text-sm font-bold text-muted-foreground/90">{edu.degree}</p>
+                                        <p className="text-[10px] md:text-xs font-medium text-muted-foreground/60">{edu.field_of_study}</p>
                                     </div>
                                 ))}
                             </div>
@@ -390,7 +341,7 @@ export const CandidateProfileView = ({
                         </div>
                     </div>
                 </div>
-            </div >
-        </div >
+            </div>
+        </div>
     );
 };

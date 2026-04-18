@@ -72,7 +72,7 @@ const DiscoveryFeed = () => {
 
 
     return (
-        <section id="services" className="pt-8 pb-24 bg-background relative overflow-hidden">
+        <section id="services" className="pt-0 pb-24 bg-background relative overflow-hidden">
             <div className="container mx-auto px-4 md:px-16 relative z-10">
 
                 <div className="space-y-24">

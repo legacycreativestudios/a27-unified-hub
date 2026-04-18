@@ -290,6 +290,11 @@ class AdminController extends Controller
                     $vettingService = app(\App\Services\VettingService::class);
                     $analysis = $vettingService->analyzeApplication($job, $resume);
                     $matchBreakdown = $analysis['breakdown'] ?? null;
+                    if ($matchBreakdown) {
+                        $matchBreakdown['reasoning'] = $analysis['reasoning'] ?? null;
+                        $matchBreakdown['confidence'] = $analysis['confidence'] ?? 0;
+                        $matchBreakdown['confidence_details'] = $analysis['confidence_details'] ?? null;
+                    }
                 }
             }
         }

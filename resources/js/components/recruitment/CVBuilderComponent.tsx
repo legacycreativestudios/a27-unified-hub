@@ -20,6 +20,14 @@ import {
     FormMessage,
     FormDescription,
 } from "@/components/ui/form";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { PopupSelector } from "@/components/ui/popup-selector";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -46,7 +54,7 @@ const educationSchema = z.object({
 });
 
 const formSchema = z.object({
-    title: z.string().min(2, "Resume title is required"),
+    title: z.string().min(2, "Professional title is required"),
     bio: z.string().min(20, "Professional summary is required (at least 20 characters)"),
     skills: z.string().min(3, "At least one skill is required for vetting"),
     social_links: z.object({
@@ -60,7 +68,7 @@ const formSchema = z.object({
     preferred_job_type: z.array(z.string()).min(1, "Preferred Job Type is required for vetting"),
     experience_level: z.string().min(1, "Experience level is required for vetting"),
     education_level: z.array(z.string()).min(1, "Education level is required for vetting"),
-    job_industry_id: z.number().nullable().optional(),
+    job_industry_id: z.number({ required_error: "Primary Industry is required for vetting" }),
     job_category_ids: z.array(z.number()).optional(),
 });
 
@@ -220,6 +228,7 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
         if (errors.preferred_job_type) { toast.error("Please select a preferred job type"); return; }
         if (errors.experience_level) { toast.error(errors.experience_level.message); return; }
         if (errors.education_level) { toast.error(errors.education_level.message); return; }
+        if (errors.job_industry_id) { toast.error("Please select a primary industry"); return; }
 
         if (errors.experience) {
             const errorIndex = errors.experience.findIndex((e: any) => e !== undefined);
@@ -282,7 +291,7 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
             )}
 
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 md:space-y-6">
+                <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4 md:space-y-6">
                     <div className="space-y-4 md:space-y-8">
                         {/* BASICS SECTION */}
                         <Card className="border-0 md:border ring-1 ring-border/50 md:ring-0 bg-transparent md:bg-card">
@@ -366,11 +375,16 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
                                     name="title"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Resume Title <span className="text-red-500">*</span></FormLabel>
+                                            <FormLabel>Professional Title <span className="text-red-500">*</span></FormLabel>
                                             <FormControl>
                                                 <Input placeholder="e.g. Senior Full Stack Developer" {...field} />
                                             </FormControl>
-                                            <FormDescription>This is how your resume will be identified.</FormDescription>
+                                            <FormDescription className="text-amber-600 dark:text-amber-400 font-bold bg-amber-500/5 px-3 py-1.5 rounded-lg mt-2 border border-amber-500/10 animate-pulse">
+                                                <span className="flex items-center gap-2">
+                                                    <AlertCircle size={14} />
+                                                    CRITICAL: Use a professional headline (e.g. "Senior Accountant") NOT your name. Your name is already visible on your profile.
+                                                </span>
+                                            </FormDescription>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -522,16 +536,23 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
                                             name="job_industry_id"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Primary Industry (Optional)</FormLabel>
+                                                    <FormLabel>Primary Industry <span className="text-red-500">*</span></FormLabel>
                                                     <FormControl>
-                                                        <PillSelector
+                                                        <Select
                                                             value={field.value?.toString() || ""}
-                                                            onChange={(val) => field.onChange(val ? parseInt(val) : null)}
-                                                            options={masterData?.['industries']?.map((i: any) => ({
-                                                                value: i.id.toString(),
-                                                                label: i.name
-                                                            })) || []}
-                                                        />
+                                                            onValueChange={(val) => field.onChange(val ? parseInt(val) : null)}
+                                                        >
+                                                            <SelectTrigger className="bg-background">
+                                                                <SelectValue placeholder="Select an industry..." />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {masterData?.['industries']?.map((i: any) => (
+                                                                    <SelectItem key={i.id} value={i.id.toString()}>
+                                                                        {i.name}
+                                                                    </SelectItem>
+                                                                )) || <SelectItem value="none" disabled>No industries available</SelectItem>}
+                                                            </SelectContent>
+                                                        </Select>
                                                     </FormControl>
                                                     <FormDescription className="text-[10px]">Select the industry you primarily focus on.</FormDescription>
                                                     <FormMessage />
@@ -545,10 +566,12 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
                                                 <FormItem>
                                                     <FormLabel>Preferred Job Categories (Optional)</FormLabel>
                                                     <FormControl>
-                                                        <PillSelector
+                                                        <PopupSelector
                                                             multi={true}
+                                                            title="Select Categories"
+                                                            placeholder="Select preferred categories..."
                                                             value={field.value?.map(id => id.toString()) || []}
-                                                            onChange={(val) => field.onChange(val.map(v => parseInt(v)))}
+                                                            onChange={(val) => field.onChange(val.map((v: string) => parseInt(v)))}
                                                             options={masterData?.['categories']?.map((c: any) => ({
                                                                 value: c.id.toString(),
                                                                 label: c.name
@@ -700,7 +723,7 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
                                     <CardTitle className="text-lg md:text-xl">Education</CardTitle>
                                     <CardDescription className="text-xs md:text-sm">Schools, degrees, and certifications.</CardDescription>
                                 </div>
-                                <Button type="button" variant="outline" size="sm" onClick={() => { appendEdu({ institution: "", degree: "", field_of_study: "", start_date: "", current: false }); setExpandedEdu(prev => [...prev, eduFields.length]); }}>
+                                <Button type="button" variant="outline" size="sm" onClick={() => { appendEdu({ institution: "", degree: "", field_of_study: "", start_date: "", end_date: "", current: false }); setExpandedEdu(prev => [...prev, eduFields.length]); }}>
                                     <Plus className="h-4 w-4 mr-2" /> Add Education
                                 </Button>
                             </CardHeader>
@@ -837,17 +860,19 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
                                         <FormItem>
                                             <FormLabel>Skills <span className="text-red-500">*</span></FormLabel>
                                             <FormControl>
-                                                <PillSelector
+                                                <PopupSelector
                                                     multi={true}
+                                                    title="Select Skills"
+                                                    placeholder="Search and select skills..."
                                                     value={field.value ? field.value.split(",").map(s => s.trim()).filter(Boolean) : []}
-                                                    onChange={(val) => field.onChange(val.join(", "))}
+                                                    onChange={(val: string[]) => field.onChange(val.join(", "))}
                                                     options={masterData?.['skills']?.map((s: any) => ({
                                                         value: s.name,
                                                         label: s.name
                                                     })) || []}
                                                 />
                                             </FormControl>
-                                            <FormDescription className="text-xs">Separate with commas or click to select.</FormDescription>
+                                            <FormDescription className="text-xs">Select the key skills that match your professional expertise. These are used for automated job matching.</FormDescription>
                                             <FormMessage />
                                         </FormItem>
                                     )}

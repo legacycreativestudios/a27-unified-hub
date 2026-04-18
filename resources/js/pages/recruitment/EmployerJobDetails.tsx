@@ -225,7 +225,7 @@ const EmployerJobDetails = () => {
                         Applications <Badge className="ml-2 rounded-full h-4 px-1.5 text-[9px] bg-primary/10 text-primary border-none">{applications.length}</Badge>
                     </TabsTrigger>
                     <TabsTrigger value="matches" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-0 font-bold text-xs text-muted-foreground data-[state=active]:text-foreground relative top-[1px]">
-                        Candidates <Badge variant="secondary" className="ml-2 rounded-full h-4 px-1.5 text-[9px] bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400 border-none font-medium">Suggested</Badge>
+                        Suggested talents <Badge variant="secondary" className="ml-2 rounded-full h-4 px-1.5 text-[9px] bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400 border-none font-medium">Suggested</Badge>
                     </TabsTrigger>
                 </TabsList>
 

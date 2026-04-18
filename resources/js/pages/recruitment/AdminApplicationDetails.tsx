@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
 import { CandidateProfileDialog } from "@/components/recruitment/CandidateProfileDialog";
 import InterviewFeedbackModal from "@/components/recruitment/InterviewFeedbackModal";
+import { MatchIntelligence } from "@/components/recruitment/MatchIntelligence";
 import { cn } from "@/lib/utils";
 
 const AdminApplicationDetails = () => {
@@ -359,117 +360,34 @@ const AdminApplicationDetails = () => {
 
             <main className="max-w-4xl mx-auto px-6 py-6 space-y-10">
                 {/* 1. Recruitment Intelligence Audit (Priority #1) */}
-                {matchBreakdown && (
-                    <section className="space-y-8 animate-in fade-in slide-in-from-top-4 duration-1000">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                                <Sparkles size={14} className="text-slate-300" /> Candidate Talent Scan
-                            </h3>
-                            <div className="flex items-center gap-3">
-                                <div className="text-right">
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-1">Overall Match</p>
-                                    <h4 className={cn(
-                                        "text-2xl font-black leading-none",
-                                        (application.match_score || 0) >= 80 ? "text-emerald-600" :
-                                        (application.match_score || 0) >= 60 ? "text-amber-600" : "text-rose-500"
-                                    )}>
-                                        {Math.round((application.match_score || 0))}%
-                                    </h4>
-                                </div>
-                                <div className={cn(
-                                    "h-10 w-10 border flex items-center justify-center rounded-lg",
-                                    (application.match_score || 0) >= 80 ? "border-emerald-100 bg-emerald-50/10 text-emerald-600" :
-                                    (application.match_score || 0) >= 60 ? "border-amber-100 bg-amber-50/10 text-amber-600" : "border-rose-100 bg-rose-50/10 text-rose-500"
-                                )}>
-                                    <TrendingUp size={18} />
-                                </div>
-                            </div>
-                        </div>
+                <MatchIntelligence 
+                    data={{
+                        score: application.match_score || 0,
+                        reasoning: matchBreakdown?.reasoning,
+                        confidence: application.confidence || 0,
+                        match_breakdown: matchBreakdown
+                    }}
+                />
 
-                        <div className="space-y-10 py-2">
-                            {/* Row 1: The Summary (Full Width) */}
-                            <div className="space-y-3">
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">The AI's Summary</p>
-                                <div className="text-base leading-relaxed text-slate-600 whitespace-pre-wrap font-medium border-l-[3px] border-slate-200 pl-6 italic max-w-4xl">
-                                    {matchBreakdown.reasoning?.narrative || matchBreakdown.reasoning}
-                                </div>
-                            </div>
-
-                            {/* Row 2: Intelligence Report (Minimalist indents) */}
-                            <div className="space-y-12 pt-10 border-t border-slate-100">
-                                <div className="space-y-4">
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Strength & Gap Analysis</p>
-                                    <div className="text-sm leading-relaxed text-slate-500 whitespace-pre-wrap font-medium pl-6">
-                                        {matchBreakdown.reasoning?.tiered}
-                                    </div>
-                                </div>
-
-                                <div className="space-y-6">
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Skill & Talent Checklist</p>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-8 pl-6">
-                                        {[
-                                            { label: 'Industry Fit', val: (matchBreakdown.industry?.passed) ? 100 : 40, icon: ShieldCheck, status: matchBreakdown.industry?.status },
-                                            { label: 'Core Skills', val: matchBreakdown.skills?.percent || 0, icon: Sparkles, status: matchBreakdown.skills?.status },
-                                            { label: 'Work Level Fit', val: matchBreakdown.experience?.passed ? 100 : 40, icon: Briefcase, status: matchBreakdown.experience?.status },
-                                            { label: 'Salary Alignment', val: matchBreakdown.budget?.passed ? 100 : (matchBreakdown.budget?.status === 'warning' ? 70 : 30), icon: Wallet, status: matchBreakdown.budget?.status },
-                                            { label: 'Education Check', val: matchBreakdown.education?.passed ? 100 : 40, icon: Info, status: matchBreakdown.education?.status },
-                                            { label: 'Ideal Start Date', val: matchBreakdown.availability?.passed ? 100 : 60, icon: Clock, status: matchBreakdown.availability?.status }
-                                        ].map((item, idx) => (
-                                            <div key={idx} className="space-y-2">
-                                                <div className="flex items-center justify-between">
-                                                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                                                        <item.icon size={12} className={cn(
-                                                            item.status === 'match' ? "text-emerald-500/70" : 
-                                                            item.status === 'gap' ? "text-rose-500/70" : 
-                                                            item.status === 'warning' ? "text-amber-500/70" : "text-slate-300"
-                                                        )} />
-                                                        {item.label}
-                                                    </div>
-                                                    <Badge className={cn("text-[8px] font-bold uppercase h-4 px-2 border-0 shadow-none", 
-                                                        item.status === 'match' ? "bg-emerald-50 text-emerald-600 hover:bg-emerald-50" : 
-                                                        item.status === 'gap' ? "bg-rose-50 text-rose-600 hover:bg-rose-50" : 
-                                                        item.status === 'warning' ? "bg-amber-50 text-amber-700 hover:bg-amber-50" : "bg-slate-50 text-slate-400 hover:bg-slate-50")}>
-                                                        {item.status === 'match' ? "Match" : 
-                                                         item.status === 'gap' ? "Gap" : 
-                                                         item.status === 'warning' ? "Warning" : "N/A"}
-                                                    </Badge>
-                                                </div>
-                                                <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
-                                                    <div 
-                                                        className={cn("h-full transition-all duration-1000", 
-                                                            item.status === 'match' ? "bg-emerald-500/40" : 
-                                                            item.status === 'gap' ? "bg-rose-500/40" : 
-                                                            item.status === 'warning' ? "bg-amber-500/40" : "bg-slate-200")}
-                                                        style={{ width: `${item.val}%` }} 
-                                                    />
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="pt-10 border-t border-slate-100 grid grid-cols-2 md:grid-cols-4 gap-8">
-                            <div className="space-y-1">
-                                <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Primary Email</p>
-                                <p className="text-sm font-bold text-slate-600 truncate">{application.applicant?.email}</p>
-                            </div>
-                            <div className="space-y-1">
-                                <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Phone</p>
-                                <p className="text-sm font-bold text-slate-600">{application.applicant?.profile?.phone || 'Not provided'}</p>
-                            </div>
-                            <div className="space-y-1">
-                                <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Salary Target</p>
-                                <p className="text-sm font-bold text-slate-600">₦{application.expected_salary?.toLocaleString() || '---'}</p>
-                            </div>
-                            <div className="space-y-1 text-right">
-                                <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Home Location</p>
-                                <p className="text-sm font-bold text-slate-600 truncate">{[application.applicant?.profile?.city, application.applicant?.profile?.state].filter(Boolean).join(', ') || 'Global'}</p>
-                            </div>
-                        </div>
-                    </section>
-                )}
+                {/* primary contact/location always visible */}
+                <div className="pt-10 border-t border-slate-100 grid grid-cols-2 md:grid-cols-4 gap-8">
+                    <div className="space-y-1">
+                        <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Primary Email</p>
+                        <p className="text-sm font-bold text-slate-600 truncate">{application.applicant?.email}</p>
+                    </div>
+                    <div className="space-y-1">
+                        <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Phone</p>
+                        <p className="text-sm font-bold text-slate-600">{application.applicant?.profile?.phone || 'Not provided'}</p>
+                    </div>
+                    <div className="space-y-1">
+                        <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Salary Target</p>
+                        <p className="text-sm font-bold text-slate-600">₦{application.expected_salary?.toLocaleString() || '---'}</p>
+                    </div>
+                    <div className="space-y-1 text-right">
+                        <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Home Location</p>
+                        <p className="text-sm font-bold text-slate-600 truncate">{[application.applicant?.profile?.city, application.applicant?.profile?.state].filter(Boolean).join(', ') || 'Global'}</p>
+                    </div>
+                </div>
 
                 <Separator className="opacity-50" />
 

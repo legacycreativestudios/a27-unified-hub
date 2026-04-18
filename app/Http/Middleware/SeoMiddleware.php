@@ -55,16 +55,25 @@ class SeoMiddleware
     private function resolve(string $path): array
     {
         $entries = Cache::remember('seo_all_entries', 3600, function () {
-            return Setting::where('group', 'seo')
-                ->get()
-                ->map(function ($s) {
-                    $data = json_decode($s->value, true);
+            try {
+                // Return empty if table doesn't exist yet (prevents 500 on first deployment)
+                if (!\Illuminate\Support\Facades\Schema::hasTable('settings')) {
+                    return [];
+                }
 
-                    return is_array($data) ? $data : null;
-                })
-                ->filter()
-                ->values()
-                ->toArray();
+                return Setting::where('group', 'seo')
+                    ->get()
+                    ->map(function ($s) {
+                        $data = json_decode($s->value, true);
+
+                        return is_array($data) ? $data : null;
+                    })
+                    ->filter()
+                    ->values()
+                    ->toArray();
+            } catch (\Exception $e) {
+                return [];
+            }
         });
 
         // Normalise the request path

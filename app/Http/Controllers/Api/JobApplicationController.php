@@ -56,6 +56,9 @@ class JobApplicationController extends Controller
                     $matchBreakdown = $analysis['breakdown'] ?? null;
                     if ($matchBreakdown) {
                         $matchBreakdown['reasoning'] = $analysis['reasoning'] ?? null;
+                        $matchBreakdown['confidence_details'] = $analysis['confidence_details'] ?? null;
+                        $application->setAttribute('confidence', $analysis['confidence'] ?? 0);
+                        $application->match_breakdown = $matchBreakdown;
                     }
                 } catch (\Throwable $ve) {
                     \Illuminate\Support\Facades\Log::warning("On-the-fly vetting failed for App {$application->id}: " . $ve->getMessage());

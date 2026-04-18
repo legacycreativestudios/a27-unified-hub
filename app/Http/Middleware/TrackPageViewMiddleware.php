@@ -71,6 +71,11 @@ class TrackPageViewMiddleware
         // Record asynchronously (after response is sent)
         try {
             app()->terminating(function () use ($request, $path, $ua) {
+                // Ensure table exists to prevent errors during first deployment
+                if (!\Illuminate\Support\Facades\Schema::hasTable('page_views')) {
+                    return;
+                }
+
                 PageView::create([
                     'path' => $path,
                     'ip_hash' => hash('sha256', $request->ip().config('app.key')),

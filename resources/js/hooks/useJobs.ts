@@ -82,6 +82,8 @@ export interface JobApplication {
     expected_salary?: number;
     screening_score?: number;
     match_score?: number;
+    confidence?: number;
+    match_breakdown?: any;
     vetting_score?: number;
     vetting_notes?: string[];
     viewed_at?: string;

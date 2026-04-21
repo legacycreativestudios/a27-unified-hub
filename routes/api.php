@@ -201,6 +201,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/all', [JobApplicationController::class, 'allApplications']);
         Route::post('/bulk', [JobApplicationController::class, 'bulkUpdateStatus']); // Bulk update
         Route::get('/{application}', [JobApplicationController::class, 'show']); // View application
+        Route::get('/{application}/download-pdf', [JobApplicationController::class, 'downloadPdf']);
         Route::get('/{application}/cv', [JobApplicationController::class, 'downloadCv'])->name('api.applications.download-cv');
         Route::put('/{application}/status', [JobApplicationController::class, 'updateStatus']); // Update status
         Route::post('/{application}/accept-offer', [JobApplicationController::class, 'acceptOffer']); // Accept offer

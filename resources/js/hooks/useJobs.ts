@@ -426,6 +426,25 @@ export function useJobs(options: {
             await axios.post(`/applications/${id}/withdraw`);
             return true;
         }, []),
+        downloadApplicationPdf: useCallback(async (id: number, name: string) => {
+            try {
+                const { data } = await axios.get(`/applications/${id}/download-pdf`, {
+                    responseType: 'blob'
+                });
+                const url = window.URL.createObjectURL(new Blob([data]));
+                const link = document.createElement('a');
+                link.href = url;
+                link.setAttribute('download', `Evaluation_${name.replace(/\s+/g, '_')}.pdf`);
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+                return true;
+            } catch (err) {
+                console.error("PDF Download Error:", err);
+                return false;
+            }
+        }, []),
         fetchAllJobApplications: useCallback(async (status?: string, p = 1) => {
             const params = new URLSearchParams();
             if (status && status !== 'all') params.append('status', status);

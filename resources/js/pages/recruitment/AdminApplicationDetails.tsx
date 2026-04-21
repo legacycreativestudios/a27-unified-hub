@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, ArrowLeft, Mail, Calendar, Briefcase, CheckCircle, XCircle, MapPin, Phone, Eye, ShieldCheck, Coins, Sparkles, TrendingUp, Info, Video, Clock, Wallet } from "lucide-react";
+import { Loader2, ArrowLeft, Mail, Calendar, Briefcase, CheckCircle, XCircle, MapPin, Phone, Eye, ShieldCheck, Coins, Sparkles, TrendingUp, Info, Video, Clock, Wallet, Download } from "lucide-react";
 import { useJobs, JobApplication } from "@/hooks/useJobs";
 import { format, addDays, startOfToday, nextMonday, parseISO } from "date-fns";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -25,7 +25,7 @@ const AdminApplicationDetails = () => {
     const navigate = useNavigate();
     const { id } = useParams();
     const { user: currentUser } = useAuth();
-    const { getApplication, updateApplicationStatus, isLoading } = useJobs();
+    const { getApplication, updateApplicationStatus, downloadApplicationPdf, isLoading } = useJobs();
     const [application, setApplication] = useState<JobApplication | null>(null);
     const [matchBreakdown, setMatchBreakdown] = useState<any>(null);
 
@@ -167,6 +167,15 @@ const AdminApplicationDetails = () => {
         }
     };
 
+    const handleDownloadReport = async () => {
+        if (!application) return;
+        toast.promise(downloadApplicationPdf(application.id, application.applicant?.name || "Candidate"), {
+            loading: 'Generating professional PDF report...',
+            success: 'Evaluation report downloaded successfully',
+            error: 'Failed to generate PDF report'
+        });
+    };
+
     if (isLoading || !application) {
         return (
             <div className="flex items-center justify-center min-h-[60vh]">
@@ -233,6 +242,16 @@ const AdminApplicationDetails = () => {
                         </div>
 
                         <div className="flex items-center gap-2 bg-muted/30 p-1.5 rounded-2xl border border-border/40">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="font-bold rounded-xl h-9 hover:bg-background"
+                                onClick={handleDownloadReport}
+                                disabled={isUpdating}
+                            >
+                                <Download className="mr-2 h-4 w-4" /> Download Report
+                            </Button>
+
                             {(!application?.job || application.job.employer?.id === currentUser?.id || currentUser?.role === 'admin' || currentUser?.role === 'staff') ? (
                                 <>
                                     {(application.status === 'pending' || application.status === 'reviewed') && (

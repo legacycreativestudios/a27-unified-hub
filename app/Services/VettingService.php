@@ -114,8 +114,12 @@ class VettingService
         $confData = $this->calculateConfidence($resume);
         $confidence = $confData['score'];
 
+        // Normalize Score to 100%
+        $totalPossible = $wInd + $wEdu + $wSkill + $wExp + $wType + $wLoc + $wBudget;
+        $finalScore = ($totalPossible > 0) ? ($score / $totalPossible) * 100 : 0;
+
         return [
-            'score' => round($score),
+            'score' => min(100, round($finalScore)),
             'flags' => $flags,
             'reasoning' => $reasoningData,
             'confidence' => $confidence,
@@ -232,6 +236,7 @@ class VettingService
                     'required' => $indResult['required'] ?? 'N/A',
                     'provided' => $indResult['provided'] ?? 'N/A',
                 ],
+                'reasoning' => $reasoningData,
             ],
         ];
     }

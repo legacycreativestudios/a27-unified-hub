@@ -17,6 +17,8 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Storage;
 
 class JobApplicationController extends Controller
 {
@@ -81,27 +83,26 @@ class JobApplicationController extends Controller
             }
 
             // PRIVACY: Redact Candidate Contact Info for Employers until Unlocked (Shortlisted/Interviewed)
-            // If user is Employer (not Admin/Staff) AND status is still early stage
             $privacyRestricted = ! $user->isAdmin() && $user->role !== 'staff' &&
                                  $user->id !== $application->applicant_id &&
                                  in_array($application->status, ['pending', 'reviewed', 'withdrawn']);
 
             if ($privacyRestricted) {
-                // Redact direct contact
                 if ($application->applicant) {
                     $application->applicant->email = '[Hidden until Shortlist]';
                     $application->applicant->phone = '[Hidden until Shortlist]';
                 }
                 $application->cv_file = null;
                 $application->resume = null;
-                if ($application->resume) {
-                    $application->resume->filepath = null;
-                }
                 $application->cover_letter = $this->redactContent($application->cover_letter);
-                $application->setAttribute('is_redacted', true); // Force attribute set
+                $application->setAttribute('is_redacted', true);
             }
 
-            return response()->json(['application' => $application, 'is_redacted' => $privacyRestricted, 'match_breakdown' => $matchBreakdown]);
+            return response()->json([
+                'application' => $application, 
+                'is_redacted' => $privacyRestricted, 
+                'match_breakdown' => $matchBreakdown
+            ]);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Application Load Error: '.$e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
@@ -115,31 +116,68 @@ class JobApplicationController extends Controller
     }
 
     /**
-     * Helper to mask emails and phones in text
+     * Download the job application as a PDF Evaluation Report.
      */
+    public function downloadPdf(Request $request, JobApplication $application)
+    {
+        try {
+            $this->authorize('view', $application);
+
+            $application->load(['job.employer', 'applicant', 'interview.feedback', 'resume']);
+
+            // Get the match breakdown intelligence
+            $matchBreakdown = $application->match_breakdown;
+            $resume = $application->resume;
+            
+            if (!$resume && $application->resume_snapshot) {
+                $resume = new \App\Models\Resume();
+                $resume->forceFill($application->resume_snapshot);
+            }
+
+            if (!$matchBreakdown && $application->job && $resume) {
+                try {
+                    $analysis = $this->vettingService->analyzeApplication($application->job, $resume, [
+                        'expected_salary' => $application->expected_salary,
+                        'available_from' => $application->available_from,
+                    ]);
+                    $matchBreakdown = $analysis['breakdown'] ?? null;
+                    if ($matchBreakdown) {
+                        $matchBreakdown['reasoning'] = $analysis['reasoning'] ?? null;
+                        $matchBreakdown['confidence_details'] = $analysis['confidence_details'] ?? null;
+                    }
+                } catch (\Throwable $ve) {
+                    \Illuminate\Support\Facades\Log::warning("PDF vetting failed for App {$application->id}: " . $ve->getMessage());
+                }
+            }
+
+            $pdf = Pdf::loadView('pdf.application_report', [
+                'application' => $application,
+                'matchBreakdown' => $matchBreakdown ?? []
+            ]);
+
+            $filename = 'Evaluation_' . str_replace(' ', '_', $application->applicant->name) . '.pdf';
+            
+            return $pdf->download($filename);
+
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error("PDF Generation Error: " . $e->getMessage());
+            return response()->json(['message' => 'Failed to generate PDF: ' . $e->getMessage()], 500);
+        }
+    }
+
     protected function redactContent($text)
     {
-        if (! $text) {
-            return $text;
-        }
-        // Mask Emails
+        if (! $text) return $text;
         $text = preg_replace('/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/', '[EMAIL REDACTED]', $text);
-        // Mask Phones (Simple Pattern)
         $text = preg_replace('/(\+|0)\d{3,} ?\d{3,} ?\d{3,}/', '[PHONE REDACTED]', $text);
-
         return $text;
     }
 
-    /**
-     * Get all applications for a specific job (Employer view)
-     */
     public function jobApplications(Request $request, JobListing $job): JsonResponse
     {
         $this->authorize('viewAny', [JobApplication::class, $job]);
 
-        $query = $job->applications()
-            ->with(['applicant', 'resume', 'interview'])
-            ->latest();
+        $query = $job->applications()->with(['applicant', 'resume', 'interview'])->latest();
 
         if ($request->has('status') && $request->query('status') !== 'all') {
             $query->where('status', $request->query('status'));
@@ -160,7 +198,6 @@ class JobApplicationController extends Controller
                     $app->cover_letter = $this->redactContent($app->cover_letter);
                     $app->is_redacted = true;
                 }
-
                 return $app;
             });
         }
@@ -168,9 +205,6 @@ class JobApplicationController extends Controller
         return response()->json($applications);
     }
 
-    /**
-     * Get logged-in user's applications
-     */
     public function myApplications(Request $request): JsonResponse
     {
         $applications = $request->user()->jobApplications()
@@ -181,9 +215,6 @@ class JobApplicationController extends Controller
         return response()->json($applications);
     }
 
-    /**
-     * Apply for a job
-     */
     public function apply(Request $request, JobListing $job): JsonResponse
     {
         $user = $request->user();
@@ -205,17 +236,13 @@ class JobApplicationController extends Controller
             'resume_id' => ['nullable', 'exists:resumes,id'],
         ]);
 
-        // Default to primary resume if not specified
         $resumeId = $validated['resume_id'] ?? $user->resumes()->where('is_primary', true)->value('id');
 
         if (! $resumeId) {
-            return response()->json([
-                'message' => 'Please complete your digital CV before applying.',
-                'action' => 'upload_cv',
-            ], 422);
+            return response()->json(['message' => 'Please complete your digital CV before applying.', 'action' => 'upload_cv'], 422);
         }
 
-        $resume = $resumeId ? \App\Models\Resume::find($resumeId) : null;
+        $resume = \App\Models\Resume::find($resumeId);
 
         $application = $job->applications()->updateOrCreate(
             ['applicant_id' => $user->id],
@@ -228,41 +255,32 @@ class JobApplicationController extends Controller
             ]
         );
 
-        // Update counts
         $job->incrementApplications();
 
-        // Rate Limits handled by middleware
-
-        // Automated Vetting Analysis
         if ($resumeId) {
             try {
-                $resume = \App\Models\Resume::find($resumeId);
-                if ($resume) {
-                    $analysis = $this->vettingService->analyzeApplication($job, $resume, [
-                        'expected_salary' => $application->expected_salary,
-                        'available_from' => $application->available_from,
-                    ]);
-                    $application->update([
-                        'match_score' => $analysis['score'],
-                        'vetting_notes' => $analysis['flags'],
-                    ]);
-                }
+                $analysis = $this->vettingService->analyzeApplication($job, $resume, [
+                    'expected_salary' => $application->expected_salary,
+                    'available_from' => $application->available_from,
+                ]);
+                $application->update([
+                    'match_score' => $analysis['score'],
+                    'vetting_notes' => $analysis['flags'],
+                    'confidence' => $analysis['confidence'],
+                    'match_breakdown' => $analysis['breakdown']
+                ]);
             } catch (\Throwable $e) {
-                // Fail silently on vetting error to not block application
                 \Illuminate\Support\Facades\Log::warning("Vetting failed for App {$application->id}: ".$e->getMessage());
             }
         }
 
-        // Notify Employer
         $job->load('employer');
         if ($job->employer) {
             $job->employer->notify(new JobApplicationSubmitted($job, $application, 'employer'));
         }
 
-        // Notify Candidate
         $user->notify(new JobApplicationSubmitted($job, $application, 'candidate'));
 
-        // Notify Admins & Staff
         NotifyModerators::dispatch(
             'New Application Received',
             "A new candidate has applied for '{$job->title}' posted by " . ($job->employer->company_name ?? $job->employer->name),
@@ -272,19 +290,12 @@ class JobApplicationController extends Controller
             'recruitment'
         );
 
-        return response()->json([
-            'message' => 'Application submitted successfully',
-            'application' => $application,
-        ], 201);
+        return response()->json(['message' => 'Application submitted successfully', 'application' => $application], 201);
     }
-
-    // show method removed to verify existence
 
     public function updateStatus(Request $request, JobApplication $application): JsonResponse
     {
         $user = $request->user();
-
-        // Check ownership
         $this->authorize('update', $application);
 
         $validated = $request->validate([
@@ -299,7 +310,6 @@ class JobApplicationController extends Controller
 
         return \Illuminate\Support\Facades\DB::transaction(function () use ($application, $validated, $user) {
             $oldStatus = $application->status;
-
             $commissionRate = (int) \App\Models\RecruitmentSetting::where('key', 'recruitment.commission_rate')->value('value') ?: 50;
 
             $application->update([
@@ -309,7 +319,6 @@ class JobApplicationController extends Controller
                 'commission_amount' => isset($validated['offered_salary']) ? ($validated['offered_salary'] * ($commissionRate / 100)) : $application->commission_amount,
             ]);
 
-            // Handle Interview Creation
             if ($validated['status'] === 'interviewed' && isset($validated['scheduled_at'])) {
                 Interview::updateOrCreate(
                     ['job_application_id' => $application->id],
@@ -325,7 +334,6 @@ class JobApplicationController extends Controller
                 );
             }
 
-            // Notify applicant of status change
             $statusMessages = [
                 'reviewed' => 'Your application is being reviewed',
                 'shortlisted' => 'Congratulations! You have been shortlisted',
@@ -343,159 +351,100 @@ class JobApplicationController extends Controller
                 }
             }
 
-            // Trigger Async Notifications (Phase 3)
-
             $this->logActivity('application_status_updated', $application, [
                 'old_status' => $oldStatus,
                 'new_status' => $validated['status'],
             ]);
 
-            return response()->json([
-                'message' => 'Application status updated successfully',
-                'application' => $application->fresh(),
-            ]);
+            return response()->json(['message' => 'Application status updated successfully', 'application' => $application->fresh()]);
         });
     }
 
-    /**
-     * Withdraw application (for applicants)
-     */
     public function withdraw(Request $request, JobApplication $application): JsonResponse
     {
-        $user = $request->user();
-
         $this->authorize('withdraw', $application);
-
-        // Can only withdraw pending or reviewed applications
         if (! in_array($application->status, ['pending', 'reviewed'])) {
-            return response()->json([
-                'message' => 'Cannot withdraw application at this stage',
-            ], 400);
+            return response()->json(['message' => 'Cannot withdraw application at this stage'], 400);
         }
-
         $application->update(['status' => 'withdrawn']);
-
-        return response()->json([
-            'message' => 'Application withdrawn successfully',
-        ]);
+        return response()->json(['message' => 'Application withdrawn successfully']);
     }
 
-    /**
-     * Get recent applications for employer dashboard
-     */
+    public function destroy(JobApplication $application): JsonResponse
+    {
+        $this->authorize('delete', $application);
+        return $application->delete()
+            ? response()->json(['message' => 'Application removed successfully'])
+            : response()->json(['message' => 'Failed to remove application'], 500);
+    }
+
     public function recentApplications(Request $request): JsonResponse
     {
         $user = $request->user();
-
-        if (! $user->isCompany()) {
-            return response()->json(['message' => 'Only employers can view applications'], 403);
-        }
-
+        if (! $user->isCompany()) return response()->json(['message' => 'Only employers can view applications'], 403);
         $jobIds = JobListing::where('employer_id', $user->id)->pluck('id');
-
         $applications = JobApplication::with(['job:id,title', 'applicant:id,name,email,avatar'])
             ->whereIn('job_id', $jobIds)
             ->orderByDesc('created_at')
             ->take(5)
             ->get();
-
         return response()->json($applications);
     }
 
-    /**
-     * Download CV securely
-     */
     public function downloadCv(Request $request, JobApplication $application)
     {
         $this->authorize('downloadCv', $application);
-
         if (! $application->cv_file || ! Storage::disk('private')->exists($application->cv_file)) {
-            // Fallback to public if not yet migrated (backward compatibility during migration)
             if ($application->cv_file && Storage::disk('public')->exists($application->cv_file)) {
-                return $request->query('preview')
-                   ? Storage::disk('public')->response($application->cv_file)
-                   : Storage::disk('public')->download($application->cv_file);
+                return $request->query('preview') ? Storage::disk('public')->response($application->cv_file) : Storage::disk('public')->download($application->cv_file);
             }
             abort(404, 'CV file not found');
         }
-
-        return $request->query('preview')
-            ? Storage::disk('private')->response($application->cv_file)
-            : Storage::disk('private')->download($application->cv_file);
+        return $request->query('preview') ? Storage::disk('private')->response($application->cv_file) : Storage::disk('private')->download($application->cv_file);
     }
 
-    /**
-     * Get application stats for employer dashboard
-     */
     public function stats(Request $request): JsonResponse
     {
         $user = $request->user();
-
-        if (! $user->isCompany()) {
-            return response()->json(['message' => 'Only employers can view stats'], 403);
-        }
-
+        if (! $user->isCompany()) return response()->json(['message' => 'Only employers can view stats'], 403);
         $jobIds = JobListing::where('employer_id', $user->id)->pluck('id');
-
-        $stats = [
+        return response()->json([
             'total_applications' => JobApplication::whereIn('job_id', $jobIds)->count(),
             'pending' => JobApplication::whereIn('job_id', $jobIds)->where('status', 'pending')->count(),
             'shortlisted' => JobApplication::whereIn('job_id', $jobIds)->where('status', 'shortlisted')->count(),
             'hired' => JobApplication::whereIn('job_id', $jobIds)->where('status', 'hired')->count(),
             'active_jobs' => JobListing::where('employer_id', $user->id)->where('status', 'active')->count(),
-        ];
-
-        return response()->json($stats);
+        ]);
     }
 
-    /**
-     * Get candidate profile for employer view
-     */
     public function candidateProfile(Request $request, \App\Models\User $user)
     {
         $employer = $request->user();
         $jobId = $request->query('job_id');
         $job = $jobId ? \App\Models\JobListing::find($jobId) : null;
-
-        // Check if candidate has applied to any of this employer's jobs
-        $applied = JobApplication::where('applicant_id', $user->id)
-            ->whereHas('job', fn ($q) => $q->where('employer_id', $employer->id))
-            ->exists();
-
+        $applied = JobApplication::where('applicant_id', $user->id)->whereHas('job', fn ($q) => $q->where('employer_id', $employer->id))->exists();
         $isJobOwner = $job && $job->employer_id === $employer->id;
         $isDiscoveryMode = $isJobOwner && ! $applied;
 
         if (! $applied && ! $isJobOwner && ! $employer->isAdmin() && ! $employer->isStaff()) {
-            return response()->json(['message' => 'Unauthorized. You can only view profiles of candidates who have applied to your jobs.'], 403);
+            return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
         $user->load(['profile', 'resumes' => fn ($q) => $q->where('is_primary', true)]);
 
-        // Redaction for Discovery Mode (Beta)
         if ($isDiscoveryMode && ! $employer->isAdmin() && ! $employer->isStaff()) {
             $user->email = '[Hidden until Application]';
-            if ($user->profile) {
-                $user->profile->phone = '[Hidden until Application]';
-            }
+            if ($user->profile) $user->profile->phone = '[Hidden until Application]';
             $user->setAttribute('is_redacted', true);
-            $user->setAttribute('is_beta_discovery', true);
         }
 
-        // Match Breakdown Logic
         $matchBreakdown = null;
-        $score = 0;
-        $confidence = 0;
-        $reasoning = null;
-
         if ($jobId) {
             $job = \App\Models\JobListing::find($jobId);
             if ($job) {
                 $primaryResume = $user->resumes->first();
                 if ($primaryResume) {
-                    $vettingService = app(\App\Services\VettingService::class);
-                    $analysis = $vettingService->analyzeApplication($job, $primaryResume, [
-                        'expected_salary' => $request->query('expected_salary'), // Optional if coming from a specific job context
-                    ]);
+                    $analysis = $this->vettingService->analyzeApplication($job, $primaryResume, ['expected_salary' => $request->query('expected_salary')]);
                     $matchBreakdown = $analysis['breakdown'] ?? null;
                     $score = $analysis['score'] ?? 0;
                     $confidence = $analysis['confidence'] ?? 0;
@@ -504,188 +453,79 @@ class JobApplicationController extends Controller
             }
         }
 
-        // Check if employer has already invited this candidate for this specific job
-        $hasInvited = false;
-        if ($jobId) {
-            $hasInvited = \App\Models\JobInvitation::where('candidate_id', $user->id)
-                ->where('job_id', $jobId)
-                ->where('employer_id', $employer->id)
-                ->exists();
-        }
-
-        // Get application history with this specific employer
-        $applications = JobApplication::with('job:id,title')
-            ->where('applicant_id', $user->id)
-            ->whereHas('job', fn ($q) => $q->where('employer_id', $employer->id))
-            ->latest()
-            ->get();
-
         return response()->json([
             'user' => $user,
-            'applications' => $applications,
+            'applications' => JobApplication::with('job:id,title')->where('applicant_id', $user->id)->whereHas('job', fn ($q) => $q->where('employer_id', $employer->id))->latest()->get(),
             'match_breakdown' => $matchBreakdown,
-            'score' => $score,
-            'confidence' => $confidence,
-            'reasoning' => $reasoning,
-            'has_invited' => $hasInvited,
+            'score' => $score ?? 0,
+            'confidence' => $confidence ?? 0,
+            'reasoning' => $reasoning ?? null,
+            'has_invited' => $jobId ? \App\Models\JobInvitation::where('candidate_id', $user->id)->where('job_id', $jobId)->where('employer_id', $employer->id)->exists() : false,
             'is_job_owner' => $isJobOwner,
         ]);
     }
 
-    /**
-     * Accept a job offer and sign the agreement
-     */
     public function acceptOffer(Request $request, JobApplication $application): JsonResponse
     {
         $user = $request->user();
+        if ($application->applicant_id !== $user->id) return response()->json(['message' => 'Unauthorized'], 403);
+        if ($application->status !== 'offered') return response()->json(['message' => 'No active offer found for this application'], 400);
 
-        // Only the applicant can accept the offer
-        if ($application->applicant_id !== $user->id) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        $validated = $request->validate(['signature_name' => ['required', 'string', 'max:255'], 'contract_terms' => ['required', 'string']]);
+        $application->update(['status' => 'hired', 'accepted_at' => now(), 'signature_name' => $validated['signature_name'], 'contract_terms' => $validated['contract_terms']]);
 
-        if ($application->status !== 'offered') {
-            return response()->json(['message' => 'No active offer found for this application'], 400);
-        }
-
-        $validated = $request->validate([
-            'signature_name' => ['required', 'string', 'max:255'],
-            'contract_terms' => ['required', 'string'],
-        ]);
-
-        $application->update([
-            'status' => 'hired',
-            'accepted_at' => now(),
-            'signature_name' => $validated['signature_name'],
-            'contract_terms' => $validated['contract_terms'],
-        ]);
-
-        // Notify employer
         try {
-            $application->job->employer->notify(new SystemNotification(
-                'Offer Accepted!',
-                "{$user->name} has accepted the offer for {$application->job->title} and signed the agreement.",
-                'success',
-                '/dashboard/recruitment/employer/applications/'.$application->id,
-                'contract',
-                'recruitment'
-            ));
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Offer acceptance notification failed: '.$e->getMessage());
-        }
+            $application->job->employer->notify(new SystemNotification('Offer Accepted!', "{$user->name} has accepted the offer for {$application->job->title}.", 'success', '/dashboard/recruitment/employer/applications/'.$application->id, 'contract', 'recruitment'));
+        } catch (\Throwable $e) {}
 
-        // Log activity
-        $this->logActivity('offer_accepted', $application, [
-            'signature' => $validated['signature_name'],
-        ]);
-
-        return response()->json([
-            'message' => 'Offer accepted successfully!',
-            'application' => $application->fresh(['interview.feedback']),
-        ]);
+        $this->logActivity('offer_accepted', $application, ['signature' => $validated['signature_name']]);
+        return response()->json(['message' => 'Offer accepted successfully!', 'application' => $application->fresh(['interview.feedback'])]);
     }
 
-    /**
-     * Get all applications for all jobs owned by employer (or all for admin)
-     */
     public function bulkUpdateStatus(Request $request): JsonResponse
     {
         $user = $request->user();
-
-        $validated = $request->validate([
-            'application_ids' => ['required', 'array'],
-            'application_ids.*' => ['exists:job_applications,id'],
-            'status' => ['required', Rule::in(['pending', 'reviewed', 'shortlisted', 'rejected', 'delete'])],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ]);
-
+        $validated = $request->validate(['application_ids' => ['required', 'array'], 'application_ids.*' => ['exists:job_applications,id'], 'status' => ['required', Rule::in(['pending', 'reviewed', 'shortlisted', 'rejected', 'delete'])], 'notes' => ['nullable', 'string', 'max:500']]);
         $ids = $validated['application_ids'];
         $status = $validated['status'];
 
-        // Security check: Only allow actions on applications for jobs owned by the user
-        // For admin/staff, only allow management of internal platform jobs
         if ($user->isAdmin() || $user->role === 'staff') {
-            $applications = JobApplication::whereIn('id', $ids)
-                ->whereHas('job.employer', function ($query) {
-                    $query->whereIn('role', ['admin', 'staff']);
-                });
+            $applications = JobApplication::whereIn('id', $ids)->whereHas('job.employer', fn ($q) => $q->whereIn('role', ['admin', 'staff']));
         } else {
-            $applications = JobApplication::whereIn('id', $ids)
-                ->whereHas('job', function ($query) use ($user) {
-                    $query->where('employer_id', $user->id);
-                });
+            $applications = JobApplication::whereIn('id', $ids)->whereHas('job', fn ($q) => $q->where('employer_id', $user->id));
         }
 
-        $ownedJobIdsCount = $applications->count();
+        if ($applications->count() !== count($ids)) return response()->json(['message' => 'Unauthorized access to some applications'], 403);
 
-        // If count mismatch, user tried to touch apps they don't have management rights for
-        if ($ownedJobIdsCount !== count($ids)) {
-            return response()->json(['message' => 'Unauthorized access to some applications'], 403);
-        }
-
-        $count = 0;
         if ($status === 'delete') {
             $count = $applications->delete();
-            $message = "Successfully deleted {$count} applications";
-        } else {
-            $count = $applications->update(['status' => $status]);
-            $message = "Successfully updated {$count} applications to '{$status}'";
-
-            // Log Activity for each (optional but good for history)
-            foreach ($ids as $id) {
-                $app = JobApplication::find($id);
-                if ($app) {
-                    $this->logActivity('application_status_updated_bulk', $app, [
-                        'new_status' => $status,
-                    ]);
-
-
-                    // Notify Applicant (individual notifications)
-                    try {
-                        $app->applicant->notify(new ApplicationStatusChanged($app->job, $app, $status));
-                    } catch (\Throwable $e) {
-                    }
-                }
-            }
+            return response()->json(['message' => "Successfully deleted {$count} applications", 'count' => $count]);
         }
 
-        return response()->json([
-            'message' => $message,
-            'count' => $count,
-        ]);
+        $count = $applications->update(['status' => $status]);
+        foreach ($ids as $id) {
+            $app = JobApplication::find($id);
+            if ($app) {
+                $this->logActivity('application_status_updated_bulk', $app, ['new_status' => $status]);
+                try { $app->applicant->notify(new ApplicationStatusChanged($app->job, $app, $status)); } catch (\Throwable $e) {}
+            }
+        }
+        return response()->json(['message' => "Successfully updated {$count} applications to '{$status}'", 'count' => $count]);
     }
 
     public function allApplications(Request $request): JsonResponse
     {
         $user = $request->user();
-
-        if (! $user->isCompany() && ! $user->isAdmin()) {
-            return response()->json(['message' => 'Only employers can view applications'], 403);
-        }
-
-        $query = JobApplication::with(['applicant', 'resume', 'interview', 'job', 'job.employer'])
-            ->latest();
-
-        // Filter by employer unless admin (admins can see all)
+        if (! $user->isCompany() && ! $user->isAdmin()) return response()->json(['message' => 'Only employers can view applications'], 403);
+        $query = JobApplication::with(['applicant', 'resume', 'interview', 'job', 'job.employer'])->latest();
         if (! $user->isAdmin()) {
             $jobIds = JobListing::where('employer_id', $user->id)->pluck('id');
             $query->whereIn('job_id', $jobIds);
         }
-
-        $status = $request->query('status');
-        $jobId = $request->query('job_id');
-
-        if ($status && $status !== 'all') {
-            $query->where('status', $status);
-        }
-
-        if ($jobId) {
-            $query->where('job_id', $jobId);
-        }
+        if ($request->query('status') && $request->query('status') !== 'all') $query->where('status', $request->query('status'));
+        if ($request->query('job_id')) $query->where('job_id', $request->query('job_id'));
 
         $applications = $query->paginate(20);
-
-        // PRIVACY: Redact Candidate Contact Info for Employers until Unlocked (Shortlisted/Interviewed)
         if (! $user->isAdmin() && $user->role !== 'staff') {
             $applications->getCollection()->transform(function ($app) {
                 if (in_array($app->status, ['pending', 'reviewed', 'withdrawn'])) {
@@ -698,11 +538,9 @@ class JobApplicationController extends Controller
                     $app->cover_letter = $this->redactContent($app->cover_letter);
                     $app->is_redacted = true;
                 }
-
                 return $app;
             });
         }
-
         return response()->json($applications);
     }
 }

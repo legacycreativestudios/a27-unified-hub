@@ -35,6 +35,8 @@ class JobApplication extends Model
         'contract_terms',
         'offered_salary',
         'commission_amount',
+        'confidence',
+        'match_breakdown',
     ];
 
     protected function casts(): array
@@ -49,6 +51,7 @@ class JobApplication extends Model
             'employer_viewed_at' => 'datetime',
             'screening_answers' => 'array',
             'vetting_notes' => 'array',
+            'match_breakdown' => 'array',
         ];
     }
 

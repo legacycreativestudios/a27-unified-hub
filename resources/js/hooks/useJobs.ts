@@ -440,8 +440,22 @@ export function useJobs(options: {
                 link.remove();
                 window.URL.revokeObjectURL(url);
                 return true;
-            } catch (err) {
+            } catch (err: any) {
                 console.error("PDF Download Error:", err);
+                if (err.response?.data instanceof Blob && err.response.data.type === 'application/json') {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        try {
+                            const errorData = JSON.parse(reader.result as string);
+                            alert(`PDF Generation Failed: ${errorData.message || 'Unknown error'}`);
+                        } catch (e) {
+                            alert("Failed to generate PDF. Please ensure all data is complete.");
+                        }
+                    };
+                    reader.readAsText(err.response.data);
+                } else {
+                    alert("PDF Download Error: Please check server logs or clear view cache.");
+                }
                 return false;
             }
         }, []),

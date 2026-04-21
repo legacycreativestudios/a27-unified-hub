@@ -152,16 +152,23 @@ class JobApplicationController extends Controller
 
             $pdf = Pdf::loadView('pdf.application_report', [
                 'application' => $application,
-                'matchBreakdown' => $matchBreakdown ?? []
+                'matchBreakdown' => is_array($matchBreakdown) ? $matchBreakdown : []
             ]);
 
-            $filename = 'Evaluation_' . str_replace(' ', '_', $application->applicant->name) . '.pdf';
+            $candidateName = $application->applicant->name ?? 'Candidate';
+            $filename = 'Evaluation_' . str_replace(' ', '_', $candidateName) . '.pdf';
             
             return $pdf->download($filename);
 
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error("PDF Generation Error: " . $e->getMessage());
-            return response()->json(['message' => 'Failed to generate PDF: ' . $e->getMessage()], 500);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error("PDF Generation Error (App {$application->id}): " . $e->getMessage(), [
+                'exception' => $e
+            ]);
+            return response()->json([
+                'message' => 'Failed to generate PDF: ' . $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine()
+            ], 500);
         }
     }
 

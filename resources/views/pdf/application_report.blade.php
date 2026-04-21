@@ -5,7 +5,7 @@
     <title>Candidate Evaluation Report - {{ $application->applicant->name ?? 'Candidate' }}</title>
     <style>
         body {
-            font-family: 'Helvetica', sans-serif;
+            font-family: 'DejaVu Sans', 'Helvetica', sans-serif;
             color: #000000;
             line-height: 1.5;
             margin: 0;

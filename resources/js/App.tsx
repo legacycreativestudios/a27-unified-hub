@@ -234,7 +234,6 @@ const App = () => (
                               {/* Recruitment - Candidate/General */}
                               <Route path="/dashboard/recruitment" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><RecruitmentHome /></FeatureGate>} />
                               <Route path="/dashboard/recruitment/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><CVBuilder /></FeatureGate>} />
-                              <Route path="/dashboard/recruitment/cv/preview" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ResumePreview /></FeatureGate>} />
                               <Route path="/dashboard/recruitment/applications" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><MyApplications /></FeatureGate>} />
                               <Route path="/dashboard/recruitment/invitations" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><CandidateInvitations /></FeatureGate>} />
                               <Route path="/dashboard/recruitment/interviews" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><MyInterviews /></FeatureGate>} />
@@ -349,6 +348,7 @@ const App = () => (
                           <Route element={<ProtectedRoute />}>
                             <Route path="/dashboard/admin/jobs/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ApplicationCVPreview /></FeatureGate>} />
                             <Route path="/dashboard/admin/jobs/applications/:id/print" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ApplicationReportPrint /></FeatureGate>} />
+                            <Route path="/dashboard/recruitment/cv/preview" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ResumePreview /></FeatureGate>} />
                             <Route path="/dashboard/recruitment/employer/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ApplicationCVPreview /></FeatureGate>} />
                           </Route>
 

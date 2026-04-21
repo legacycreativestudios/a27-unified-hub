@@ -16,8 +16,6 @@ use App\Jobs\NotifyModerators;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
 class JobApplicationController extends Controller
@@ -115,62 +113,6 @@ class JobApplicationController extends Controller
         }
     }
 
-    /**
-     * Download the job application as a PDF Evaluation Report.
-     */
-    public function downloadPdf(Request $request, JobApplication $application)
-    {
-        try {
-            $this->authorize('view', $application);
-
-            $application->load(['job.employer', 'applicant', 'interview.feedback', 'resume']);
-
-            // Get the match breakdown intelligence
-            $matchBreakdown = $application->match_breakdown;
-            $resume = $application->resume;
-            
-            if (!$resume && $application->resume_snapshot) {
-                $resume = new \App\Models\Resume();
-                $resume->forceFill($application->resume_snapshot);
-            }
-
-            if (!$matchBreakdown && $application->job && $resume) {
-                try {
-                    $analysis = $this->vettingService->analyzeApplication($application->job, $resume, [
-                        'expected_salary' => $application->expected_salary,
-                        'available_from' => $application->available_from,
-                    ]);
-                    $matchBreakdown = $analysis['breakdown'] ?? null;
-                    if ($matchBreakdown) {
-                        $matchBreakdown['reasoning'] = $analysis['reasoning'] ?? null;
-                        $matchBreakdown['confidence_details'] = $analysis['confidence_details'] ?? null;
-                    }
-                } catch (\Throwable $ve) {
-                    \Illuminate\Support\Facades\Log::warning("PDF vetting failed for App {$application->id}: " . $ve->getMessage());
-                }
-            }
-
-            $pdf = Pdf::loadView('pdf.application_report', [
-                'application' => $application,
-                'matchBreakdown' => is_array($matchBreakdown) ? $matchBreakdown : []
-            ]);
-
-            $candidateName = $application->applicant->name ?? 'Candidate';
-            $filename = 'Evaluation_' . str_replace(' ', '_', $candidateName) . '.pdf';
-            
-            return $pdf->download($filename);
-
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error("PDF Generation Error (App {$application->id}): " . $e->getMessage(), [
-                'exception' => $e
-            ]);
-            return response()->json([
-                'message' => 'Failed to generate PDF: ' . $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine()
-            ], 500);
-        }
-    }
 
     protected function redactContent($text)
     {

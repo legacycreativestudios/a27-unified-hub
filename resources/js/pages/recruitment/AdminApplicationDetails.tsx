@@ -167,13 +167,9 @@ const AdminApplicationDetails = () => {
         }
     };
 
-    const handleDownloadReport = async () => {
+    const handleDownloadReport = () => {
         if (!application) return;
-        toast.promise(downloadApplicationPdf(application.id, application.applicant?.name || "Candidate"), {
-            loading: 'Generating professional PDF report...',
-            success: 'Evaluation report downloaded successfully',
-            error: 'Failed to generate PDF report'
-        });
+        window.open(`/dashboard/admin/jobs/applications/${application.id}/print`, '_blank');
     };
 
     if (isLoading || !application) {

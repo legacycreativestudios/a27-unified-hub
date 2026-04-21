@@ -114,6 +114,7 @@ const AdminUserDetails = lazy(() => import("./pages/admin/AdminUserDetails"));
 const AdminFinance = lazy(() => import("./pages/admin/AdminFinance"));
 // const AdminJobDetails = lazy(() => import("./pages/admin/AdminJobDetails"));
 const AdminApplicationDetails = lazy(() => import("./pages/recruitment/AdminApplicationDetails"));
+const ApplicationReportPrint = lazy(() => import("./pages/recruitment/ApplicationReportPrint"));
 const AdminAttributes = lazy(() => import("./pages/admin/AdminAttributes"));
 const AdminPackages = lazy(() => import("./pages/recruitment/AdminPackages"));
 const AdminPlans = lazy(() => import("./pages/recruitment/AdminPlans"));
@@ -347,6 +348,7 @@ const App = () => (
                           {/* Fullscreen Dashboard Tools (No Sidebar/Header) */}
                           <Route element={<ProtectedRoute />}>
                             <Route path="/dashboard/admin/jobs/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ApplicationCVPreview /></FeatureGate>} />
+                            <Route path="/dashboard/admin/jobs/applications/:id/print" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ApplicationReportPrint /></FeatureGate>} />
                             <Route path="/dashboard/recruitment/employer/applications/:id/cv" element={<FeatureGate feature="enable_recruitment" featureName="Recruitment"><ApplicationCVPreview /></FeatureGate>} />
                           </Route>
 

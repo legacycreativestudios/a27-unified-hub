@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Loader2, Briefcase, User, GraduationCap, Award, CheckCircle2, AlertCircle, Info } from "lucide-react";
 import ModernTemplate from "@/components/resume-templates/ModernTemplate";
+import MinimalTemplate from "@/components/resume-templates/MinimalTemplate";
 import { Badge } from "@/components/ui/badge";
 
 const ApplicationReportPrint = () => {
@@ -15,14 +16,19 @@ const ApplicationReportPrint = () => {
         const fetchData = async () => {
             try {
                 const response = await axios.get(`/applications/${id}`);
+                // Set document title BEFORE ending loading
+                const candidateName = response.data.application?.applicant?.name || "Candidate";
+                const safeName = candidateName.replace(/[^a-z0-9]/gi, '_');
+                document.title = `Evaluation_${safeName}`;
+
                 setApplication(response.data.application);
                 setMatchBreakdown(response.data.match_breakdown);
                 setLoading(false);
                 
-                // Trigger print once data is loaded and rendered
+                // Extra delay to ensure browser registers title change for the Print Dialog
                 setTimeout(() => {
                     window.print();
-                }, 1000);
+                }, 1200);
             } catch (error) {
                 console.error("Failed to fetch application data", error);
                 setLoading(false);
@@ -185,7 +191,7 @@ const ApplicationReportPrint = () => {
                 
                 {application.resume ? (
                      <div className="transform scale-[0.95] origin-top">
-                        <ModernTemplate data={{
+                        <MinimalTemplate data={{
                              ...application.resume,
                             user: {
                                 name: applicant?.name,

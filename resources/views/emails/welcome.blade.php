@@ -1,9 +1,5 @@
 @extends('emails.layouts.master')
 
-@section('hero-icon')
-    <img src="{{ asset('assets/icons/welcome-hand.png') }}" alt="Welcome">
-@endsection
-
 @section('hero-title', 'Welcome to ' . $siteName)
 
 @section('content')

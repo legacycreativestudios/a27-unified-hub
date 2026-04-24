@@ -11,6 +11,23 @@ class RegistrationOTPNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /**
+     * The number of seconds the job can run before timing out.
+     *
+     * @var int
+     */
+    public $timeout = 30;
+
+    /**
+     * Get the middleware the job should pass through.
+     *
+     * @return array
+     */
+    public function middleware()
+    {
+        return [new \Illuminate\Queue\Middleware\RateLimited('emails')];
+    }
+
     protected $otp;
 
     /**

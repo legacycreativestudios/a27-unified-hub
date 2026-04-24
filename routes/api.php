@@ -402,6 +402,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Email System
         Route::get('/emails/logs', [App\Http\Controllers\Api\AdminEmailController::class, 'index']);
         Route::get('/emails/logs/{id}', [App\Http\Controllers\Api\AdminEmailController::class, 'show']);
+        Route::post('/emails/logs/reset-stuck', [App\Http\Controllers\Api\AdminEmailController::class, 'resetStuckLogs']);
         Route::post('/emails/send-test', [App\Http\Controllers\Api\AdminEmailController::class, 'sendTest']);
 
         // Email Templates

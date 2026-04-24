@@ -97,4 +97,23 @@ class AdminEmailController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Reset stuck "sending" logs to "failed" status.
+     */
+    public function resetStuckLogs(Request $request)
+    {
+        // Mark any email that has been "sending" for more than 60 minutes as failed
+        $count = EmailLog::where('status', 'sending')
+            ->where('created_at', '<=', now()->subMinutes(60))
+            ->update([
+                'status' => 'failed',
+                'error_message' => 'Processing timeout: The worker likely crashed or timed out while sending this email.',
+            ]);
+
+        return response()->json([
+            'message' => "Successfully reset {$count} stuck email logs.",
+            'count' => $count,
+        ]);
+    }
 }

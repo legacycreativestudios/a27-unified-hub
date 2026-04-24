@@ -61,6 +61,7 @@ const AdminEmailSettings = () => {
     // Logs State
     const [logs, setLogs] = useState<EmailLog[]>([]);
     const [logsLoading, setLogsLoading] = useState(false);
+    const [isResetting, setIsResetting] = useState(false);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [filterStatus, setFilterStatus] = useState('all');
@@ -105,6 +106,21 @@ const AdminEmailSettings = () => {
         e.preventDefault();
         setPage(1);
         fetchLogs();
+    };
+
+    const handleResetStuck = async () => {
+        if (!confirm("Are you sure? This will mark all emails stuck in 'Sending' for more than 1 hour as 'Failed'.")) return;
+        
+        setIsResetting(true);
+        try {
+            const response = await axios.post('/admin/emails/logs/reset-stuck');
+            toast.success(response.data.message);
+            fetchLogs();
+        } catch (error: any) {
+            toast.error(error.response?.data?.message || "Failed to reset logs");
+        } finally {
+            setIsResetting(false);
+        }
     };
 
     const getStatusBadge = (status: string) => {
@@ -402,7 +418,17 @@ const AdminEmailSettings = () => {
                                     />
                                 </form>
                                 <div className="flex items-center gap-2">
-                                    <Button variant="outline" size="icon" onClick={fetchLogs}>
+                                    <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        onClick={handleResetStuck}
+                                        disabled={isResetting}
+                                        className="gap-2 text-xs h-9 text-muted-foreground hover:text-amber-500"
+                                    >
+                                        <AlertCircle className={`w-3.5 h-3.5 ${isResetting ? 'animate-spin' : ''}`} />
+                                        Reset Stuck
+                                    </Button>
+                                    <Button variant="outline" size="icon" onClick={fetchLogs} className="h-9 w-9">
                                         <RefreshCw className={`w-4 h-4 ${logsLoading ? 'animate-spin' : ''}`} />
                                     </Button>
                                     <div className="w-full md:w-[200px]">

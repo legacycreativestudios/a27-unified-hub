@@ -138,32 +138,34 @@ class SystemHealthController extends Controller
         }
 
         try {
-            // Get all failed job IDs
-            $failedJobIds = DB::table('failed_jobs')->pluck('id');
+            // Use 'uuid' instead of 'id' because the queue:retry command in some 
+            // MySQL environments causes a "Truncated incorrect DOUBLE value" error
+            // when it tries to match the string UUID column against a numeric ID.
+            $failedJobUuids = DB::table('failed_jobs')->pluck('uuid');
             $successCount = 0;
             $failCount = 0;
 
-            if ($failedJobIds->isEmpty()) {
+            if ($failedJobUuids->isEmpty()) {
                 return response()->json([
                     'status' => 'success',
                     'message' => 'No failed jobs to retry.',
                 ]);
             }
 
-            foreach ($failedJobIds as $id) {
+            foreach ($failedJobUuids as $uuid) {
                 try {
-                    // Retry individual job to prevent one broken job from stopping the whole process
-                    \Illuminate\Support\Facades\Artisan::call('queue:retry', ['id' => [$id]]);
+                    // Retry individual job by UUID
+                    \Illuminate\Support\Facades\Artisan::call('queue:retry', ['id' => [$uuid]]);
                     $successCount++;
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning("SystemHealth: Failed to retry job {$id}. Error: " . $e->getMessage());
+                    \Illuminate\Support\Facades\Log::warning("SystemHealth: Failed to retry job {$uuid}. Error: " . $e->getMessage());
                     $failCount++;
                 }
             }
 
             $message = "Retry process complete. {$successCount} jobs re-queued.";
             if ($failCount > 0) {
-                $message .= " {$failCount} jobs skipped (likely due to deleted records).";
+                $message .= " {$failCount} jobs skipped (likely due to deleted records or database mismatch).";
             }
 
             return response()->json([

@@ -204,6 +204,57 @@ class SystemHealthController extends Controller
     }
 
     /**
+     * Clear all pending jobs from the queue
+     */
+    public function clearQueue(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! $user->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        try {
+            $connection = config('queue.default');
+            \Illuminate\Support\Facades\Artisan::call('queue:clear', ['connection' => $connection, '--force' => true]);
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Pending queue has been cleared.',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to clear queue: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Flush all failed jobs from the database
+     */
+    public function flushFailedJobs(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! $user->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        try {
+            \Illuminate\Support\Facades\Artisan::call('queue:flush');
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Failed jobs record has been flushed.',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to flush failed jobs: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Get recent failed email jobs
      */
     public function getEmailLogs(Request $request): JsonResponse

@@ -48,6 +48,8 @@ const SystemHealth = () => {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isRetrying, setIsRetrying] = useState(false);
     const [isRestarting, setIsRestarting] = useState(false);
+    const [isClearing, setIsClearing] = useState(false);
+    const [isFlushing, setIsFlushing] = useState(false);
     const [isLoadingLogs, setIsLoadingLogs] = useState(false);
 
     const fetchHealth = async () => {
@@ -98,6 +100,35 @@ const SystemHealth = () => {
             toast.error(error.response?.data?.message || "Failed to restart queue");
         } finally {
             setIsRestarting(false);
+        }
+    };
+
+    const clearQueue = async () => {
+        if (!confirm("Are you sure you want to clear all PENDING jobs? This will stop all waiting emails from being sent.")) return;
+        setIsClearing(true);
+        try {
+            const response = await axios.post("/admin/health/queue/clear");
+            toast.success(response.data.message || "Queue cleared");
+            fetchHealth();
+        } catch (error: any) {
+            toast.error(error.response?.data?.message || "Failed to clear queue");
+        } finally {
+            setIsClearing(false);
+        }
+    };
+
+    const flushFailed = async () => {
+        if (!confirm("Are you sure you want to delete all FAILED job records? This cannot be undone.")) return;
+        setIsFlushing(true);
+        try {
+            const response = await axios.post("/admin/health/queue/flush");
+            toast.success(response.data.message || "Failed jobs flushed");
+            fetchHealth();
+            fetchEmailLogs();
+        } catch (error: any) {
+            toast.error(error.response?.data?.message || "Failed to flush records");
+        } finally {
+            setIsFlushing(false);
         }
     };
 
@@ -295,27 +326,51 @@ const SystemHealth = () => {
                                     <div className="text-lg font-bold text-rose-500">{queue.failed_count}</div>
                                 </div>
                             </div>
-                            <div className="flex gap-2 pt-2 border-t border-border/30">
-                                <Button 
-                                    size="sm" 
-                                    variant="outline" 
-                                    className="flex-1 gap-1.5 h-9 text-xs" 
-                                    onClick={retryJobs}
-                                    disabled={isRetrying || queue.failed_count === 0}
-                                >
-                                    <RotateCcw className={`h-3.5 w-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
-                                    Retry Failed
-                                </Button>
-                                <Button 
-                                    size="sm" 
-                                    variant="outline" 
-                                    className="flex-1 gap-1.5 h-9 text-xs"
-                                    onClick={restartQueue}
-                                    disabled={isRestarting}
-                                >
-                                    <Play className={`h-3.5 w-3.5 ${isRestarting ? 'animate-spin' : ''}`} />
-                                    Restart Worker
-                                </Button>
+                            <div className="flex flex-col gap-2 pt-2 border-t border-border/30">
+                                <div className="flex gap-2">
+                                    <Button 
+                                        size="sm" 
+                                        variant="outline" 
+                                        className="flex-1 gap-1.5 h-9 text-xs" 
+                                        onClick={retryJobs}
+                                        disabled={isRetrying || queue.failed_count === 0}
+                                    >
+                                        <RotateCcw className={`h-3.5 w-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
+                                        Retry Failed
+                                    </Button>
+                                    <Button 
+                                        size="sm" 
+                                        variant="outline" 
+                                        className="flex-1 gap-1.5 h-9 text-xs"
+                                        onClick={restartQueue}
+                                        disabled={isRestarting}
+                                    >
+                                        <Play className={`h-3.5 w-3.5 ${isRestarting ? 'animate-spin' : ''}`} />
+                                        Restart Worker
+                                    </Button>
+                                </div>
+                                <div className="flex gap-2">
+                                    <Button 
+                                        size="sm" 
+                                        variant="ghost" 
+                                        className="flex-1 gap-1.5 h-8 text-[10px] text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10"
+                                        onClick={clearQueue}
+                                        disabled={isClearing || queue.pending_count === 0}
+                                    >
+                                        <XCircle className={`h-3 w-3 ${isClearing ? 'animate-spin' : ''}`} />
+                                        Clear Pending
+                                    </Button>
+                                    <Button 
+                                        size="sm" 
+                                        variant="ghost" 
+                                        className="flex-1 gap-1.5 h-8 text-[10px] text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10"
+                                        onClick={flushFailed}
+                                        disabled={isFlushing || queue.failed_count === 0}
+                                    >
+                                        <Database className={`h-3 w-3 ${isFlushing ? 'animate-spin' : ''}`} />
+                                        Flush Records
+                                    </Button>
+                                </div>
                             </div>
                         </CardContent>
                     </Card>

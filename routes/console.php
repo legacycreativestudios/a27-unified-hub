@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('app:send-interview-reminders')->everyMinute();
 Schedule::command('email:prune-logs')->daily();
+Schedule::command('queue:prune-failed --hours=72')->daily();
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
 Schedule::command('queue:work --stop-when-empty')->everyMinute()->withoutOverlapping();
 Schedule::command('invitations:expire')->daily();
 

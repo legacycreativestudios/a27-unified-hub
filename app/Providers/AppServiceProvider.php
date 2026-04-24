@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Cache\RateLimiting\Limit;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +25,11 @@ class AppServiceProvider extends ServiceProvider
     {
         \Illuminate\Support\Facades\Notification::extend('custom_db', function ($app) {
             return new \App\Channels\CustomDatabaseChannel;
+        });
+
+        // Rate limit for outbound emails (e.g., max 10 per minute)
+        RateLimiter::for('emails', function ($job) {
+            return Limit::perMinute(10);
         });
 
         Gate::define('manage-system', function (User $user) {

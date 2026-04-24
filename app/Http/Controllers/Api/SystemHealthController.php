@@ -113,7 +113,7 @@ class SystemHealthController extends Controller
             $failedJobs = DB::table('failed_jobs')->count();
 
             return [
-                'status' => $pendingJobs > 10 ? 'warning' : 'healthy',
+                'status' => $pendingJobs > 50 || $failedJobs > 20 ? 'warning' : 'healthy',
                 'message' => "{$pendingJobs} pending jobs, {$failedJobs} failed jobs.",
                 'pending_count' => $pendingJobs,
                 'failed_count' => $failedJobs,
@@ -124,6 +124,130 @@ class SystemHealthController extends Controller
                 'status' => 'error',
                 'message' => 'Could not check queue status: '.$e->getMessage(),
             ];
+        }
+    }
+
+    /**
+     * Retry all failed jobs
+     */
+    public function retryFailedJobs(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! $user->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        try {
+            // Get all failed job IDs
+            $failedJobIds = DB::table('failed_jobs')->pluck('id');
+            $successCount = 0;
+            $failCount = 0;
+
+            if ($failedJobIds->isEmpty()) {
+                return response()->json([
+                    'status' => 'success',
+                    'message' => 'No failed jobs to retry.',
+                ]);
+            }
+
+            foreach ($failedJobIds as $id) {
+                try {
+                    // Retry individual job to prevent one broken job from stopping the whole process
+                    \Illuminate\Support\Facades\Artisan::call('queue:retry', ['id' => [$id]]);
+                    $successCount++;
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning("SystemHealth: Failed to retry job {$id}. Error: " . $e->getMessage());
+                    $failCount++;
+                }
+            }
+
+            $message = "Retry process complete. {$successCount} jobs re-queued.";
+            if ($failCount > 0) {
+                $message .= " {$failCount} jobs skipped (likely due to deleted records).";
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'message' => $message,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to initiate retry: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Restart queue workers
+     */
+    public function restartQueue(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! $user->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        try {
+            \Illuminate\Support\Facades\Artisan::call('queue:restart');
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Queue restart signal sent. Workers will reload after completing their current job.',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to restart queue: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Get recent failed email jobs
+     */
+    public function getEmailLogs(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! ($user->isAdmin() || $user->role === 'staff')) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        try {
+            $logs = DB::table('failed_jobs')
+                ->where(function ($query) {
+                    $query->where('payload', 'like', '%Mail%')
+                          ->orWhere('payload', 'like', '%Notification%');
+                })
+                ->orderByDesc('failed_at')
+                ->limit(20)
+                ->get()
+                ->map(function ($job) {
+                    $payload = json_decode($job->payload, true);
+                    $displayName = $payload['displayName'] ?? 'Unknown Job';
+
+                    // Extract short error message from exception
+                    $exception = $job->exception;
+                    $shortError = explode("\n", $exception)[0];
+
+                    return [
+                        'id' => $job->uuid ?? $job->id,
+                        'job' => $displayName,
+                        'failed_at' => $job->failed_at,
+                        'error' => $shortError,
+                        'queue' => $job->queue,
+                    ];
+                });
+
+            return response()->json([
+                'status' => 'success',
+                'data' => $logs,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to fetch email logs: '.$e->getMessage(),
+            ], 500);
         }
     }
 

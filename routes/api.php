@@ -295,6 +295,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/activity', [AdminController::class, 'activity']);
         Route::get('/settings', [AdminController::class, 'settings']);
         Route::get('/health', [\App\Http\Controllers\Api\SystemHealthController::class, 'index']);
+        Route::post('/health/queue/retry', [\App\Http\Controllers\Api\SystemHealthController::class, 'retryFailedJobs']);
+        Route::post('/health/queue/restart', [\App\Http\Controllers\Api\SystemHealthController::class, 'restartQueue']);
+        Route::get('/health/email-logs', [\App\Http\Controllers\Api\SystemHealthController::class, 'getEmailLogs']);
 
         // Access Control
         Route::get('/access/stats', [\App\Http\Controllers\Api\AdminAccessController::class, 'stats']);

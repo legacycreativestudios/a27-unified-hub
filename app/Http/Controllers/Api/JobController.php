@@ -773,6 +773,20 @@ class JobController extends Controller
     }
 
     /**
+     * Close a job listing
+     */
+    public function close(Request $request, JobListing $job): JsonResponse
+    {
+        $this->authorize('update', $job);
+
+        $job->update(['status' => 'closed']);
+
+        return response()->json([
+            'message' => 'Job closed successfully',
+        ]);
+    }
+
+    /**
      * Bulk action for employers (Close/Delete)
      */
     public function bulkAction(Request $request): JsonResponse

@@ -5,6 +5,8 @@ namespace App\Policies;
 use App\Models\JobListing;
 use App\Models\User;
 
+use Illuminate\Auth\Access\Response;
+
 class JobListingPolicy
 {
     /**
@@ -44,53 +46,55 @@ class JobListingPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, JobListing $jobListing): bool
+    public function update(User $user, JobListing $jobListing): Response
     {
         // 1. Admin can update any job
         if ($user->isAdmin()) {
-            return true;
+            return Response::allow();
         }
 
         // 2. Owner can update (unless closed)
         if ($user->id === $jobListing->employer_id) {
-            return $jobListing->status !== 'closed';
+            return $jobListing->status !== 'closed'
+                ? Response::allow()
+                : Response::deny('This job is already closed and cannot be modified.');
         }
 
         // 3. Staff Internal Shared Access (Staff can update jobs owned by other Admin/Staff)
         if ($user->role === 'staff') {
             $employer = $jobListing->employer;
             if ($employer && ($employer->isAdmin() || $employer->isStaff())) {
-                return true;
+                return Response::allow();
             }
         }
 
-        return false;
+        return Response::deny('You do not have permission to manage this job listing.');
     }
 
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $user, JobListing $jobListing): bool
+    public function delete(User $user, JobListing $jobListing): Response
     {
         // 1. Admin can delete any job
         if ($user->isAdmin()) {
-            return true;
+            return Response::allow();
         }
 
         // 2. Owner can delete
         if ($user->id === $jobListing->employer_id) {
-            return true;
+            return Response::allow();
         }
 
         // 3. Staff Internal Shared Access (Staff can delete jobs owned by other Admin/Staff)
         if ($user->role === 'staff') {
             $employer = $jobListing->employer;
             if ($employer && ($employer->isAdmin() || $employer->isStaff())) {
-                return true;
+                return Response::allow();
             }
         }
 
-        return false;
+        return Response::deny('You do not have permission to delete this job listing.');
     }
 
     /**

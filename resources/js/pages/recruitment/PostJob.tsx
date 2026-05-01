@@ -1048,7 +1048,7 @@ const PostJob = () => {
                         </div>
 
                         {/* Actions */}
-                        <div className="flex items-center justify-end gap-4 pt-8 sticky bottom-0 bg-background/95 backdrop-blur py-4 border-t z-10">
+                        <div className="flex items-center justify-end gap-4 pt-8 md:sticky bottom-0 bg-background md:bg-background/95 md:backdrop-blur py-4 border-t z-10">
                             <div className="flex items-center gap-2 mr-auto text-sm text-muted-foreground">
                                 <span>Status: Draft</span>
                             </div>

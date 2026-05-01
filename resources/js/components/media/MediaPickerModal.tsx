@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Search } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -35,45 +36,41 @@ export default function MediaPickerModal({
     accept = 'all',
     showOnlyMine = false,
 }: MediaPickerModalProps) {
-    const [media, setMedia] = useState<MediaItem[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const queryClient = useQueryClient();
     const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
     const [activeTab, setActiveTab] = useState<'library' | 'upload'>('library');
 
-    const fetchMedia = async () => {
-        setIsLoading(true);
-        try {
-            const params: Record<string, any> = { per_page: 48 };
-            if (searchQuery) params.search = searchQuery;
+    // Debounce search query
+    useEffect(() => {
+        const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
+
+    const { data: mediaResponse, isLoading } = useQuery<{ data: MediaItem[] }>({
+        queryKey: ['media', { search: debouncedSearch, type: accept, mine: showOnlyMine }],
+        queryFn: async () => {
+            const params: Record<string, any> = { per_page: 30 };
+            if (debouncedSearch) params.search = debouncedSearch;
             if (accept !== 'all') params.type = accept;
             if (showOnlyMine) params.mine = true;
 
             const response = await axios.get('/media', { params });
-            setMedia(response.data.data);
-        } catch (error) {
-            console.error('Failed to fetch media:', error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+            return response.data;
+        },
+        enabled: open,
+        staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    });
+
+    const media = useMemo(() => mediaResponse?.data || [], [mediaResponse]);
 
     useEffect(() => {
         if (open) {
-            fetchMedia();
             setSelectedIds(new Set());
             setActiveTab('library');
         }
     }, [open]);
-
-    useEffect(() => {
-        if (open) {
-            const debounce = setTimeout(() => {
-                fetchMedia();
-            }, 300);
-            return () => clearTimeout(debounce);
-        }
-    }, [searchQuery]);
 
     const handleSelect = (item: MediaItem) => {
         if (multiple) {
@@ -93,7 +90,7 @@ export default function MediaPickerModal({
     };
 
     const handleConfirm = () => {
-        const selectedMedia = media.filter((m) => selectedIds.has(m.id));
+        const selectedMedia = media.filter((m: MediaItem) => selectedIds.has(m.id));
         onSelect(selectedMedia);
         onOpenChange(false);
     };
@@ -101,7 +98,9 @@ export default function MediaPickerModal({
     const { toast } = useToast();
 
     const handleUploadComplete = (newMedia: MediaItem) => {
-        setMedia((prev) => [newMedia, ...prev]);
+        // Invalidate query to refresh library with new item
+        queryClient.invalidateQueries({ queryKey: ['media'] });
+        
         if (!multiple) {
             onSelect(newMedia);
             onOpenChange(false);
@@ -165,7 +164,7 @@ export default function MediaPickerModal({
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
-                                    {media.map((item) => (
+                                    {media.map((item: MediaItem) => (
                                         <MediaCard
                                             key={item.id}
                                             media={item}

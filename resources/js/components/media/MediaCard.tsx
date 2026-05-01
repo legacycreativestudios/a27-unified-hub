@@ -113,10 +113,12 @@ export default function MediaCard({
                 <div className="aspect-square bg-muted flex items-center justify-center overflow-hidden">
                     {media.is_image ? (
                         <img
-                            src={media.url}
+                            src={media.thumbnail_url || media.url}
                             alt={media.alt_text || media.title || media.filename}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover transition-opacity duration-300"
                             loading="lazy"
+                            onLoad={(e) => (e.currentTarget.style.opacity = '1')}
+                            style={{ opacity: 0 }}
                         />
                     ) : (
                         getFileIcon()

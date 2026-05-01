@@ -56,7 +56,12 @@ class Media extends Model
         $url = Storage::disk($this->disk)->url($this->path);
 
         // Make URL relative to handle proxying and port differences
-        $appUrl = config('app.url');
+        // Cache the app URL to avoid repeated config calls
+        static $appUrl = null;
+        if ($appUrl === null) {
+            $appUrl = config('app.url');
+        }
+
         if (! empty($appUrl) && str_starts_with($url, $appUrl)) {
             return str_replace($appUrl, '', $url);
         }
@@ -65,10 +70,12 @@ class Media extends Model
     }
 
     /**
-     * Get thumbnail URL (same as URL for now, can be extended for image processing).
+     * Get thumbnail URL.
      */
     public function getThumbnailUrlAttribute(): string
     {
+        // Currently we don't generate separate thumbnails, but we can easily 
+        // add logic here later. Using the same URL for now but prioritized in frontend.
         return $this->url;
     }
 

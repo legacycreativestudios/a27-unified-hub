@@ -182,70 +182,69 @@ const AdminApplicationDetails = () => {
 
     const getStatusColor = (status: string) => {
         switch (status) {
-            case 'hired': return 'bg-green-100 text-green-800';
-            case 'offered': return 'bg-orange-100 text-orange-800';
-            case 'shortlisted': return 'bg-blue-100 text-blue-800';
-            case 'rejected': return 'bg-red-100 text-red-800';
-            case 'interviewed': return 'bg-purple-100 text-purple-800';
-            default: return 'bg-gray-100 text-gray-800';
+            case 'hired': return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/50';
+            case 'offered': return 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/50';
+            case 'shortlisted': return 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border border-sky-200/50';
+            case 'rejected': return 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/50';
+            case 'interviewed': return 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/50';
+            default: return 'bg-slate-50 text-slate-700 dark:bg-slate-800/40 dark:text-slate-300 border border-slate-200/50';
         }
     };
 
     return (
-        <div className="min-h-screen bg-transparent">
-            {/* Header / Operations Ribbon Section */}
-            <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-md border-b border-border/50">
-                <div className="max-w-4xl mx-auto px-6 py-4 space-y-6">
+        <div className="min-h-screen bg-background">
+            {/* Header Section */}
+            <div className="border-b border-border/60 bg-card">
+                <div className="max-w-4xl mx-auto px-6 py-5 space-y-4">
                     {/* Navigation Row */}
                     <div className="flex items-center">
-                        <Button 
-                            variant="ghost" 
-                            size="sm"
+                        <button 
                             onClick={() => navigate(-1)} 
-                            className="-ml-2 h-8 px-2 text-muted-foreground hover:text-primary transition-all flex items-center gap-2 group"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-all group"
                         >
-                            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">Back to Candidates</span>
-                        </Button>
+                            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                            <span>Back to Candidates</span>
+                        </button>
                     </div>
 
-                    <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                        <div className="flex items-center gap-4">
-                            <Avatar className="h-14 w-14 border-2 border-background shadow-xl ring-2 ring-primary/5">
+                    <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                        <div className="flex items-center gap-4 min-w-0">
+                            <Avatar className="h-12 w-12 border border-border shadow-sm shrink-0">
                                 <AvatarImage src={application.applicant?.avatar} />
-                                <AvatarFallback className="text-lg bg-primary/10 text-primary font-black">
+                                <AvatarFallback className="text-base bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-semibold">
                                     {application.applicant?.name.substring(0, 2).toUpperCase()}
                                 </AvatarFallback>
                             </Avatar>
-                            <div>
-                                <div className="flex items-center gap-3">
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-2.5 flex-wrap">
                                     <button
                                         onClick={() => setProfileDialogOpen(true)}
-                                        className="text-xl font-black tracking-tight hover:text-primary transition-all text-left"
+                                        className="text-2xl font-semibold tracking-tight hover:text-blue-600 transition-all text-left text-foreground truncate"
                                     >
                                         {application.applicant?.name}
                                     </button>
-                                    <Badge className={cn("text-[10px] font-black uppercase tracking-widest px-2", getStatusColor(application.status))}>
+                                    <Badge className={cn("text-xs font-medium px-2.5 py-0.5 rounded-full capitalize shadow-none border shrink-0", getStatusColor(application.status))}>
                                         {application.status}
                                     </Badge>
                                 </div>
-                                <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground font-medium">
-                                    <span className="flex items-center gap-1.5"><Calendar className="h-3 w-3" /> Applied {format(new Date(application.created_at), 'MMM d, yyyy')}</span>
-                                    <span className="h-1 w-1 rounded-full bg-muted-foreground/30" />
-                                    <span className="text-foreground font-bold">{application.job?.title}</span>
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5 text-xs text-muted-foreground">
+                                    <span className="shrink-0">Applied {format(new Date(application.created_at), 'MMM d, yyyy')}</span>
+                                    <span className="text-muted-foreground/40">•</span>
+                                    <span className="text-foreground/85 font-medium truncate">{application.job?.title}</span>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2 bg-muted/30 p-1.5 rounded-2xl border border-border/40">
+                        {/* Google-style Pill Buttons for Action Bar */}
+                        <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-0 shrink-0">
                             <Button
-                                variant="ghost"
+                                variant="outline"
                                 size="sm"
-                                className="font-bold rounded-xl h-9 hover:bg-background"
+                                className="font-medium rounded-full h-9 hover:bg-accent border-border/80 px-4 shrink-0"
                                 onClick={handleDownloadReport}
                                 disabled={isUpdating}
                             >
-                                <Download className="mr-2 h-4 w-4" /> Download Report
+                                <Download className="mr-2 h-4 w-4 text-muted-foreground" /> Download Report
                             </Button>
 
                             {(!application?.job || application.job.employer?.id === currentUser?.id || currentUser?.role === 'admin' || currentUser?.role === 'staff') ? (
@@ -254,20 +253,20 @@ const AdminApplicationDetails = () => {
                                         <>
                                             <Button
                                                 size="sm"
-                                                className="bg-primary text-primary-foreground font-bold rounded-xl px-5 h-9"
+                                                className="bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium rounded-full px-5 h-9 shadow-none border-0 shrink-0"
                                                 onClick={() => handleStatusUpdate('shortlisted')}
                                                 disabled={isUpdating}
                                             >
                                                 <CheckCircle className="mr-2 h-4 w-4" /> Shortlist
                                             </Button>
                                             <Button
-                                                variant="ghost"
+                                                variant="outline"
                                                 size="sm"
-                                                className="text-red-500 hover:bg-red-50 font-bold rounded-xl h-9 px-3"
+                                                className="text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/50 dark:hover:bg-rose-950/20 font-medium rounded-full h-9 px-4 shrink-0"
                                                 onClick={() => handleStatusUpdate('rejected')}
                                                 disabled={isUpdating}
                                             >
-                                                <XCircle className="h-4 w-4" />
+                                                <XCircle className="mr-2 h-4 w-4" /> Reject
                                             </Button>
                                         </>
                                     )}
@@ -276,16 +275,16 @@ const AdminApplicationDetails = () => {
                                         <>
                                             <Button
                                                 size="sm"
-                                                className="bg-primary font-bold rounded-xl px-5 h-9"
+                                                className="bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium rounded-full px-5 h-9 shadow-none border-0 shrink-0"
                                                 onClick={() => handleStatusUpdate('interviewed')}
                                                 disabled={isUpdating}
                                             >
                                                 <Calendar className="mr-2 h-4 w-4" /> Schedule Interview
                                             </Button>
                                             <Button
-                                                variant="ghost"
+                                                variant="outline"
                                                 size="sm"
-                                                className="font-bold rounded-xl h-9"
+                                                className="font-medium rounded-full h-9 px-4 shrink-0"
                                                 onClick={() => handleStatusUpdate('pending')}
                                                 disabled={isUpdating}
                                             >
@@ -298,16 +297,16 @@ const AdminApplicationDetails = () => {
                                         <>
                                             <Button
                                                 size="sm"
-                                                className="bg-primary font-bold rounded-xl px-5 h-9"
+                                                className="bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium rounded-full px-5 h-9 shadow-none border-0 shrink-0"
                                                 onClick={() => setShowOfferModal(true)}
                                                 disabled={isUpdating}
                                             >
                                                 <Briefcase className="mr-2 h-4 w-4" /> Make Offer
                                             </Button>
                                             <Button
-                                                variant="ghost"
+                                                variant="outline"
                                                 size="sm"
-                                                className="text-orange-600 hover:bg-orange-50 font-bold rounded-xl h-9"
+                                                className="text-amber-700 border-amber-200 hover:bg-amber-50 dark:text-amber-400 dark:border-amber-900/50 dark:hover:bg-amber-950/20 font-medium rounded-full h-9 px-4 shrink-0"
                                                 onClick={() => setShowInterviewModal(true)}
                                                 disabled={isUpdating}
                                             >
@@ -318,13 +317,13 @@ const AdminApplicationDetails = () => {
 
                                     {application.status === 'offered' && (
                                         <div className="flex items-center gap-2">
-                                            <div className="px-4 py-1.5 bg-secondary/30 rounded-xl text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                                            <div className="px-3.5 py-1.5 bg-blue-50 dark:bg-blue-950/20 rounded-full text-xs font-medium text-blue-700 dark:text-blue-400 border border-blue-200/50 flex items-center gap-2 shrink-0">
                                                 <Loader2 className="h-3 w-3 animate-spin" /> Awaiting Decision
                                             </div>
                                             <Button
-                                                variant="ghost"
+                                                variant="outline"
                                                 size="sm"
-                                                className="text-red-500 hover:bg-red-50 font-bold rounded-xl h-9"
+                                                className="text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/50 dark:hover:bg-rose-950/20 font-medium rounded-full h-9 px-4 shrink-0"
                                                 onClick={() => handleStatusUpdate('rejected')}
                                                 disabled={isUpdating}
                                             >
@@ -335,11 +334,11 @@ const AdminApplicationDetails = () => {
 
                                     {application.status === 'rejected' && (
                                         <div className="flex items-center gap-2">
-                                            <Badge variant="outline" className="text-red-500 border-red-200">Rejected</Badge>
+                                            <Badge variant="outline" className="text-rose-600 border-rose-200/80 rounded-full font-medium px-2.5 py-0.5 shrink-0">Rejected</Badge>
                                             <Button
-                                                variant="ghost"
+                                                variant="outline"
                                                 size="sm"
-                                                className="font-bold rounded-xl h-9"
+                                                className="font-medium rounded-full h-9 px-4 shrink-0"
                                                 onClick={() => handleStatusUpdate('pending')}
                                                 disabled={isUpdating}
                                             >
@@ -349,14 +348,14 @@ const AdminApplicationDetails = () => {
                                     )}
                                 </>
                             ) : (
-                                <div className="px-4 py-1.5 bg-muted/20 rounded-xl text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                                <div className="px-3.5 py-1.5 bg-muted rounded-full text-xs font-medium text-muted-foreground flex items-center gap-2 border border-border shrink-0">
                                     <ShieldCheck size={14} /> Read-Only Mode
                                 </div>
                             )}
 
-                            <Separator orientation="vertical" className="h-6 mx-1" />
+                            <Separator orientation="vertical" className="h-5 mx-1 hidden sm:block shrink-0" />
 
-                            <Button asChild variant="ghost" size="sm" className="font-bold rounded-xl h-9">
+                            <Button asChild variant="outline" size="sm" className="font-medium rounded-full h-9 px-4 shrink-0">
                                 <a
                                     href={application.cv_file
                                         ? `/api/applications/${application.id}/cv?preview=true`
@@ -365,7 +364,7 @@ const AdminApplicationDetails = () => {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
-                                    <Eye className="mr-2 h-4 w-4" /> CV
+                                    <Eye className="mr-2 h-4 w-4 text-muted-foreground" /> View CV
                                 </a>
                             </Button>
                         </div>
@@ -373,7 +372,7 @@ const AdminApplicationDetails = () => {
                 </div>
             </div>
 
-            <main className="max-w-4xl mx-auto px-6 py-6 space-y-10">
+            <main className="max-w-4xl mx-auto px-6 py-8 space-y-8">
                 {/* 1. Recruitment Intelligence Audit (Priority #1) */}
                 <MatchIntelligence 
                     data={{
@@ -384,60 +383,60 @@ const AdminApplicationDetails = () => {
                     }}
                 />
 
-                {/* primary contact/location always visible */}
-                <div className="pt-10 border-t border-slate-100 grid grid-cols-2 md:grid-cols-4 gap-8">
+                {/* Primary Contact/Location Panel - Flat card style */}
+                <div className="p-5 border border-border/80 bg-card rounded-2xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
                     <div className="space-y-1">
-                        <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Primary Email</p>
-                        <p className="text-sm font-bold text-slate-600 truncate">{application.applicant?.email}</p>
+                        <p className="text-[11px] font-medium uppercase text-muted-foreground tracking-wider">Primary Email</p>
+                        <p className="text-sm font-semibold text-foreground truncate">{application.applicant?.email}</p>
                     </div>
                     <div className="space-y-1">
-                        <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Phone</p>
-                        <p className="text-sm font-bold text-slate-600">{application.applicant?.profile?.phone || 'Not provided'}</p>
+                        <p className="text-[11px] font-medium uppercase text-muted-foreground tracking-wider">Phone</p>
+                        <p className="text-sm font-semibold text-foreground">{application.applicant?.profile?.phone || 'Not provided'}</p>
                     </div>
                     <div className="space-y-1">
-                        <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Salary Target</p>
-                        <p className="text-sm font-bold text-slate-600">₦{application.expected_salary?.toLocaleString() || '---'}</p>
+                        <p className="text-[11px] font-medium uppercase text-muted-foreground tracking-wider">Salary Target</p>
+                        <p className="text-sm font-semibold text-foreground">₦{application.expected_salary?.toLocaleString() || '---'}</p>
                     </div>
-                    <div className="space-y-1 text-right">
-                        <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest leading-none">Home Location</p>
-                        <p className="text-sm font-bold text-slate-600 truncate">{[application.applicant?.profile?.city, application.applicant?.profile?.state].filter(Boolean).join(', ') || 'Global'}</p>
+                    <div className="space-y-1">
+                        <p className="text-[11px] font-medium uppercase text-muted-foreground tracking-wider">Home Location</p>
+                        <p className="text-sm font-semibold text-foreground truncate">{[application.applicant?.profile?.city, application.applicant?.profile?.state].filter(Boolean).join(', ') || 'Global'}</p>
                     </div>
                 </div>
 
-                <Separator className="opacity-50" />
+                <Separator className="opacity-40" />
 
                 {/* 2. Professional Narrative */}
-                <section className="space-y-6">
-                    <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                        <Mail size={14} className="text-slate-300" /> Short Cover Note
+                <section className="space-y-4">
+                    <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                        <Mail size={16} className="text-muted-foreground" /> Cover Letter / Note
                     </h3>
-                    <div className="text-base leading-relaxed text-slate-600 whitespace-pre-wrap pl-6 border-l-2 border-slate-100 indent-0">
+                    <div className="text-sm leading-relaxed text-foreground/80 whitespace-pre-wrap pl-4 border-l-2 border-border/60">
                         {application.cover_letter || "No cover letter provided."}
                     </div>
                 </section>
 
-                <Separator className="opacity-50" />
+                <Separator className="opacity-40" />
 
                 {/* 3. Work History */}
-                <section className="space-y-10">
-                    <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
-                        <Briefcase size={14} className="text-primary" /> Professional Experience
+                <section className="space-y-6">
+                    <h3 className="text-base font-medium text-foreground flex items-center gap-2">
+                        <Briefcase size={16} className="text-muted-foreground" /> Professional Experience
                     </h3>
 
-                    <div className="space-y-12">
+                    <div className="space-y-8">
                         {(application as any).resume_snapshot?.experience?.map((exp: any, i: number) => (
-                            <div key={i} className="group relative pl-10 border-l border-border/50 transition-all hover:border-primary/30">
-                                <div className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-background border border-border group-hover:border-primary group-hover:scale-125 transition-all" />
-                                <div className="space-y-2">
-                                    <div className="flex items-center justify-between">
-                                        <h4 className="text-xl font-black tracking-tight">{exp.title}</h4>
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground bg-muted/30 px-3 py-1 rounded-full">
-                                            {exp.start_date} — {exp.current ? 'PRESENT' : exp.end_date}
+                            <div key={i} className="group relative pl-6 border-l border-border/60 transition-all hover:border-blue-300">
+                                <div className="absolute -left-[4px] top-1.5 h-2 w-2 rounded-full bg-background border border-muted-foreground/40 group-hover:border-blue-500 transition-all" />
+                                <div className="space-y-1">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                                        <h4 className="text-base font-semibold text-foreground tracking-tight">{exp.title}</h4>
+                                        <span className="text-xs font-medium text-muted-foreground sm:bg-muted/40 sm:px-2.5 sm:py-0.5 rounded-full">
+                                            {exp.start_date} — {exp.current ? 'Present' : exp.end_date}
                                         </span>
                                     </div>
-                                    <p className="text-base font-bold text-primary">{exp.company}</p>
+                                    <p className="text-sm font-medium text-[#1a73e8] dark:text-blue-400">{exp.company}</p>
                                     {exp.description && (
-                                        <p className="text-base mt-4 text-muted-foreground leading-relaxed max-w-3xl">
+                                        <p className="text-sm mt-2 text-muted-foreground leading-relaxed max-w-3xl font-normal">
                                             {exp.description}
                                         </p>
                                     )}
@@ -447,19 +446,19 @@ const AdminApplicationDetails = () => {
                     </div>
                 </section>
 
-                <Separator className="opacity-50" />
+                <Separator className="opacity-40" />
 
                 {/* 4. Education */}
-                <section className="space-y-8">
-                    <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
-                        <ShieldCheck size={14} className="text-primary" /> Education & Qualifications
+                <section className="space-y-6">
+                    <h3 className="text-base font-medium text-foreground flex items-center gap-2">
+                        <ShieldCheck size={16} className="text-muted-foreground" /> Education & Qualifications
                     </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pl-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pl-4">
                         {(application as any).resume_snapshot?.education?.map((edu: any, i: number) => (
-                            <div key={i} className="space-y-2">
-                                <h5 className="text-lg font-black leading-tight">{edu.degree}</h5>
-                                <p className="text-sm font-bold text-muted-foreground">{edu.institution}</p>
-                                <div className="text-[10px] font-black uppercase tracking-widest text-primary/70">
+                            <div key={i} className="space-y-1">
+                                <h5 className="text-base font-semibold leading-tight text-foreground">{edu.degree}</h5>
+                                <p className="text-sm font-medium text-[#1a73e8] dark:text-blue-400">{edu.institution}</p>
+                                <div className="text-xs text-muted-foreground">
                                     {edu.field_of_study} • {edu.start_date} - {edu.end_date}
                                 </div>
                             </div>
@@ -467,71 +466,71 @@ const AdminApplicationDetails = () => {
                     </div>
                 </section>
 
-                <Separator className="opacity-50" />
+                <Separator className="opacity-40" />
 
                 {/* 5. Screening Logistics */}
-                <section className="space-y-8">
-                    <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                        <CheckCircle size={14} className="text-slate-300" /> Vetting Questions
+                <section className="space-y-6">
+                    <h3 className="text-base font-medium text-foreground flex items-center gap-2">
+                        <CheckCircle size={16} className="text-muted-foreground" /> Vetting Questions
                     </h3>
-                    <div className="grid gap-6 pl-6 border-l-2 border-slate-50">
+                    <div className="grid gap-4 pl-4 border-l-2 border-border/40">
                         {(application as any).screening_answers?.map((ans: any, index: number) => (
-                            <div key={index} className="space-y-2">
-                                <p className="text-xs font-bold tracking-tight text-slate-500">
+                            <div key={index} className="space-y-1.5">
+                                <p className="text-sm font-medium text-foreground">
                                     {ans.question}
                                 </p>
-                                <p className="text-sm text-slate-400 leading-relaxed pl-4 italic border-l border-slate-100">
+                                <p className="text-sm text-muted-foreground leading-relaxed bg-accent/30 dark:bg-slate-900/40 p-3 rounded-xl border border-border/40">
                                     &ldquo;{ans.answer}&rdquo;
                                 </p>
                             </div>
-                        )) || <p className="text-sm text-slate-400 italic font-medium">No vetting answers provided.</p>}
+                        )) || <p className="text-sm text-muted-foreground italic font-medium">No vetting answers provided.</p>}
                     </div>
                 </section>
 
                 {/* Interview Session (If exists) */}
                 {application.interview && (
                     <>
-                        <Separator className="opacity-0 h-4" />
-                        <section className="space-y-6">
+                        <Separator className="opacity-40" />
+                        <section className="space-y-4">
                             <div className="flex items-center justify-between">
-                                <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                                    <Video size={14} className="text-slate-300" /> The Interview Details
+                                <h3 className="text-base font-medium text-foreground flex items-center gap-2">
+                                    <Video size={16} className="text-muted-foreground" /> Interview Details
                                 </h3>
                                 {application.interview.status === 'scheduled' && (
                                     <Button
                                         variant="outline"
                                         size="sm"
                                         onClick={() => setShowFeedbackModal(true)}
-                                        className="text-[9px] font-bold uppercase tracking-widest h-7 border-slate-200 text-slate-600 hover:bg-slate-50"
+                                        className="text-[10px] font-medium uppercase tracking-wider h-7 rounded-full border-border/80"
                                     >
                                         Finish Scorecard
                                     </Button>
                                 )}
                             </div>
 
-                            <div className="pl-6 border-l-2 border-slate-100 flex flex-col md:flex-row gap-12 relative">
-                                <div className="flex items-center gap-5">
-                                    <div className="h-12 w-12 rounded-lg bg-slate-100 flex flex-col items-center justify-center text-slate-600">
-                                        <span className="text-[8px] font-bold uppercase leading-none">{format(new Date(application.interview.scheduled_at), 'MMM')}</span>
-                                        <span className="text-lg font-black leading-none">{format(new Date(application.interview.scheduled_at), 'd')}</span>
+                            <div className="pl-4 border-l-2 border-border/60 flex flex-col md:flex-row gap-8 relative">
+                                <div className="flex items-center gap-4">
+                                    <div className="h-12 w-12 rounded-xl bg-blue-50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/50 flex flex-col items-center justify-center text-blue-600 dark:text-blue-400">
+                                        <span className="text-[9px] font-bold uppercase leading-none">{format(new Date(application.interview.scheduled_at), 'MMM')}</span>
+                                        <span className="text-lg font-semibold leading-none mt-0.5">{format(new Date(application.interview.scheduled_at), 'd')}</span>
                                     </div>
                                     <div>
-                                        <p className="text-base font-bold text-slate-700">{format(new Date(application.interview.scheduled_at), 'p')}</p>
-                                        <Badge variant="secondary" className="text-[8px] font-bold uppercase h-4 px-2 bg-slate-100 text-slate-500 border-0">
+                                        <p className="text-sm font-semibold text-foreground">{format(new Date(application.interview.scheduled_at), 'p')}</p>
+                                        <Badge variant="outline" className="text-[10px] font-medium rounded-full bg-accent/40 border-border/60 text-muted-foreground capitalize mt-0.5 shadow-none">
                                             {application.interview.type}
                                         </Badge>
                                     </div>
                                 </div>
 
                                 <div className="space-y-1">
-                                    <p className="text-[10px] font-bold uppercase text-slate-300 tracking-widest leading-none mb-2">How to join</p>
-                                    <div className="text-sm font-bold text-slate-600">
+                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">How to join</p>
+                                    <div className="text-sm font-medium text-foreground">
                                         {application.interview.type === 'video' ? (
-                                            <a href={application.interview.meeting_link} target="_blank" rel="noreferrer" className="text-slate-700 hover:underline flex items-center gap-2">
-                                                Enter Virtual Room <Eye size={12} className="text-slate-400" />
+                                            <a href={application.interview.meeting_link} target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1.5">
+                                                Enter Virtual Room <Eye size={14} className="text-muted-foreground" />
                                             </a>
                                         ) : (
-                                            <span className="flex items-center gap-2 text-slate-600"> {application.interview.location}</span>
+                                            <span className="flex items-center gap-2 text-foreground"> {application.interview.location}</span>
                                         )}
                                     </div>
                                 </div>
@@ -543,45 +542,45 @@ const AdminApplicationDetails = () => {
                 {/* Contract / Placement (If hired/offered) */}
                 {(application.status === 'offered' || application.status === 'hired') && (
                     <>
-                        <Separator className="opacity-0 h-4" />
-                        <section className="space-y-6">
+                        <Separator className="opacity-40" />
+                        <section className="space-y-4">
                             <div className="flex items-center justify-between">
-                                <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                                    <Coins size={14} className="text-slate-300" /> Final Offer Details
+                                <h3 className="text-base font-medium text-foreground flex items-center gap-2">
+                                    <Coins size={16} className="text-muted-foreground" /> Final Offer Details
                                 </h3>
-                                <Badge variant="outline" className="text-[9px] font-bold uppercase px-3 py-1 border-slate-100 text-slate-500 bg-slate-50/50">
+                                <Badge variant="outline" className="text-xs font-medium rounded-full px-3 py-1 capitalize border-border bg-card">
                                     {application.status}
                                 </Badge>
                             </div>
 
-                            <div className="pl-6 border-l-2 border-indigo-100/40 space-y-10 py-2">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                                    <div className="space-y-2">
+                            <div className="pl-4 border-l-2 border-blue-200 dark:border-blue-900/50 space-y-6 py-1">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="space-y-1">
                                         <div className="flex items-center justify-between group">
-                                            <p className="text-[10px] font-bold uppercase text-slate-300 tracking-widest leading-none">Offered Salary</p>
+                                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Offered Salary</p>
                                             <Button 
                                                 variant="ghost" 
                                                 size="sm" 
-                                                className="h-6 px-2 text-[8px] font-bold text-slate-400 hover:text-indigo-600 transition-colors"
+                                                className="h-6 px-2.5 text-xs font-medium rounded-full text-blue-600 hover:text-blue-700 dark:text-blue-400"
                                                 onClick={() => {
                                                     setOfferedSalary(String(application.offered_salary || ''));
                                                     setShowOfferModal(true);
                                                 }}
                                             >
-                                                Modify
+                                                Modify Terms
                                             </Button>
                                         </div>
-                                        <p className="text-3xl font-black text-slate-700">₦{application.offered_salary?.toLocaleString()}</p>
+                                        <p className="text-2xl font-bold text-foreground">₦{application.offered_salary?.toLocaleString()}</p>
                                     </div>
-                                    <div className="space-y-2">
-                                        <p className="text-[10px] font-bold uppercase text-slate-300 tracking-widest leading-none">Service Fee</p>
-                                        <p className="text-3xl font-black text-slate-700">₦{application.commission_amount?.toLocaleString()}</p>
+                                    <div className="space-y-1">
+                                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Service Fee</p>
+                                        <p className="text-2xl font-bold text-foreground">₦{application.commission_amount?.toLocaleString()}</p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3">
-                                    <div className={cn("h-1.5 w-1.5 rounded-full", application.accepted_at ? "bg-emerald-400" : "bg-slate-200")} />
-                                    <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                                        {application.accepted_at ? 'Signed & Finalized' : 'Waiting for candidate signature'}
+                                <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                                    <div className={cn("h-2 w-2 rounded-full", application.accepted_at ? "bg-emerald-500" : "bg-amber-500")} />
+                                    <span>
+                                        {application.accepted_at ? 'Signed & Finalized' : 'Awaiting candidate signature'}
                                     </span>
                                 </div>
                             </div>

@@ -96,35 +96,31 @@ export const MatchIntelligence = ({
     // 1. Missing Data / Pending State
     if (!data.match_breakdown) {
         return (
-            <div className="space-y-6">
+            <div className="space-y-4">
                  <div className="flex items-center justify-between">
-                    <div className="flex flex-col gap-1">
-                        <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                            <Sparkles size={14} className="text-slate-300" /> {title}
+                    <div className="flex flex-col gap-0.5">
+                        <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
+                            <Sparkles size={16} className="text-amber-500" /> {title}
                         </h3>
-                        <p className="text-[10px] font-bold text-muted-foreground/50">Vetting Intelligence is currently unavailable.</p>
+                        <p className="text-xs text-muted-foreground">Vetting details are currently not available for this applicant.</p>
                     </div>
                  </div>
 
-                 <div className="py-8 px-2 border-y border-slate-100/50 flex flex-col md:flex-row items-center gap-8">
-                    <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600 shrink-0">
-                        <Info size={18} />
+                 <div className="p-4 rounded-xl border border-amber-200/60 dark:border-amber-900/40 bg-amber-50/40 dark:bg-amber-950/10 flex flex-col sm:flex-row items-start sm:items-center gap-4 transition-all">
+                    <div className="h-10 w-10 rounded-full bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center text-amber-600 shrink-0 shadow-sm">
+                        <Info size={20} />
                     </div>
-                    <div className="flex-1 space-y-1 text-center md:text-left">
-                        <h4 className="text-sm font-bold text-slate-700">Resume Data Required</h4>
-                        <p className="text-xs text-slate-500 leading-relaxed font-medium">
-                            The AI vetting engine requires a completed Resume profile or an uploaded CV to generate match scores and intelligence insights. 
-                            <span className="md:block text-slate-400">Please verify the candidate's background manually or request a CV update.</span>
+                    <div className="flex-1 space-y-1">
+                        <h4 className="text-sm font-semibold text-amber-900 dark:text-amber-300">Resume Data Required</h4>
+                        <p className="text-xs text-amber-800/80 dark:text-amber-400/80 leading-relaxed font-normal">
+                            The AI vetting engine requires a completed Resume profile or an uploaded CV to generate match scores and insights. 
+                            Please verify the candidate's background manually or request a CV update.
                         </p>
                     </div>
-                    <div className="shrink-0 flex items-center gap-4">
-                        <div className="text-right hidden sm:block">
-                            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-300 leading-none mb-1.5">Intelligence</p>
-                            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-2 border-l border-slate-100">On Hold</h4>
-                        </div>
-                        <div className="h-9 w-9 rounded-lg border border-slate-100 flex items-center justify-center text-slate-200">
-                             <TrendingUp size={16} />
-                        </div>
+                    <div className="shrink-0 flex items-center gap-3 self-end sm:self-center border-t sm:border-t-0 border-amber-200/30 pt-3 sm:pt-0 w-full sm:w-auto">
+                        <Badge variant="outline" className="text-[10px] font-medium px-2.5 py-0.5 border-amber-200 text-amber-700 bg-amber-50 dark:border-amber-900/40 dark:text-amber-400 dark:bg-amber-950/20 rounded-full">
+                            Vetting On Hold
+                        </Badge>
                     </div>
                  </div>
             </div>
@@ -437,28 +433,28 @@ export const MatchIntelligence = ({
     }
 
     return (
-        <div className="space-y-10">
+        <div className="space-y-8 border border-border/60 bg-card p-6 rounded-2xl shadow-sm">
             {/* Header Section */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                <div className="flex flex-col gap-1">
-                    <h3 className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                        <Sparkles size={14} className="text-slate-300" /> {title}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-border/60">
+                <div className="flex flex-col gap-0.5">
+                    <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
+                        <Sparkles size={18} className="text-blue-600 dark:text-blue-400" /> {title}
                     </h3>
-                    <p className="hidden sm:block text-[10px] font-bold text-muted-foreground/50">{subtitle}</p>
+                    <p className="text-xs text-muted-foreground">{subtitle}</p>
                 </div>
-                <div className="flex items-center justify-between sm:justify-end gap-6 sm:gap-8 border-t sm:border-t-0 border-slate-50/50 pt-5 sm:pt-0">
+                <div className="flex items-center justify-between sm:justify-end gap-6 sm:gap-8 pt-4 sm:pt-0 border-t sm:border-t-0 border-border/40">
                     <div className="flex items-center gap-3">
                         <div className="text-right">
-                            <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-1.5">Confidence</p>
-                            <h4 className={cn("text-xl sm:text-2xl font-bold leading-none", confStatus.color)}>
+                            <p className="text-[11px] font-medium uppercase text-muted-foreground tracking-wider leading-none mb-1">Confidence</p>
+                            <h4 className={cn("text-xl font-bold leading-none", confStatus.color)}>
                                 {Math.round(data.confidence || 0)}%
                             </h4>
-                            <p className={cn("text-[8px] font-black uppercase tracking-tighter mt-1.5", confStatus.color)}>{confStatus.label}</p>
+                            <p className={cn("text-[9px] font-medium capitalize mt-1", confStatus.color)}>{confStatus.label}</p>
                         </div>
                         <div className={cn(
-                            "h-10 w-10 sm:h-12 sm:w-12 border flex items-center justify-center rounded-xl",
-                            (data.confidence || 0) >= 80 ? "border-emerald-100 bg-emerald-50/10 text-emerald-600" :
-                            (data.confidence || 0) >= 60 ? "border-amber-100 bg-amber-50/10 text-amber-600" : "border-rose-100 bg-rose-50/10 text-rose-500"
+                            "h-10 w-10 border flex items-center justify-center rounded-full shadow-sm",
+                            (data.confidence || 0) >= 80 ? "border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/20" :
+                            (data.confidence || 0) >= 60 ? "border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-900/40 dark:bg-amber-950/20" : "border-rose-200 bg-rose-50 text-rose-500 dark:border-rose-900/40 dark:bg-rose-950/20"
                         )}>
                             <ShieldCheck size={18} />
                         </div>
@@ -466,76 +462,77 @@ export const MatchIntelligence = ({
 
                     <div className="flex items-center gap-3">
                         <div className="text-right">
-                            <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-1.5">Overall Fit</p>
+                            <p className="text-[11px] font-medium uppercase text-muted-foreground tracking-wider leading-none mb-1">Overall Fit</p>
                             <h4 className={cn(
-                                "text-2xl sm:text-3xl font-black leading-none",
-                                (data.score || 0) >= 80 ? "text-emerald-600" :
-                                (data.score || 0) >= 60 ? "text-amber-600" : "text-rose-500"
+                                "text-2xl font-bold leading-none",
+                                (data.score || 0) >= 80 ? "text-emerald-600 dark:text-emerald-400" :
+                                (data.score || 0) >= 60 ? "text-amber-600 dark:text-amber-400" : "text-rose-500 dark:text-rose-400"
                             )}>
                                 {Math.round(data.score || 0)}%
                             </h4>
                         </div>
                         <div className={cn(
-                            "h-10 w-10 sm:h-12 sm:w-12 border flex items-center justify-center rounded-xl",
-                            (data.score || 0) >= 80 ? "border-emerald-100 bg-emerald-50/10 text-emerald-600" :
-                            (data.score || 0) >= 60 ? "border-amber-100 bg-amber-50/10 text-amber-600" : "border-rose-100 bg-rose-50/10 text-rose-500"
+                            "h-10 w-10 border flex items-center justify-center rounded-full shadow-sm",
+                            (data.score || 0) >= 80 ? "border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/20" :
+                            (data.score || 0) >= 60 ? "border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-900/40 dark:bg-amber-950/20" : "border-rose-200 bg-rose-50 text-rose-500 dark:border-rose-900/40 dark:bg-rose-950/20"
                         )}>
-                            <TrendingUp size={20} />
+                            <TrendingUp size={18} />
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* Confidence Interpretation Row (Decarded) */}
+            {/* Confidence Interpretation Row */}
             {(Math.round(data.confidence || 0)) < 100 && (
-                <div className="py-4 border-y border-slate-100/50">
-                    <p className="text-[11px] leading-relaxed text-slate-500 antialiased font-medium px-2">
-                        <span className="font-bold text-amber-600 mr-1.5 inline-flex items-center gap-1.5 underline decoration-amber-500/20 underline-offset-4">
-                            <Info size={12} /> Data Integrity:
+                <div className="p-3.5 rounded-xl border border-amber-200/60 dark:border-amber-900/40 bg-amber-50/20 dark:bg-amber-950/10">
+                    <p className="text-xs leading-relaxed text-muted-foreground font-normal flex items-start gap-2">
+                        <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                        <span>
+                            <span className="font-semibold text-amber-800 dark:text-amber-400 mr-1.5">Profile Gaps Identified:</span>
+                            {(data.match_breakdown?.confidence_details?.missing?.length ?? 0) > 0 ? (
+                                <>
+                                    Candidate's {data.match_breakdown?.confidence_details?.missing?.map((key: string, i: number, arr: any[]) => {
+                                        const labels: Record<string, string> = {
+                                            bio: "professional summary",
+                                            skills: "technical skills",
+                                            experience: "work history",
+                                            education: "academic background"
+                                        };
+                                        return <span key={key} className="font-semibold text-foreground/80">{labels[key] || key}{i === arr.length - 1 ? '' : (i === arr.length - 2 ? ' and ' : ', ')}</span>
+                                    })} are missing.
+                                </>
+                            ) : (
+                                <>This match analysis is based on a partial profile.</>
+                            )}
+                            {" "}We strongly suggest reviewing the attached CV to verify their full background.
                         </span>
-                        {(data.match_breakdown?.confidence_details?.missing?.length ?? 0) > 0 ? (
-                            <>
-                                The candidate's {data.match_breakdown?.confidence_details?.missing?.map((key: string, i: number, arr: any[]) => {
-                                    const labels: Record<string, string> = {
-                                        bio: "professional summary",
-                                        skills: "technical skills",
-                                        experience: "work history",
-                                        education: "academic background"
-                                    };
-                                    return <span key={key} className="font-bold text-slate-700">{labels[key] || key}{i === arr.length - 1 ? '' : (i === arr.length - 2 ? ' and ' : ', ')}</span>
-                                })} are missing.
-                            </>
-                        ) : (
-                            <>This match analysis is based on a <span className="font-bold text-slate-700">partial profile</span>.</>
-                        )}
-                        {" "}This may affect AI accuracy. We strongly recommend <span className="underline decoration-slate-300 underline-offset-4 font-bold">manual CV review</span> to verify their full background.
                     </p>
                 </div>
             )}
 
-            <div className="space-y-10 py-2">
+            <div className="space-y-8 py-2">
                 {/* Row 1: The Summary (Full Width) */}
-                <div className="space-y-3">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">The AI's Summary</p>
-                    <div className="text-base leading-relaxed text-slate-600 whitespace-pre-wrap font-medium border-l-[3px] border-slate-200 pl-6 italic max-w-4xl">
+                <div className="space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">AI Evaluation Summary</p>
+                    <div className="text-sm leading-relaxed text-foreground/80 whitespace-pre-wrap font-normal border-l-2 border-blue-200 dark:border-blue-900/50 pl-4 italic max-w-4xl">
                         {typeof data.reasoning === 'object' ? data.reasoning.narrative : (data.reasoning || "Compiling system analysis...")}
                     </div>
                 </div>
 
-                {/* Row 2: Intelligence Report (Minimalist indents) */}
-                <div className="space-y-12 pt-10 border-t border-slate-100">
+                {/* Row 2: Intelligence Report */}
+                <div className="space-y-8 pt-6 border-t border-border/60">
                     {typeof data.reasoning === 'object' && data.reasoning.tiered && (
-                        <div className="space-y-4">
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Strength & Gap Analysis</p>
-                            <div className="text-sm leading-relaxed text-slate-500 whitespace-pre-wrap font-medium pl-6">
+                        <div className="space-y-2">
+                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Strengths & Gaps Details</p>
+                            <div className="text-sm leading-relaxed text-muted-foreground font-normal pl-4">
                                 {data.reasoning.tiered}
                             </div>
                         </div>
                     )}
 
-                    <div className="space-y-6">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Skill & Quality Checklist</p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-8 pl-6">
+                    <div className="space-y-4">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Alignment Checklist</p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-5 pl-4">
                             {[
                                 { label: 'Industry Fit', val: (data.match_breakdown.industry?.passed) ? 100 : 40, icon: ShieldCheck, status: data.match_breakdown.industry?.status },
                                 { label: 'Core Skills', val: data.match_breakdown.skills?.percent || 0, icon: Sparkles, status: data.match_breakdown.skills?.status },
@@ -544,33 +541,33 @@ export const MatchIntelligence = ({
                                 { label: 'Education Check', val: data.match_breakdown.education?.passed ? 100 : 40, icon: Info, status: data.match_breakdown.education?.status },
                                 { label: 'Ideal Start Date', val: data.match_breakdown.availability?.passed ? 100 : 60, icon: Clock, status: data.match_breakdown.availability?.status }
                             ].map((item, idx) => (
-                                <div key={idx} className="space-y-2">
+                                <div key={idx} className="space-y-1.5">
                                     <div className="flex items-center justify-between gap-4">
-                                        <div className="flex items-center gap-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400 shrink-0">
-                                            <item.icon size={12} className={cn(
-                                                item.status === 'match' ? "text-emerald-500/70" : 
-                                                item.status === 'gap' ? "text-rose-500/70" : 
-                                                item.status === 'warning' ? "text-amber-500/70" : "text-slate-300"
+                                        <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                                            <item.icon size={14} className={cn(
+                                                item.status === 'match' ? "text-emerald-500" : 
+                                                item.status === 'gap' ? "text-rose-500" : 
+                                                item.status === 'warning' ? "text-amber-500" : "text-muted-foreground/60"
                                             )} />
                                             {item.label}
                                         </div>
-                                        <Badge className={cn("text-[8px] font-black uppercase h-4 px-1.5 sm:px-2 border-0 shadow-none leading-none", 
-                                            item.status === 'match' ? "bg-emerald-50 text-emerald-600 hover:bg-emerald-50" : 
-                                            item.status === 'gap' ? "bg-rose-50 text-rose-600 hover:bg-rose-50" : 
-                                            item.status === 'warning' ? "bg-amber-50 text-amber-700 hover:bg-amber-50" : "bg-slate-50 text-slate-400 hover:bg-slate-50")}>
-                                            {item.status === 'match' ? "Match" : 
-                                                item.status === 'gap' ? "Gap" : 
-                                                item.status === 'warning' ? "Warning" : "N/A"}
+                                        <Badge className={cn("text-[10px] font-medium h-5 px-2 rounded-full border-0 shadow-none capitalize", 
+                                            item.status === 'match' ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/20 dark:text-emerald-400" : 
+                                            item.status === 'gap' ? "bg-rose-50 text-rose-700 hover:bg-rose-50 dark:bg-rose-950/20 dark:text-rose-400" : 
+                                            item.status === 'warning' ? "bg-amber-50 text-amber-700 hover:bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400" : "bg-slate-50 text-slate-600 hover:bg-slate-50 dark:bg-slate-900/20 dark:text-slate-400")}>
+                                            {item.status === 'match' ? "match" : 
+                                                item.status === 'gap' ? "gap" : 
+                                                item.status === 'warning' ? "warning" : "N/A"}
                                         </Badge>
                                     </div>
-                                    <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
+                                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                                         <div 
                                             className={cn("h-full transition-all duration-1000", 
-                                                item.status === 'match' ? "bg-emerald-500/40" : 
-                                                item.status === 'gap' ? "bg-rose-500/40" : 
-                                                item.status === 'warning' ? "bg-amber-500/40" : "bg-slate-200")}
+                                                item.status === 'match' ? "bg-emerald-500" : 
+                                                item.status === 'gap' ? "bg-rose-500" : 
+                                                item.status === 'warning' ? "bg-amber-500" : "bg-muted-foreground/20")}
                                             style={{ width: `${item.val}%` }} 
-                                        />
+                                         />
                                     </div>
                                 </div>
                             ))}
@@ -580,80 +577,84 @@ export const MatchIntelligence = ({
                 {renderConfidenceVerdict(Math.round(data.confidence || 0), data.match_breakdown?.confidence_details?.missing || [])}
             </div>
 
-            <div className="pt-8 flex justify-center border-t border-slate-50">
+            <div className="pt-6 flex justify-center border-t border-border/60">
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button variant="ghost" className="text-xs font-bold text-muted-foreground/40 hover:text-primary transition-colors">
-                            View how we calculate these scores
+                        <Button variant="ghost" size="sm" className="text-xs font-medium text-muted-foreground hover:text-foreground">
+                            How are these scores calculated?
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-2xl bg-slate-950 text-white border-slate-800 rounded-[2.5rem] p-0 overflow-hidden">
-                        <div className="p-8 space-y-8">
-                            <div className="space-y-2">
-                                <h3 className="text-2xl font-black uppercase tracking-tight font-heading flex items-center gap-3">
-                                    <Sparkles className="text-primary" />
-                                    Vetting Intelligence Logic
+                    <DialogContent className="sm:max-w-2xl bg-card border border-border rounded-2xl p-0 overflow-hidden">
+                        <div className="p-6 space-y-6">
+                            <div className="space-y-1">
+                                <h3 className="text-lg font-semibold flex items-center gap-2 text-foreground">
+                                    <Sparkles className="text-blue-600 dark:text-blue-400" />
+                                    Vetting Intelligence Calculation
                                 </h3>
-                                <p className="text-slate-400 font-medium">How we verify and rank this candidate.</p>
+                                <p className="text-xs text-muted-foreground">How we verify and rank candidate backgrounds.</p>
                             </div>
 
-                            <div className="grid md:grid-cols-2 gap-8">
-                                <div className="space-y-6">
-                                    <div className="bg-primary/10 p-4 rounded-3xl border border-primary/20">
-                                        <h4 className="text-sm font-black uppercase tracking-widest text-primary mb-4">Match Strength (100%)</h4>
-                                        <ul className="space-y-3">
-                                            <li className="flex items-center justify-between text-xs font-bold">
+                            <div className="grid md:grid-cols-2 gap-6">
+                                <div className="space-y-4">
+                                    <div className="bg-accent/40 dark:bg-slate-900/40 p-4 rounded-xl border border-border/50">
+                                        <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground mb-3">Match Strength (100%)</h4>
+                                        <ul className="space-y-2.5">
+                                            <li className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                                                 <span>Sector Context</span>
-                                                <span className="px-2 py-1 rounded-md bg-white/5 border border-white/5">20%</span>
+                                                <span className="font-semibold text-foreground">20%</span>
                                             </li>
-                                            <li className="flex items-center justify-between text-xs font-bold">
+                                            <li className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                                                 <span>Education</span>
-                                                <span className="px-2 py-1 rounded-md bg-white/5 border border-white/5">25%</span>
+                                                <span className="font-semibold text-foreground">25%</span>
                                             </li>
-                                            <li className="flex items-center justify-between text-xs font-bold">
+                                            <li className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                                                 <span>Skills Match</span>
-                                                <span className="px-2 py-1 rounded-md bg-white/5 border border-white/5">25%</span>
+                                                <span className="font-semibold text-foreground">25%</span>
                                             </li>
-                                            <li className="flex items-center justify-between text-xs font-bold">
+                                            <li className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                                                 <span>Experience</span>
-                                                <span className="px-2 py-1 rounded-md bg-white/5 border border-white/5">20%</span>
+                                                <span className="font-semibold text-foreground">20%</span>
                                             </li>
-                                            <li className="flex items-center justify-between text-xs font-bold text-slate-400">
-                                                <span>Utility (Logistics)</span>
-                                                <span className="px-2 py-1 rounded-md bg-white/5 border border-white/5">10%</span>
+                                            <li className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+                                                <span>Logistics & Fit</span>
+                                                <span className="font-semibold text-foreground">10%</span>
                                             </li>
                                         </ul>
                                     </div>
                                 </div>
 
-                                <div className="space-y-6">
-                                    <div className="bg-emerald-500/10 p-4 rounded-3xl border border-emerald-500/20">
-                                        <h4 className="text-sm font-black uppercase tracking-widest text-emerald-500 mb-4">System Confidence</h4>
-                                        <ul className="space-y-3">
-                                            <li className="flex items-center justify-between text-xs font-bold">
+                                <div className="space-y-4">
+                                    <div className="bg-accent/40 dark:bg-slate-900/40 p-4 rounded-xl border border-border/50">
+                                        <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground mb-3">System Confidence</h4>
+                                        <ul className="space-y-2.5">
+                                            <li className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                                                 <span>Profile Bio</span>
-                                                <span className="px-2 py-1 rounded-md bg-white/5 border border-white/5">+25%</span>
+                                                <span className="font-semibold text-foreground">+25%</span>
                                             </li>
-                                            <li className="flex items-center justify-between text-xs font-bold">
+                                            <li className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                                                 <span>Skills Listed</span>
-                                                <span className="px-2 py-1 rounded-md bg-white/5 border border-white/5">+25%</span>
+                                                <span className="font-semibold text-foreground">+25%</span>
                                             </li>
-                                            <li className="flex items-center justify-between text-xs font-bold">
+                                            <li className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                                                 <span>Work History</span>
-                                                <span className="px-2 py-1 rounded-md bg-white/5 border border-white/5">+25%</span>
+                                                <span className="font-semibold text-foreground">+25%</span>
                                             </li>
-                                            <li className="flex items-center justify-between text-xs font-bold">
+                                            <li className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                                                 <span>Education</span>
-                                                <span className="px-2 py-1 rounded-md bg-white/5 border border-white/5">+25%</span>
+                                                <span className="font-semibold text-foreground">+25%</span>
                                             </li>
                                         </ul>
                                     </div>
                                 </div>
                             </div>
 
-                            <Button variant="outline" className="w-full rounded-2xl bg-white/5 border-white/10 hover:bg-white/10 text-[10px] font-black uppercase tracking-widest h-12" onClick={(e) => (e.target as HTMLElement).closest('button')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))}>
-                                Close Analysis
-                            </Button>
+                            <div className="flex justify-end gap-2 pt-2">
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" className="rounded-full font-medium h-9">
+                                        Close
+                                    </Button>
+                                </DialogTrigger>
+                            </div>
                         </div>
                     </DialogContent>
                 </Dialog>

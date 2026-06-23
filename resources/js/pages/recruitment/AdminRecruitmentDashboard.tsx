@@ -9,8 +9,7 @@ import {
     ShieldAlert,
     Loader2, Clock, Star,
     RotateCcw, CheckCircle, XCircle,
-    ChevronRight, Search, 
-    CheckCheck
+    ChevronRight, Search
 } from "lucide-react";
 import DataTablePagination from "@/components/dashboard/DataTablePagination";
 import { Input } from "@/components/ui/input";
@@ -287,103 +286,102 @@ const AdminRecruitmentDashboard = () => {
     };
 
     return (
-        <div className="px-4 pt-2 md:px-10 md:pt-4 space-y-2 max-w-7xl mx-auto pb-32">
+        <div className="px-4 pt-4 md:px-8 lg:px-10 space-y-4 max-w-7xl mx-auto pb-32">
             {/* Modern Clean Header Section */}
-            <div className="px-4 md:px-8 pt-0 pb-2">
-                 <div className="space-y-1 text-center md:text-left">
-                     <div className="flex flex-col md:flex-row items-center gap-2 md:gap-3">
-                         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Recruitment Operations</h1>
+            <div className="px-4 py-2 border-b border-border/50 bg-card rounded-2xl shadow-sm">
+                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                     <div className="space-y-1">
+                          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">Recruitment Operations</h1>
+                          <p className="text-muted-foreground text-xs font-normal">Action-oriented candidate & job moderation center</p>
                      </div>
-                     <p className="text-muted-foreground text-[10px] md:text-sm font-medium opacity-60">Action-oriented moderation center</p>
+                     {/* High-Density Operations Ribbon (Left-aligned/aligned to right on desktop) */}
+                     <div className="flex flex-wrap items-center gap-x-8 gap-y-2 py-2 shrink-0">
+                         <div className="flex items-center gap-2">
+                             <span className="text-xs font-medium text-muted-foreground">Active Jobs</span>
+                             <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">{data.summary.total_active || 0}</span>
+                         </div>
+                         <div className="h-4 w-px bg-border hidden sm:block" />
+                         <div className="flex items-center gap-2">
+                             <span className="text-xs font-medium text-muted-foreground">Pending Apps</span>
+                             <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">{data.summary.vetting_needed || 0}</span>
+                         </div>
+                         <div className="h-4 w-px bg-border hidden sm:block" />
+                         <div className="flex items-center gap-2">
+                             <span className="text-xs font-medium text-muted-foreground">Interviews</span>
+                             <span className="text-sm font-semibold text-purple-600 dark:text-purple-400">{data.summary.pending_jobs || 0}</span>
+                         </div>
+                         <div className="h-4 w-px bg-border hidden sm:block" />
+                         <div className="flex items-center gap-2">
+                             <span className="text-xs font-medium text-muted-foreground">Safety Alerts</span>
+                             <span className="text-sm font-semibold text-rose-600 dark:text-rose-400">{data.summary.safety_alerts || 0}</span>
+                         </div>
+                     </div>
                  </div>
             </div>
 
-            {/* High-Density Operations Ribbon (Emulating Reference UI) */}
-            <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-4 py-2 px-4 md:px-8 border-b border-muted/10">
-                <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-muted-foreground/60">Active Jobs</span>
-                    <span className="text-base font-bold text-emerald-500">{data.summary.total_active || 0}</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-muted-foreground/60">Pending Applications</span>
-                    <span className="text-base font-bold text-blue-500">{data.summary.vetting_needed || 0}</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-muted-foreground/60">Interviews</span>
-                    <span className="text-base font-bold text-purple-500">{data.summary.pending_jobs || 0}</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-muted-foreground/60">Unresolved Reports</span>
-                    <span className="text-base font-bold text-rose-500">{data.summary.safety_alerts || 0}</span>
-                </div>
-            </div>
-
-            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full space-y-0">
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full space-y-4">
                 {/* Pill-style Search & Configuration Row */}
-                <div className="px-4 md:px-8 py-3 flex flex-col md:flex-row items-center gap-6">
+                <div className="flex flex-col lg:flex-row items-center gap-4">
                     <div className="relative flex-1 w-full max-w-2xl group">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/40 group-focus-within:text-primary transition-colors" />
                         <Input
-                            placeholder="Search everything..."
-                            className="h-12 pl-11 pr-4 border-muted/20 rounded-full bg-muted/10 border-0 focus-visible:ring-1 focus-visible:ring-primary/20 transition-all font-medium text-sm placeholder:text-muted-foreground/40"
+                            placeholder="Search jobs or candidates..."
+                            className="h-11 pl-11 pr-4 border-border rounded-full bg-card focus-visible:ring-1 focus-visible:ring-primary/20 transition-all font-normal text-sm"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
-                    <div className="flex items-center gap-4 w-full md:w-auto ml-auto">
-                        <Tabs value={dataScope} onValueChange={setDataScope} className="w-full md:w-auto">
-                            <TabsList className="h-11 bg-muted/10 p-1.5 rounded-xl border-0">
-                                <TabsTrigger value="all" className="rounded-lg text-[11px] font-bold px-5 uppercase tracking-tight transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">All</TabsTrigger>
-                                <TabsTrigger value="platform" className="rounded-lg text-[11px] font-bold px-5 uppercase tracking-tight transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">Platform</TabsTrigger>
-                                <TabsTrigger value="external" className="rounded-lg text-[11px] font-bold px-5 uppercase tracking-tight transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">External</TabsTrigger>
+                    <div className="flex items-center gap-4 w-full lg:w-auto lg:ml-auto">
+                        <Tabs value={dataScope} onValueChange={setDataScope} className="w-full lg:w-auto">
+                            <TabsList className="h-10 bg-muted/60 p-1 rounded-full border border-border">
+                                <TabsTrigger value="all" className="rounded-full text-xs font-medium px-4 py-1.5 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">All</TabsTrigger>
+                                <TabsTrigger value="platform" className="rounded-full text-xs font-medium px-4 py-1.5 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">Platform</TabsTrigger>
+                                <TabsTrigger value="external" className="rounded-full text-xs font-medium px-4 py-1.5 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">External</TabsTrigger>
                             </TabsList>
                         </Tabs>
                     </div>
                 </div>
 
                 {/* Modern Navigation Tabs Row */}
-                <div className="border-b border-muted/10 flex flex-col md:flex-row md:items-center justify-between h-auto md:h-14 px-4 md:px-8 gap-2 md:gap-0">
-                    <div className="w-full overflow-x-auto no-scrollbar pt-1 md:pt-0">
-                        <TabsList className="bg-transparent border-0 rounded-none justify-start h-full p-0 gap-6 md:gap-8 flex-nowrap min-w-max">
+                <div className="border-b border-border/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 lg:pb-0">
+                    <div className="w-full overflow-x-auto [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-border/60 [&::-webkit-scrollbar-thumb]:rounded-full pb-1.5">
+                        <TabsList className="bg-transparent border-0 rounded-none justify-start h-11 p-0 gap-6 flex-nowrap min-w-max">
                             <TabsTrigger
                                 value="jobs"
-                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-orange-500 data-[state=active]:bg-transparent px-0 font-bold text-xs md:text-sm text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-2 whitespace-nowrap"
+                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:bg-transparent px-0 font-medium text-sm text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-2 whitespace-nowrap"
                             >
                                 Manage jobs
                                 {data.summary.total_active > 0 && (
-                                    <span className="flex-shrink-0 bg-indigo-500/10 text-indigo-500 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                                    <span className="flex-shrink-0 bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs px-2 py-0.5 rounded-full font-medium">
                                         {data.summary.total_active}
                                     </span>
                                 )}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="applications"
-                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-orange-500 data-[state=active]:bg-transparent px-0 font-bold text-sm text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-2"
+                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:bg-transparent px-0 font-medium text-sm text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-2 whitespace-nowrap"
                             >
                                 Job applications
                                 {data.summary.vetting_needed > 0 && (
-                                    <span className="flex-shrink-0 bg-emerald-500/10 text-emerald-500 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                                    <span className="flex-shrink-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs px-2 py-0.5 rounded-full font-medium">
                                         {data.summary.vetting_needed}
                                     </span>
                                 )}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="pending"
-                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-orange-500 data-[state=active]:bg-transparent px-0 font-bold text-sm text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-3"
+                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:bg-transparent px-0 font-medium text-sm text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-2 whitespace-nowrap"
                             >
                                 Pending approvals
                                 {data.summary.pending_jobs > 0 && (
-                                    <span className="flex-shrink-0 bg-primary/10 text-primary text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                                    <span className="flex-shrink-0 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs px-2 py-0.5 rounded-full font-medium">
                                         {data.summary.pending_jobs}
                                     </span>
                                 )}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="safety"
-                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-orange-500 data-[state=active]:bg-transparent px-0 font-bold text-sm text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-3"
+                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:bg-transparent px-0 font-medium text-sm text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-2 whitespace-nowrap"
                             >
                                 Safety
                                 {data.summary.safety_alerts > 0 && (
@@ -395,13 +393,13 @@ const AdminRecruitmentDashboard = () => {
                         </TabsList>
                     </div>
 
-                    <div className="w-full md:w-auto flex items-center gap-4 shrink-0 pb-3 md:pb-0">
+                    <div className="w-full lg:w-auto flex items-center gap-4 shrink-0 pb-1 lg:pb-0">
                         {activeTab === 'jobs' && (
                             <Select value={jobStatus} onValueChange={setJobStatus}>
-                                <SelectTrigger className="h-9 w-full md:w-[130px] rounded-xl border-muted/20 bg-muted/5 text-[11px] font-bold px-3 transition-all hover:bg-muted/10">
+                                <SelectTrigger className="h-9 w-full lg:w-[130px] rounded-full border-border bg-card text-xs font-medium px-3 transition-all hover:bg-accent">
                                     <SelectValue placeholder="Status" />
                                 </SelectTrigger>
-                                <SelectContent className="rounded-xl border-muted/20">
+                                <SelectContent className="rounded-xl border-border">
                                     <SelectItem value="all">All listings</SelectItem>
                                     <SelectItem value="active">Active</SelectItem>
                                     <SelectItem value="pending">Pending</SelectItem>
@@ -412,10 +410,10 @@ const AdminRecruitmentDashboard = () => {
                         )}
                         {activeTab === 'applications' && (
                             <Select value={appStatus} onValueChange={setAppStatus}>
-                                <SelectTrigger className="h-9 w-full md:w-[140px] rounded-xl border-muted/20 bg-muted/5 text-[11px] font-bold px-3 transition-all hover:bg-muted/10">
+                                <SelectTrigger className="h-9 w-full lg:w-[140px] rounded-full border-border bg-card text-xs font-medium px-3 transition-all hover:bg-accent">
                                     <SelectValue placeholder="All Stages" />
                                 </SelectTrigger>
-                                <SelectContent className="rounded-xl border-muted/20">
+                                <SelectContent className="rounded-xl border-border">
                                     <SelectItem value="all" className="text-xs">All Stages</SelectItem>
                                     <SelectItem value="pending" className="text-xs">Pending</SelectItem>
                                     <SelectItem value="reviewed" className="text-xs">Reviewed</SelectItem>

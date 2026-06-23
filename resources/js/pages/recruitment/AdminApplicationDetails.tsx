@@ -359,7 +359,7 @@ const AdminApplicationDetails = () => {
                                 <a
                                     href={application.cv_file
                                         ? `/api/applications/${application.id}/cv?preview=true`
-                                        : `/dashboard/recruitment/admin/applications/${application.id}/cv`
+                                        : `/dashboard/admin/jobs/applications/${application.id}/cv`
                                     }
                                     target="_blank"
                                     rel="noopener noreferrer"

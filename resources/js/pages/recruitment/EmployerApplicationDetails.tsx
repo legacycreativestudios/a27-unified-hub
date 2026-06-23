@@ -381,7 +381,7 @@ const EmployerApplicationDetails = () => {
                         </div>
                     </div>
                 ) : (
-                    <div className="p-5 border border-border/80 bg-card rounded-2xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                    <div className="pt-6 border-t border-border/60 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
                         <div className="space-y-1">
                             <p className="text-[11px] font-medium uppercase text-muted-foreground tracking-wider">Primary Email</p>
                             <p className="text-sm font-semibold text-foreground truncate">{application.applicant?.email}</p>

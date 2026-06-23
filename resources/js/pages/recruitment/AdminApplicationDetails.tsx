@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, ArrowLeft, Mail, Calendar, Briefcase, CheckCircle, XCircle, MapPin, Phone, Eye, ShieldCheck, Coins, Sparkles, TrendingUp, Info, Video, Clock, Wallet, Download } from "lucide-react";
+import { Loader2, ArrowLeft, Mail, Calendar, Briefcase, CheckCircle, XCircle, MapPin, Phone, Eye, ShieldCheck, Coins, Info, Video, Download } from "lucide-react";
 import { useJobs, JobApplication } from "@/hooks/useJobs";
 import { format, addDays, startOfToday, nextMonday, parseISO } from "date-fns";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -25,7 +25,7 @@ const AdminApplicationDetails = () => {
     const navigate = useNavigate();
     const { id } = useParams();
     const { user: currentUser } = useAuth();
-    const { getApplication, updateApplicationStatus, downloadApplicationPdf, isLoading } = useJobs();
+    const { getApplication, updateApplicationStatus, isLoading } = useJobs();
     const [application, setApplication] = useState<JobApplication | null>(null);
     const [matchBreakdown, setMatchBreakdown] = useState<any>(null);
 

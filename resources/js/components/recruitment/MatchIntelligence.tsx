@@ -7,7 +7,6 @@ import {
     Info,
     Clock,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +15,7 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { Separator } from "@/components/ui/separator";
+
 
 interface MatchIntelligenceProps {
     data: {

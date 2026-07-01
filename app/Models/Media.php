@@ -74,9 +74,22 @@ class Media extends Model
      */
     public function getThumbnailUrlAttribute(): string
     {
-        // Currently we don't generate separate thumbnails, but we can easily 
-        // add logic here later. Using the same URL for now but prioritized in frontend.
-        return $this->url;
+        if ($this->is_external || !$this->is_image) {
+            return $this->url;
+        }
+
+        // Make URL relative to handle proxying and port differences
+        static $appUrl = null;
+        if ($appUrl === null) {
+            $appUrl = config('app.url');
+        }
+        
+        $thumbUrl = url("/media/{$this->id}/thumbnail");
+        if (! empty($appUrl) && str_starts_with($thumbUrl, $appUrl)) {
+            return str_replace($appUrl, '', $thumbUrl);
+        }
+        
+        return $thumbUrl;
     }
 
     /**

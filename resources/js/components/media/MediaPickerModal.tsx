@@ -41,6 +41,7 @@ export default function MediaPickerModal({
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
     const [activeTab, setActiveTab] = useState<'library' | 'upload'>('library');
+    const [page, setPage] = useState(1);
 
     // Debounce search query
     useEffect(() => {
@@ -48,10 +49,10 @@ export default function MediaPickerModal({
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
-    const { data: mediaResponse, isLoading } = useQuery<{ data: MediaItem[] }>({
-        queryKey: ['media', { search: debouncedSearch, type: accept, mine: showOnlyMine }],
+    const { data: mediaResponse, isLoading } = useQuery<{ data: MediaItem[], last_page: number }>({
+        queryKey: ['media', { search: debouncedSearch, type: accept, mine: showOnlyMine, page }],
         queryFn: async () => {
-            const params: Record<string, any> = { per_page: 30 };
+            const params: Record<string, any> = { per_page: 30, page };
             if (debouncedSearch) params.search = debouncedSearch;
             if (accept !== 'all') params.type = accept;
             if (showOnlyMine) params.mine = true;
@@ -63,12 +64,18 @@ export default function MediaPickerModal({
         staleTime: 5 * 60 * 1000, // Cache for 5 minutes
     });
 
+    // Reset page when search changes
+    useEffect(() => {
+        setPage(1);
+    }, [debouncedSearch, accept, showOnlyMine]);
+
     const media = useMemo(() => mediaResponse?.data || [], [mediaResponse]);
 
     useEffect(() => {
         if (open) {
             setSelectedIds(new Set());
             setActiveTab('library');
+            setPage(1);
         }
     }, [open]);
 
@@ -176,6 +183,31 @@ export default function MediaPickerModal({
                                 </div>
                             )}
                         </div>
+
+                        {/* Pagination */}
+                        {mediaResponse?.last_page && mediaResponse.last_page > 1 && (
+                            <div className="flex justify-center gap-2 pt-4 border-t border-border/50 shrink-0 mt-2">
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                                    disabled={page === 1}
+                                    size="sm"
+                                >
+                                    Previous
+                                </Button>
+                                <span className="flex items-center px-4 text-sm text-muted-foreground">
+                                    Page {page} of {mediaResponse.last_page}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setPage(p => Math.min(mediaResponse.last_page, p + 1))}
+                                    disabled={page === mediaResponse.last_page}
+                                    size="sm"
+                                >
+                                    Next
+                                </Button>
+                            </div>
+                        )}
                     </TabsContent>
 
                     <TabsContent value="upload" className="flex-1 mt-4">

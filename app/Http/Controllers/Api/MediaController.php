@@ -308,6 +308,85 @@ class MediaController extends Controller
     }
 
     /**
+     * Get a media thumbnail.
+     */
+    public function thumbnail(Request $request, Media $media)
+    {
+        if (!$media->is_image || $media->is_external) {
+            return redirect($media->url);
+        }
+
+        $path = Storage::disk($media->disk)->path($media->path);
+        
+        if (!file_exists($path)) {
+            return redirect($media->url);
+        }
+
+        $thumbDir = storage_path('app/public/thumbnails');
+        if (!is_dir($thumbDir)) {
+            mkdir($thumbDir, 0755, true);
+        }
+
+        $thumbPath = $thumbDir . '/' . $media->id . '.jpg';
+
+        if (file_exists($thumbPath)) {
+            return response()->file($thumbPath);
+        }
+
+        // Generate thumbnail
+        try {
+            $imageInfo = @getimagesize($path);
+            if (!$imageInfo) {
+                return redirect($media->url);
+            }
+
+            list($origWidth, $origHeight, $type) = $imageInfo;
+            
+            $targetWidth = 300;
+            $targetHeight = (int) ($origHeight * ($targetWidth / $origWidth));
+
+            $source = match ($type) {
+                IMAGETYPE_JPEG => @imagecreatefromjpeg($path),
+                IMAGETYPE_PNG => @imagecreatefrompng($path),
+                IMAGETYPE_WEBP => @imagecreatefromwebp($path),
+                IMAGETYPE_GIF => @imagecreatefromgif($path),
+                default => false,
+            };
+
+            if (!$source) {
+                return redirect($media->url);
+            }
+
+            $thumb = imagecreatetruecolor($targetWidth, $targetHeight);
+            
+            // Handle transparency for PNG/WEBP
+            if ($type === IMAGETYPE_PNG || $type === IMAGETYPE_WEBP) {
+                imagealphablending($thumb, false);
+                imagesavealpha($thumb, true);
+                $transparent = imagecolorallocatealpha($thumb, 255, 255, 255, 127);
+                imagefilledrectangle($thumb, 0, 0, $targetWidth, $targetHeight, $transparent);
+            }
+
+            imagecopyresampled($thumb, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $origWidth, $origHeight);
+            
+            if ($type === IMAGETYPE_PNG || $type === IMAGETYPE_WEBP) {
+                $thumbPath = $thumbDir . '/' . $media->id . '.png';
+                imagepng($thumb, $thumbPath, 6);
+            } else {
+                imagejpeg($thumb, $thumbPath, 80);
+            }
+            
+            imagedestroy($thumb);
+            imagedestroy($source);
+
+            return response()->file($thumbPath);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Thumbnail generation failed: ' . $e->getMessage());
+            return redirect($media->url);
+        }
+    }
+
+    /**
      * Delete a media item.
      */
     public function destroy(Request $request, Media $media): JsonResponse

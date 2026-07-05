@@ -22,8 +22,14 @@ import {
 } from "@/components/ui/dialog";
 import axios from "axios";
 import { format } from "date-fns";
+import { motion } from "framer-motion";
 
 import RecommendedJobsWidget from "@/components/dashboard/RecommendedJobsWidget";
+import OnboardingBanner from "@/components/dashboard/OnboardingBanner";
+import DashboardBanner from "@/components/dashboard/DashboardBanner";
+import TimeGreeting from "@/components/dashboard/TimeGreeting";
+import ActionFeedWidget from "@/components/dashboard/ActionFeedWidget";
+import { useDashboardData } from "@/hooks/useDashboardData";
 
 const isValidDate = (date: any) => {
     return date && !isNaN(new Date(date).getTime());
@@ -32,6 +38,7 @@ const isValidDate = (date: any) => {
 const RecruitmentHome = () => {
     const { user, isLoading: authLoading, isCompany } = useAuth();
     const navigate = useNavigate();
+    const { pendingActions } = useDashboardData();
 
     const [stats, setStats] = useState<any>(null);
     const [recommendedJobs, setRecommendedJobs] = useState<any[]>([]);
@@ -93,11 +100,42 @@ const RecruitmentHome = () => {
     // Safety check if redirected
     if (!stats) return null;
 
-    const showIncompleteAlert = !user?.onboarding?.is_complete;
-
     return (
         <>
             <div className="space-y-8 pb-8">
+                {/* 1. Welcome Greeting */}
+                <motion.div
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                >
+                    <TimeGreeting />
+                </motion.div>
+
+                {/* 2. Hero Banner */}
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 }}
+                >
+                    <DashboardBanner />
+                </motion.div>
+
+                {/* 3. Onboarding (If incomplete) */}
+                <OnboardingBanner />
+
+                {/* 4. Priority Actions */}
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15 }}
+                >
+                    <ActionFeedWidget
+                        actions={pendingActions}
+                        title="Pending Actions"
+                        emptyMessage="No pending actions right now!"
+                    />
+                </motion.div>
+
                 {/* Dynamic Commission Notice */}
                 {(stats.outstanding_fees > 0 || isCommissionNoticeOpen) && (
                     <Alert className={`${stats.outstanding_fees > 0 ? 'bg-orange-50/50 border-orange-200 text-orange-900 dark:bg-orange-950/20 dark:border-orange-900/50 dark:text-orange-200' : 'bg-blue-50/50 border-blue-200 text-blue-900 dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-200'} transition-all`}>
@@ -132,28 +170,6 @@ const RecruitmentHome = () => {
                     </Alert>
                 )}
 
-
-                {/* Header */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Recruitment Dashboard</h1>
-                        <p className="text-muted-foreground mt-1">
-                            Welcome back, {user?.name}. Here's what's happening with your job search.
-                        </p>
-                    </div>
-                    <div className="flex gap-2">
-                        <Button variant="outline" asChild>
-                            <Link to="/dashboard/recruitment/saved">
-                                Saved Jobs
-                            </Link>
-                        </Button>
-                        <Button asChild>
-                            <Link to="/jobs">
-                                <Search className="mr-2 h-4 w-4" /> Browse Jobs
-                            </Link>
-                        </Button>
-                    </div>
-                </div>
 
                 {/* KPIs */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

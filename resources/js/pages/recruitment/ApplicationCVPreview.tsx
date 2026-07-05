@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { MapPin, Mail, Phone, ExternalLink } from "lucide-react";
+import axios from "axios";
 
 const ApplicationCVPreview = () => {
     const { id } = useParams();
@@ -80,8 +81,25 @@ const ApplicationCVPreview = () => {
         return () => window.removeEventListener('resize', handleResize);
     }, [loading]);
 
-    const handlePrint = () => {
-        window.print();
+    const handlePrint = async () => {
+        try {
+            const response = await axios.get(`/recruitment/pdf/applications/${id}/export`, {
+                responseType: 'blob',
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                }
+            });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Application_${id}.pdf`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error('Failed to download PDF:', err);
+        }
     };
 
     if (loading) {

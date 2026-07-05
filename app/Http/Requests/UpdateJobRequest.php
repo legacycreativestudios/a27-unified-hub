@@ -26,7 +26,6 @@ class UpdateJobRequest extends FormRequest
         return [
             'category_ids' => ['sometimes', 'array'],
             'category_ids.*' => ['exists:job_categories,id'],
-            'job_industry_id' => ['sometimes', 'exists:job_industries,id'],
             'benefit_ids' => ['nullable', 'array'],
             'benefit_ids.*' => ['exists:job_benefits,id'],
             'title' => ['sometimes', 'string', 'max:255'],

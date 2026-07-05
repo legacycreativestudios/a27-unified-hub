@@ -117,7 +117,11 @@ class AdminRecruitmentController extends Controller
                 'kpis' => [
                     'active_jobs' => $activeJobsCount,
                     'total_applications' => $totalApps,
+                    'new_applications' => JobApplication::where('status', 'pending')->count(),
                     'scheduled_interviews' => Interview::where('scheduled_at', '>=', now())->count(),
+                    'new_interviews' => Interview::where('created_at', '>=', now()->subDays(7))->count(),
+                    'hired_candidates' => JobApplication::where('status', 'hired')->count(),
+                    'safety_alerts' => \App\Models\JobReport::where('status', 'pending')->count(),
                 ],
                 'pipeline' => $formattedPipeline,
                 'trends' => $last6Months->values(),

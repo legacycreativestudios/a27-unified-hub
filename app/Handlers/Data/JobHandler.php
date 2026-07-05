@@ -3,8 +3,6 @@
 namespace App\Handlers\Data;
 
 use App\Contracts\DataHandlerInterface;
-use App\Models\JobCategory;
-use App\Models\JobIndustry;
 use App\Models\JobListing;
 use App\Models\User;
 use App\Models\WorkMode;
@@ -97,11 +95,6 @@ class JobHandler implements DataHandlerInterface
             ['slug' => Str::slug($row['category'])]
         );
 
-        $industry = JobIndustry::firstOrCreate(
-            ['name' => $row['industry']],
-            ['slug' => Str::slug($row['industry'])]
-        );
-
         $workMode = WorkMode::firstOrCreate(['name' => $row['work_mode']]);
 
         $employer = User::where('company_name', $row['company'])
@@ -112,7 +105,6 @@ class JobHandler implements DataHandlerInterface
             'employer_id' => $employer?->id,
             'title' => $row['title'],
             'location' => $row['location'],
-            'job_industry_id' => $industry->id,
             'work_mode_id' => $workMode->id,
             'salary_min' => $row['salary_min'],
             'salary_max' => $row['salary_max'],

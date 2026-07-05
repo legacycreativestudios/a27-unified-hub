@@ -68,8 +68,7 @@ const formSchema = z.object({
     preferred_job_type: z.array(z.string()).min(1, "Preferred Job Type is required for vetting"),
     experience_level: z.string().min(1, "Experience level is required for vetting"),
     education_level: z.array(z.string()).min(1, "Education level is required for vetting"),
-    job_industry_id: z.number({ required_error: "Primary Industry is required for vetting" }),
-    job_category_ids: z.array(z.number()).optional(),
+    job_category_ids: z.array(z.number()).min(1, { message: "Please select at least one job category" }),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -93,7 +92,7 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
         setExpandedEdu(prev => prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index]);
     };
 
-    const { data: masterData } = useMasterData(['employment-types', 'experience-levels', 'education-levels', 'skills', 'industries', 'categories']);
+    const { data: masterData } = useMasterData(['employment-types', 'experience-levels', 'education-levels', 'skills', 'categories']);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -109,7 +108,6 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
             preferred_job_type: [],
             experience_level: "",
             education_level: [],
-            job_industry_id: undefined,
             job_category_ids: [],
         },
     });
@@ -160,8 +158,7 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
                         preferred_job_type: primary.preferred_job_type || [],
                         experience_level: primary.experience_level || "",
                         education_level: primary.education_level || [],
-                        job_industry_id: primary.job_industry_id,
-                        job_category_ids: primary.job_category_ids || [],
+                        job_category_ids: primary.job_category_ids ? primary.job_category_ids.map(Number) : [],
                     });
                 } else {
                     // No resume found, try to pre-fill from Profile
@@ -228,7 +225,7 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
         if (errors.preferred_job_type) { toast.error("Please select a preferred job type"); return; }
         if (errors.experience_level) { toast.error(errors.experience_level.message); return; }
         if (errors.education_level) { toast.error(errors.education_level.message); return; }
-        if (errors.job_industry_id) { toast.error("Please select a primary industry"); return; }
+        if (errors.job_category_ids) { toast.error("Please select a job category"); return; }
 
         if (errors.experience) {
             const errorIndex = errors.experience.findIndex((e: any) => e !== undefined);
@@ -530,41 +527,13 @@ const CVBuilderComponent = ({ hideHeader = false }: CVBuilderComponentProps) => 
                                         <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                                         Targeting & Sectors
                                     </h4>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <FormField
-                                            control={form.control}
-                                            name="job_industry_id"
-                                            render={({ field }) => (
-                                                <FormItem>
-                                                    <FormLabel>Primary Industry <span className="text-red-500">*</span></FormLabel>
-                                                    <FormControl>
-                                                        <Select
-                                                            value={field.value?.toString() || ""}
-                                                            onValueChange={(val) => field.onChange(val ? parseInt(val) : null)}
-                                                        >
-                                                            <SelectTrigger className="bg-background">
-                                                                <SelectValue placeholder="Select an industry..." />
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                {masterData?.['industries']?.map((i: any) => (
-                                                                    <SelectItem key={i.id} value={i.id.toString()}>
-                                                                        {i.name}
-                                                                    </SelectItem>
-                                                                )) || <SelectItem value="none" disabled>No industries available</SelectItem>}
-                                                            </SelectContent>
-                                                        </Select>
-                                                    </FormControl>
-                                                    <FormDescription className="text-[10px]">Select the industry you primarily focus on.</FormDescription>
-                                                    <FormMessage />
-                                                </FormItem>
-                                            )}
-                                        />
+                                    <div className="grid grid-cols-1 gap-6">
                                         <FormField
                                             control={form.control}
                                             name="job_category_ids"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Preferred Job Categories (Optional)</FormLabel>
+                                                    <FormLabel>Preferred Job Categories <span className="text-red-500">*</span></FormLabel>
                                                     <FormControl>
                                                         <PopupSelector
                                                             multi={true}

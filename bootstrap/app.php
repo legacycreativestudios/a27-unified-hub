@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'admin_or_staff' => \App\Http\Middleware\EnsureUserIsAdminOrStaff::class,
             'honeypot' => \App\Http\Middleware\HoneypotMiddleware::class,
             'feature' => \App\Http\Middleware\CheckFeatureEnabled::class,
         ]);

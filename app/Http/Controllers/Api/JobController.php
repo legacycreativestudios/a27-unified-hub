@@ -129,18 +129,6 @@ class JobController extends Controller
     }
 
     /**
-     * Get job industries
-     */
-    public function industries(): JsonResponse
-    {
-        $industries = \App\Models\JobIndustry::where('is_active', true)
-            ->orderBy('name')
-            ->get();
-
-        return response()->json($industries);
-    }
-
-    /**
      * Show single job
      */
     public function show(Request $request, string $identifier): JsonResponse
@@ -390,7 +378,6 @@ class JobController extends Controller
         $jobData = [
             'employer_id' => $user->id,
             'title' => $validated['title'],
-            'job_industry_id' => $validated['job_industry_id'] ?? null,
             'is_featured' => (bool) ($user->isAdmin() && $request->input('is_featured')),
             'status' => ($isActive && ($user->isAdmin() || $user->isStaff())) ? 'active' : ($isActive ? 'pending' : 'draft'),
             'published_at' => $isActive ? now() : null,
@@ -398,7 +385,7 @@ class JobController extends Controller
         ];
 
         $optionalFields = [
-            'job_industry_id', 'excerpt', 'description', 'requirements', 'salary_min', 'salary_max',
+            'excerpt', 'description', 'requirements', 'salary_min', 'salary_max',
             'location', 'city', 'state', 'job_type', 'experience_level',
             'screening_criteria', 'screening_questions',
         ];

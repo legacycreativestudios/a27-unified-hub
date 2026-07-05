@@ -17,7 +17,6 @@ class JobListing extends Model
     protected $fillable = [
         'employer_id',
         'job_category_id', // legacy support
-        'job_industry_id',
         'work_mode_id',
         'title',
         'slug',
@@ -88,11 +87,6 @@ class JobListing extends Model
     public function employer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'employer_id');
-    }
-
-    public function industry(): BelongsTo
-    {
-        return $this->belongsTo(JobIndustry::class, 'job_industry_id');
     }
 
     public function workMode(): BelongsTo

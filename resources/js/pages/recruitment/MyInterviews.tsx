@@ -118,7 +118,7 @@ const MyInterviews = () => {
             <div className="max-w-5xl mx-auto space-y-8">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight">
+                        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
                             {(isAdmin || isStaff) ? "Global Interview Management" : (isCompany ? "Interview Management" : "My Interviews")}
                         </h1>
                         <p className="text-muted-foreground mt-1 text-lg">
@@ -133,19 +133,19 @@ const MyInterviews = () => {
 
                     <div className="flex flex-col gap-4 w-full md:w-auto">
                         {(isAdmin || isStaff) && (
-                            <Tabs value={viewScope} onValueChange={(v: any) => setViewScope(v)} className="w-full">
-                                <TabsList className="grid w-full grid-cols-2">
-                                    <TabsTrigger value="global" className="text-xs uppercase font-bold tracking-wider">Global Schedule</TabsTrigger>
-                                    <TabsTrigger value="mine" className="text-xs uppercase font-bold tracking-wider">My Interviews</TabsTrigger>
+                            <Tabs value={viewScope} onValueChange={(v: any) => setViewScope(v)} className="w-full border-b border-border/50">
+                                <TabsList className="h-10 bg-transparent p-0 justify-start gap-8 w-full rounded-none">
+                                    <TabsTrigger value="global" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-[14px] text-muted-foreground data-[state=active]:text-foreground transition-all capitalize tracking-wide">Global Schedule</TabsTrigger>
+                                    <TabsTrigger value="internal" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-[14px] text-muted-foreground data-[state=active]:text-foreground transition-all capitalize tracking-wide">Internal Interviews</TabsTrigger>
                                 </TabsList>
                             </Tabs>
                         )}
-                        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                            <TabsList className="grid w-full grid-cols-2">
-                                <TabsTrigger value="list" className="flex items-center gap-2">
+                        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full border-b border-border/50">
+                            <TabsList className="h-10 bg-transparent p-0 justify-start gap-8 w-full rounded-none">
+                                <TabsTrigger value="list" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-[13px] text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-2">
                                     <Calendar className="h-4 w-4" /> List
                                 </TabsTrigger>
-                                <TabsTrigger value="calendar" className="flex items-center gap-2">
+                                <TabsTrigger value="calendar" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-[13px] text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-2">
                                     <CalendarPlus className="h-4 w-4" /> Calendar
                                 </TabsTrigger>
                             </TabsList>
@@ -188,10 +188,10 @@ const MyInterviews = () => {
                                         </div>
                                         <h3 className="text-xl font-semibold">No interviews scheduled yet</h3>
                                         <p className="text-muted-foreground max-w-xs mx-auto mt-2 text-sm sm:text-base">
-                                            {isAdmin
+                                            {(isAdmin || isStaff)
                                                 ? (viewScope === 'global'
                                                     ? "No interviews have been scheduled across the entire platform yet."
-                                                    : "You haven't scheduled any personal interviews with candidates yet.")
+                                                    : "No internal interviews have been scheduled yet.")
                                                 : (isCompany
                                                     ? "You haven't scheduled any interviews yet. Visit the Applications page to invite candidates."
                                                     : "When an employer invites you for an interview (after you accept their initial invitation and apply), it will appear here.")
@@ -210,28 +210,28 @@ const MyInterviews = () => {
                         ) : (
                             <div className="space-y-4">
                                 {interviews.map((interview) => (
-                                    <Card key={interview.id} className="group hover:border-primary/50 transition-all duration-300 overflow-hidden">
+                                    <Card key={interview.id} className="group bg-card border-transparent shadow-sm hover:shadow-md hover:border-border/50 transition-all duration-300 overflow-hidden">
                                         <div className="p-3">
-                                            <div className="flex flex-col md:flex-row md:items-center gap-3">
+                                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
                                                 {/* Left: Date & Core Info */}
-                                                <div className="flex items-center gap-3 flex-1 min-w-0">
-                                                    <div className="bg-primary/5 dark:bg-primary/10 text-primary rounded-lg h-12 w-12 flex flex-col items-center justify-center min-w-[3rem] border border-primary/10 shrink-0">
-                                                        <span className="text-[8px] font-black uppercase tracking-tighter opacity-70 leading-none">{format(parseISO(interview.scheduled_at), 'MMM')}</span>
-                                                        <span className="text-xl font-black leading-none">{format(parseISO(interview.scheduled_at), 'd')}</span>
+                                                <div className="flex items-center gap-4 flex-1 min-w-0">
+                                                    <div className="bg-muted text-foreground rounded-full h-12 w-12 flex flex-col items-center justify-center min-w-[3rem] border-transparent shrink-0 shadow-sm">
+                                                        <span className="text-[9px] font-bold uppercase tracking-widest opacity-60 leading-none">{format(parseISO(interview.scheduled_at), 'MMM')}</span>
+                                                        <span className="text-xl font-black leading-none mt-0.5">{format(parseISO(interview.scheduled_at), 'd')}</span>
                                                     </div>
 
                                                     <div className="min-w-0 flex-1">
-                                                        <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                                                            <h4 className="font-bold text-base truncate group-hover:text-primary transition-colors">
+                                                        <div className="flex items-center gap-3 flex-wrap mb-1">
+                                                            <h4 className="font-bold text-base truncate group-hover:text-blue-500 transition-colors">
                                                                 {interview.application?.job?.title || "Job Interview"}
                                                             </h4>
-                                                            <div className="flex items-center gap-1">
-                                                                <Badge variant="outline" className="text-[8px] uppercase font-bold py-0 h-4 px-1.5 border-primary/20">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <Badge variant="outline" className="text-[10px] capitalize font-bold py-0 h-5 px-2.5 rounded-full border-border/50 text-foreground bg-transparent shadow-none">
                                                                     {getTypeIcon(interview.type)}
                                                                     <span className="ml-1">{interview.type}</span>
                                                                 </Badge>
                                                                 <Badge variant={interview.status === 'scheduled' ? 'default' : interview.status === 'completed' ? 'secondary' : 'outline'}
-                                                                    className="text-[8px] uppercase font-bold py-0 h-4 px-1.5"
+                                                                    className={`text-[10px] capitalize font-bold py-0 h-5 px-2.5 rounded-full shadow-none ${interview.status === 'scheduled' ? 'bg-green-500/10 text-green-600 hover:bg-green-500/20' : ''}`}
                                                                 >
                                                                     {interview.status}
                                                                 </Badge>
@@ -259,15 +259,15 @@ const MyInterviews = () => {
                                                 </div>
 
                                                 {/* Right: Actions */}
-                                                <div className="flex items-center gap-1.5 justify-end shrink-0">
+                                                <div className="flex items-center gap-2 justify-end shrink-0">
                                                     {(isCompany || isAdmin || isStaff) && interview.application?.job?.employer?.id === user?.id && interview.status === 'scheduled' && (
                                                         <Button
                                                             variant="outline"
                                                             size="sm"
-                                                            className="h-8 px-3 text-[10px] font-bold border-primary/20 hover:bg-primary/5 text-primary"
+                                                            className="h-8 px-4 text-[11px] font-bold rounded-full border-border/50 hover:bg-muted text-foreground shadow-none"
                                                             onClick={() => setFeedbackModal({ open: true, interview })}
                                                         >
-                                                            <CheckCircle2 className="mr-1.5 h-3 w-3" />
+                                                            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
                                                             Complete
                                                         </Button>
                                                     )}
@@ -275,11 +275,11 @@ const MyInterviews = () => {
                                                         <Button
                                                             variant={isMeetingActive(interview.scheduled_at) ? "default" : "outline"}
                                                             size="sm"
-                                                            className="h-8 px-3 text-[10px] font-bold shrink-0"
+                                                            className={`h-8 px-4 text-[11px] font-bold shrink-0 rounded-full shadow-none ${!isMeetingActive(interview.scheduled_at) ? 'border-border/50 hover:bg-muted text-foreground' : 'bg-blue-600 hover:bg-blue-700 text-white'}`}
                                                             asChild
                                                         >
                                                             <a href={interview.meeting_link || interview.location} target="_blank" rel="noreferrer">
-                                                                <Video className="mr-1.5 h-3 w-3" />
+                                                                <Video className="mr-1.5 h-3.5 w-3.5" />
                                                                 {isMeetingActive(interview.scheduled_at) ? "Join" : "Link"}
                                                             </a>
                                                         </Button>
@@ -288,16 +288,16 @@ const MyInterviews = () => {
                                                         <Button
                                                             variant="outline"
                                                             size="sm"
-                                                            className="h-8 px-3 text-[10px] font-bold shrink-0"
+                                                            className="h-8 px-4 text-[11px] font-bold shrink-0 rounded-full border-border/50 hover:bg-muted text-foreground shadow-none"
                                                             asChild
                                                         >
                                                             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(interview.location)}`} target="_blank" rel="noreferrer">
-                                                                <MapPin className="mr-1.5 h-3 w-3" />
+                                                                <MapPin className="mr-1.5 h-3.5 w-3.5" />
                                                                 Directions
                                                             </a>
                                                         </Button>
                                                     )}
-                                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0" asChild title="Add to Calendar">
+                                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0 rounded-full hover:bg-muted text-muted-foreground" asChild title="Add to Calendar">
                                                         <a href={getAddToCalendarUrl(interview)} target="_blank" rel="noreferrer">
                                                             <CalendarPlus className="h-4 w-4" />
                                                         </a>
@@ -387,7 +387,7 @@ const MyInterviews = () => {
                                     <div className="space-y-4">
                                         {interviewsOnSelectedDate.map((interview) => (
                                             <div key={interview.id} className="relative pl-4 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-primary before:rounded-full group">
-                                                <div className="bg-card border p-3 rounded-xl group-hover:shadow-md transition-all">
+                                                <div className="bg-card border border-transparent shadow-sm p-4 rounded-xl group-hover:shadow-md group-hover:border-border/50 transition-all">
                                                     <div className="flex justify-between items-start mb-2">
                                                         <div className="space-y-0.5">
                                                             <p className="text-[10px] font-black uppercase text-primary tracking-widest leading-none">
@@ -407,11 +407,11 @@ const MyInterviews = () => {
                                                     </div>
                                                     <div className="flex gap-1.5 pt-1 border-t border-border/10 mt-2">
                                                         {interview.type === 'video' && (interview.meeting_link || interview.location) && (
-                                                            <Button size="sm" className="h-7 text-[10px] font-bold px-2" asChild>
+                                                            <Button size="sm" className="h-8 text-[10px] font-bold px-4 rounded-full shadow-none bg-blue-600 hover:bg-blue-700 text-white" asChild>
                                                                 <a href={interview.meeting_link || interview.location} target="_blank" rel="noreferrer">Join</a>
                                                             </Button>
                                                         )}
-                                                        <Button variant="outline" size="sm" className="h-7 text-[10px] font-bold px-2" asChild>
+                                                        <Button variant="outline" size="sm" className="h-8 text-[10px] font-bold px-4 rounded-full shadow-none border-border/50 hover:bg-muted text-foreground" asChild>
                                                             <Link to={isCompany
                                                                 ? `/dashboard/recruitment/employer/applications/${interview.job_application_id}`
                                                                 : `/dashboard/recruitment/my-applications`
@@ -420,7 +420,8 @@ const MyInterviews = () => {
                                                         {(isCompany || isAdmin || isStaff) && interview.scheduler_id === user?.id && interview.status === 'scheduled' && (
                                                             <Button
                                                                 size="sm"
-                                                                className="h-7 text-[10px] font-bold px-2"
+                                                                variant="outline"
+                                                                className="h-8 text-[10px] font-bold px-4 rounded-full shadow-none border-border/50 hover:bg-muted text-foreground"
                                                                 onClick={() => setFeedbackModal({ open: true, interview })}
                                                             >
                                                                 Rate

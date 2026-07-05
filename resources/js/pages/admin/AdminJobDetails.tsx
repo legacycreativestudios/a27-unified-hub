@@ -222,7 +222,7 @@ const AdminJobDetails = () => {
     });
 
     return (
-        <div className="max-w-6xl mx-auto space-y-0 pb-20 border-x-0 md:border-x border-muted/10 min-h-screen">
+        <div className="max-w-6xl mx-auto space-y-0 pb-20 bg-transparent min-h-screen">
             <Tabs defaultValue="details" onValueChange={(val) => {
                 setCurrentTab(val);
                 if (val === 'matches') fetchMatches();
@@ -241,7 +241,7 @@ const AdminJobDetails = () => {
                             <div className="space-y-3">
                                 <div className="flex flex-wrap items-center gap-4">
                                     <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground">{job.title}</h1>
-                                    <Badge variant={job.status === 'active' ? 'default' : 'secondary'} className="rounded-none px-2 py-0.5 font-bold text-[10px] bg-primary/10 text-primary border-none lowercase">
+                                    <Badge variant={job.status === 'active' ? 'default' : 'secondary'} className="rounded-full px-3 py-1 font-bold text-[10px] bg-green-500/20 text-green-500 border-none capitalize tracking-wide shadow-none">
                                         {job.status}
                                     </Badge>
                                 </div>
@@ -258,20 +258,20 @@ const AdminJobDetails = () => {
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2 w-full md:w-auto">
-                                <Button asChild variant="outline" size="sm" className="flex-1 md:flex-none h-10 px-6 font-bold text-[11px] border-muted/30 hover:bg-primary/5 hover:text-primary transition-all rounded-none">
+                            <div className="flex items-center gap-3 w-full md:w-auto mt-4 md:mt-0">
+                                <Button asChild variant="outline" size="sm" className="flex-1 md:flex-none h-10 px-6 font-bold text-[12px] border-border/50 hover:bg-muted text-foreground transition-all rounded-full bg-transparent shadow-none">
                                     <a href={`/jobs/${job.slug || id}`} target="_blank" rel="noopener noreferrer">
-                                        <Eye size={14} className="mr-2" /> View portal
+                                        <Eye size={16} className="mr-2" /> View portal
                                     </a>
                                 </Button>
-                                <Button asChild variant="outline" size="sm" className="flex-1 md:flex-none h-10 px-6 font-bold text-[11px] border-muted/30 hover:bg-primary/5 hover:text-primary transition-all rounded-none">
+                                <Button asChild variant="outline" size="sm" className="flex-1 md:flex-none h-10 px-6 font-bold text-[12px] border-border/50 hover:bg-muted text-foreground transition-all rounded-full bg-transparent shadow-none">
                                     <Link to={`/dashboard/admin/jobs/${id}/edit`}>
-                                        <Edit size={14} className="mr-2" /> Edit job
+                                        <Edit size={16} className="mr-2" /> Edit job
                                     </Link>
                                 </Button>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="outline" size="sm" className="h-10 px-4 border-muted/30 hover:bg-primary/5 transition-all rounded-none">
+                                        <Button variant="outline" size="sm" className="h-10 w-10 px-0 border-border/50 hover:bg-muted text-foreground transition-all rounded-full bg-transparent shadow-none">
                                             <MoreVertical size={16} />
                                         </Button>
                                     </DropdownMenuTrigger>
@@ -306,75 +306,73 @@ const AdminJobDetails = () => {
                     </div>
                 </div>
 
-                {/* Zero-Box Visibility Configuration Row */}
-                <div className="px-4 md:px-6 py-4 border-b border-muted/10 bg-muted/[0.02]">
+                {/* Material Visibility Configuration Row */}
+                <div className="px-4 md:px-6 py-4 bg-transparent border-b border-border/50">
                     <div className="flex items-center gap-6">
                         <div className="flex items-center gap-3">
-                            <span className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">Promote this job</span>
+                            <span className="text-[12px] font-medium text-muted-foreground whitespace-nowrap">Promote this job</span>
                             <Switch checked={job.is_featured === 1} onCheckedChange={() => handleToggleFeatured()} />
-                            <span className="text-[11px] font-semibold text-foreground">{job.is_featured ? 'Featured listing' : 'Standard listing'}</span>
+                            <span className="text-[12px] font-semibold text-foreground">{job.is_featured ? 'Featured listing' : 'Standard listing'}</span>
                         </div>
                     </div>
                 </div>
-                {/* Zero-Box High-Density Stats Bar - 4 Columns Mobile/Desktop - Color Coded */}
-                <div className="grid grid-cols-4 items-start py-6 border-b border-muted/10 px-4 md:px-6 bg-muted/[0.01]">
-                        <div className="flex flex-col gap-1 px-1">
-                            <span className="text-[10px] font-bold text-muted-foreground/50">Views</span>
-                            <div className="flex items-center">
-                                <span className="text-xl sm:text-2xl font-bold tracking-tight text-indigo-500">{insights?.views || job.views_count || 0}</span>
+                {/* Material Stats Bar - Clean Typography */}
+                <div className="grid grid-cols-4 items-start py-8 px-4 md:px-6 bg-transparent">
+                        <div className="flex flex-col gap-1">
+                            <span className="text-[11px] font-semibold text-muted-foreground">Views</span>
+                            <div className="flex items-center mt-1">
+                                <span className="text-xl sm:text-3xl font-normal tracking-tight text-blue-400">{insights?.views || job.views_count || 0}</span>
                             </div>
                         </div>
 
-                        <div className="flex flex-col gap-1 border-l border-muted/20 px-2 sm:pl-8">
-                            <span className="text-[10px] font-bold text-muted-foreground/50">Applications</span>
-                            <div className="flex items-center">
-                                <span className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-500">{insights?.total_applications || job.applications_count || 0}</span>
+                        <div className="flex flex-col gap-1">
+                            <span className="text-[11px] font-semibold text-muted-foreground">Applications</span>
+                            <div className="flex items-center mt-1">
+                                <span className="text-xl sm:text-3xl font-normal tracking-tight text-green-400">{insights?.total_applications || job.applications_count || 0}</span>
                             </div>
                         </div>
 
-                        <div className="flex flex-col gap-1 border-l border-muted/20 px-2 sm:pl-8">
-                            <span className="text-[10px] font-bold text-muted-foreground/50">Budget</span>
-                            <div className="flex flex-col">
-                                <span className="text-sm sm:text-base font-bold tracking-tight text-amber-500">
+                        <div className="flex flex-col gap-1">
+                            <span className="text-[11px] font-semibold text-muted-foreground">Budget</span>
+                            <div className="flex flex-col mt-1">
+                                <span className="text-base sm:text-xl font-bold tracking-tight text-yellow-500">
                                     {job.salary_min ? `₦${(job.salary_min / 1000).toFixed(0)}k+` : 'Flexible'}
                                 </span>
-                                <span className="hidden sm:inline text-[9px] font-medium text-muted-foreground opacity-60 italic">Market rate</span>
                             </div>
                         </div>
 
-                        <div className="flex flex-col gap-1 border-l border-muted/20 px-2 sm:pl-8">
-                            <span className="text-[10px] font-bold text-muted-foreground/50">Role type</span>
-                            <div className="flex flex-col">
-                                <span className="text-sm sm:text-base font-bold tracking-tight capitalize truncate text-violet-500">{job.job_type?.split('-')[0]}</span>
-                                <span className="hidden sm:inline text-[9px] font-medium text-muted-foreground opacity-60 italic">Contract</span>
+                        <div className="flex flex-col gap-1">
+                            <span className="text-[11px] font-semibold text-muted-foreground">Role type</span>
+                            <div className="flex flex-col mt-1">
+                                <span className="text-base sm:text-xl font-bold tracking-tight capitalize truncate text-purple-400">{job.job_type?.split('-')[0]}</span>
                             </div>
                         </div>
                     </div>
 
                     {/* Minimalist Tabs Header */}
-                {/* Minimalist Tabs Header with Integrated Controls */}
-                <div className="pt-2 border-b border-muted/10 flex flex-col md:flex-row md:items-center justify-between gap-4 px-4 md:px-6 bg-muted/[0.02]">
+                {/* Material Tabs Header with Integrated Controls */}
+                <div className="pt-4 border-b border-border/50 flex flex-col md:flex-row md:items-center justify-between gap-4 px-4 md:px-6 bg-transparent">
                     <TabsList className="h-10 bg-transparent p-0 justify-start gap-8 md:gap-12 rounded-none">
                             <TabsTrigger
                                 value="details"
-                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-xs text-muted-foreground/60 data-[state=active]:text-foreground transition-all"
+                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-[13px] text-muted-foreground data-[state=active]:text-foreground transition-all"
                             >
                                 Job details
                             </TabsTrigger>
                             <TabsTrigger
                                 value="applicants"
-                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-xs text-muted-foreground/60 data-[state=active]:text-foreground transition-all flex items-center gap-2"
+                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-[13px] text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-2"
                             >
                                 Applications
                                 {(insights?.total_applications > 0 || job.applications_count > 0) && (
-                                    <span className="bg-primary/5 text-primary text-[10px] font-bold px-1.5 rounded-full">
+                                    <span className="bg-yellow-500/20 text-yellow-500 text-[10px] font-bold px-2 rounded-full">
                                         {insights?.total_applications || job.applications_count}
                                     </span>
                                 )}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="matches"
-                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-amber-500 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-xs text-muted-foreground/60 data-[state=active]:text-foreground transition-all flex items-center gap-2"
+                                className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 font-bold text-[13px] text-muted-foreground data-[state=active]:text-foreground transition-all flex items-center gap-2"
                             >
                                 Suggested talents
                             </TabsTrigger>
@@ -426,29 +424,29 @@ const AdminJobDetails = () => {
                         </div>
                     </div>
 
-                <TabsContent value="details" className="mt-4">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        <div className="md:col-span-2 space-y-8">
-                            <div className="space-y-12">
-                                <h3 className="text-xs font-bold text-muted-foreground/60 border-b border-muted/10 pb-3">
+                <TabsContent value="details" className="mt-8 px-4 md:px-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+                        <div className="md:col-span-2 space-y-12">
+                            <div className="space-y-8">
+                                <h3 className="text-[14px] font-bold text-foreground border-b border-border/50 pb-3">
                                     Job overview
                                 </h3>
                                 <div className="space-y-12">
                                     <div>
-                                        <h4 className="text-[11px] font-semibold text-muted-foreground/40 mb-6">Description</h4>
-                                        <div className="prose prose-sm max-w-none text-muted-foreground/90 leading-relaxed text-base antialiased" dangerouslySetInnerHTML={{ __html: job.description || '<p>No description provided.</p>' }} />
+                                        <h4 className="text-[12px] font-medium text-muted-foreground mb-4">Description</h4>
+                                        <div className="prose prose-sm max-w-none text-muted-foreground/90 leading-[1.8] text-[15px] antialiased" dangerouslySetInnerHTML={{ __html: job.description || '<p>No description provided.</p>' }} />
                                     </div>
                                     {job.requirements && (
                                         <div>
-                                            <h4 className="text-[11px] font-semibold text-muted-foreground/40 mb-6">Requirements</h4>
-                                            <div className="text-sm text-muted-foreground font-medium leading-relaxed whitespace-pre-wrap">{job.requirements}</div>
+                                            <h4 className="text-[12px] font-medium text-muted-foreground mb-4">Requirements</h4>
+                                            <div className="prose prose-sm max-w-none text-muted-foreground/90 leading-[1.8] text-[15px] antialiased" dangerouslySetInnerHTML={{ __html: job.requirements }} />
                                         </div>
                                     )}
                                     {job.skills && (
                                         <div>
-                                            <h4 className="text-[11px] font-semibold text-muted-foreground/40 mb-6">Key skills</h4>
+                                            <h4 className="text-[12px] font-medium text-muted-foreground mb-4">Key skills</h4>
                                             <div className="flex flex-wrap gap-2">
-                                                {Array.isArray(job.skills) ? job.skills.map((s: string) => <Badge key={s} variant="outline" className="rounded-md px-3 py-1 font-bold text-[10px] border-muted/40 text-muted-foreground/60 hover:text-primary hover:border-primary/50 transition-all">{s}</Badge>) : <Badge variant="outline" className="rounded-md px-3 py-1 font-bold text-[10px] border-muted/40 text-muted-foreground/60 hover:text-primary hover:border-primary/50 transition-all">{job.skills}</Badge>}
+                                                {Array.isArray(job.skills) ? job.skills.map((s: string) => <Badge key={s} variant="outline" className="rounded-full px-4 py-1.5 font-medium text-[12px] border-border/50 text-foreground hover:bg-muted transition-all">{s}</Badge>) : <Badge variant="outline" className="rounded-full px-4 py-1.5 font-medium text-[12px] border-border/50 text-foreground hover:bg-muted transition-all">{job.skills}</Badge>}
                                             </div>
                                         </div>
                                     )}

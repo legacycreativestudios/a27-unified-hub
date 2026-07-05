@@ -11,7 +11,6 @@ class Resume extends Model
     use HasFactory;
 
     protected $fillable = [
-        'job_industry_id',
         'job_category_ids',
         'title',
         'bio',
@@ -39,10 +38,5 @@ class Resume extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function industry(): BelongsTo
-    {
-        return $this->belongsTo(JobIndustry::class, 'job_industry_id');
     }
 }

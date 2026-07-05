@@ -1,15 +1,13 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
+  AlignRight,
+  User,
   ChevronDown,
   Users,
   Building,
-  ShoppingBag,
   Sparkles,
   PenTool,
-
-  AlignRight,
-  User,
   Briefcase,
   Home,
   LayoutDashboard,
@@ -45,13 +43,11 @@ import Logo from "./Logo";
 
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSettings } from "@/hooks/useSettings";
-import { useCart } from "@/contexts/CartContext";
-import CartDrawer from "@/components/ecommerce/CartDrawer";
+
 
 const DEFAULT_NAV_LINKS = [
   { name: "Home", href: "/" },
-  { name: "Services", href: "/#services" },
-  { name: "Quicklinks", href: "#", type: "dropdown", items: "quicklinks" },
+  { name: "Job Board", href: "/jobs" },
   { name: "About", href: "/about" },
   { name: "Contact", href: "/contact" },
 ];
@@ -63,28 +59,11 @@ const DEFAULT_QUICK_LINKS = [
     href: "/jobs",
     description: "Browse latest career opportunities"
   },
-  {
-    icon: "Home",
-    title: "Real Estate",
-    href: "/real-estate/properties",
-    description: "Find your dream property"
-  },
-  {
-    icon: "Sparkles",
-    title: "Cleaning",
-    href: "/services/cleaning",
-    description: "Professional cleaning services"
-  },
-  {
-    icon: "Paintbrush",
-    title: "Interior Design",
-    href: "/services/interior-design",
-    description: "Atmospheric engineering"
-  }
+
 ];
 
 const lucideIcons: Record<string, any> = {
-  Briefcase, Home, LayoutDashboard, Users, Building, ShoppingBag, Sparkles, PenTool,
+  Briefcase, Home, LayoutDashboard, Users, Building, Sparkles, PenTool,
   Link: LinkIcon, Search, Settings, CreditCard, Phone, Mail, MapPin, Globe
 };
 
@@ -100,42 +79,17 @@ const services = [
     href: "/services/recruitment",
     description: "Talent advisory & placement"
   },
-  {
-    icon: Building,
-    title: "Real Estate",
-    href: "/services/real-estate",
-    description: "Property management & sales"
-  },
-  {
-    icon: ShoppingBag,
-    title: "E-Commerce",
-    href: "/services/ecommerce",
-    description: "Online store solutions"
-  },
-  {
-    icon: Sparkles,
-    title: "Cleaning",
-    href: "/services/cleaning",
-    description: "Professional maintenance"
-  },
-  {
-    icon: PenTool,
-    title: "Interior Design",
-    href: "/services/interior-design",
-    description: "Space planning & decor"
-  }
+
 ];
 
 const Navbar = () => {
-  const { isAuthenticated, user, isAdmin, isStaff } = useAuth();
+  const { isAuthenticated, isAdmin, isStaff } = useAuth();
   const location = useLocation();
   const [isServicesOpen, setIsServicesOpen] = useState(false);
   const [isQuicklinksOpen, setIsQuicklinksOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { settings: featureSettings, loading: settingsLoading } = useSettings('features');
   const { settings } = useSettings('design');
-  const { itemCount } = useCart();
-  const [isCartOpen, setIsCartOpen] = useState(false);
 
   const isModuleEnabled = (moduleKey: string) => {
     if (isAdmin || isStaff) return true; // Admins and Staff keep access
@@ -147,18 +101,11 @@ const Navbar = () => {
   };
 
   const serviceToFeatureMap: Record<string, string> = {
-    "Recruitment": "enable_recruitment",
-    "Real Estate": "enable_real_estate",
-    "E-Commerce": "enable_ecommerce",
-    "Cleaning": "enable_cleaning",
-    "Interior Design": "enable_interior_design"
+    "Recruitment": "enable_recruitment"
   };
 
   const quicklinkToFeatureMap: Record<string, string> = {
-    "Job Board": "enable_recruitment",
-    "Real Estate": "enable_real_estate",
-    "Cleaning": "enable_cleaning",
-    "Interior Design": "enable_interior_design"
+    "Job Board": "enable_recruitment"
   };
 
   const enabledServices = services.filter(s => {
@@ -294,21 +241,7 @@ const Navbar = () => {
 
             {/* Auth Buttons + Desktop Toggle */}
             <div className="hidden md:flex items-center gap-4">
-              {isModuleEnabled('enable_ecommerce') && (
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="relative"
-                  onClick={() => setIsCartOpen(true)}
-                >
-                  <ShoppingBag size={20} />
-                  {itemCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground border-2 border-background">
-                      {itemCount}
-                    </span>
-                  )}
-                </Button>
-              )}
+
               <ThemeToggle />
               {isAuthenticated ? (
                 <Button variant="lux" className="group" asChild>
@@ -331,21 +264,7 @@ const Navbar = () => {
 
             {/* Mobile Menu (Dialog) */}
             <div className="md:hidden flex items-center gap-2">
-              {isModuleEnabled('enable_ecommerce') && (
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="relative"
-                  onClick={() => setIsCartOpen(true)}
-                >
-                  <ShoppingBag size={20} />
-                  {itemCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground border-2 border-background">
-                      {itemCount}
-                    </span>
-                  )}
-                </Button>
-              )}
+
               <ThemeToggle />
               <Button variant="ghost" size="icon" className="shrink-0" asChild>
                 <Link to={isAuthenticated ? (isAdmin ? "/dashboard/admin" : isStaff ? "/dashboard/staff" : "/dashboard") : "/login"}>
@@ -464,7 +383,6 @@ const Navbar = () => {
           </div>
         </nav>
       </header>
-      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
     </>
   );
 };

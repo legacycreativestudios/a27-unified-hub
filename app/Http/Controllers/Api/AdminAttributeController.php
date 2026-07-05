@@ -8,7 +8,6 @@ use App\Models\EmploymentType;
 use App\Models\ExperienceLevel;
 use App\Models\JobBenefit;
 use App\Models\JobCategory;
-use App\Models\JobIndustry;
 use App\Models\JobRole;
 use App\Models\Skill;
 use App\Models\WorkMode;
@@ -178,7 +177,6 @@ class AdminAttributeController extends Controller
     {
         $class = match ($type) {
             'skills' => Skill::class,
-            'industries' => JobIndustry::class,
             'roles' => JobRole::class,
             'employment-types' => EmploymentType::class,
             'work-modes' => WorkMode::class,

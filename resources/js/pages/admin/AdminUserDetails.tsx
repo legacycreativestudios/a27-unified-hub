@@ -14,13 +14,9 @@ import {
 
     Edit,
     Printer,
-    Download,
-    CheckCircle2,
-    XCircle,
-    Info
+    Download
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
-import { Progress } from "@/components/ui/progress";
 import ModernTemplate from "@/components/resume-templates/ModernTemplate";
 
 import { Button } from "@/components/ui/button";
@@ -31,7 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdmin } from "@/hooks/useAdmin";
 import { useConfirm } from "@/hooks/useConfirm";
-import { formatDate, cn } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import axios from "axios";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -590,7 +586,27 @@ const AdminUserDetails = () => {
                     <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-background border-b">
                         <DialogTitle>Digital CV Preview</DialogTitle>
                         <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" onClick={() => window.print()}>
+                            <Button variant="outline" size="sm" onClick={async () => {
+                                try {
+                                    const response = await axios.get(`/recruitment/pdf/cv/${user.id}?template=modern`, {
+                                        responseType: 'blob',
+                                        headers: {
+                                            'Authorization': `Bearer ${localStorage.getItem('token')}` // Ensure we pass the token
+                                        }
+                                    });
+                                    const url = window.URL.createObjectURL(new Blob([response.data]));
+                                    const link = document.createElement('a');
+                                    link.href = url;
+                                    link.setAttribute('download', `CV_${user.id}.pdf`);
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    link.remove();
+                                    window.URL.revokeObjectURL(url);
+                                } catch (error) {
+                                    console.error('Failed to download CV PDF:', error);
+                                    toast.error("Failed to download PDF");
+                                }
+                            }}>
                                 <Printer size={16} className="mr-2" /> Print / Save PDF
                             </Button>
                             <Button variant="ghost" size="icon" onClick={() => setPreviewOpen(false)}>

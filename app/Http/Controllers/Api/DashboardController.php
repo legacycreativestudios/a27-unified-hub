@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
-use App\Models\CleaningBooking;
-use App\Models\DesignProject;
 use App\Models\Inquiry;
 use App\Models\Interview;
 use App\Models\Invoice;
@@ -13,10 +11,6 @@ use App\Models\JobApplication;
 use App\Models\JobInvitation;
 use App\Models\JobListing;
 use App\Models\Notification;
-use App\Models\Order;
-use App\Models\Property;
-use App\Models\PropertyInquiry;
-use App\Models\PropertyViewing;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\Carbon;
@@ -131,102 +125,7 @@ class DashboardController extends Controller
                 }
             }
 
-            // 2. CLEANING MODULE
-            if ($featureService->isEnabled('enable_cleaning')) {
-                if ($isAdmin) {
-                    $cleaningStats = CleaningBooking::selectRaw("
-                        count(case when status in ('confirmed', 'in_progress') then 1 end) as active,
-                        count(case when status = 'pending' then 1 end) as pending
-                    ")->first();
-                    
-                    $modules['cleaning'] = [
-                        'type' => 'admin',
-                        'stats' => [
-                            'active_bookings' => $cleaningStats->active ?? 0,
-                            'pending_requests' => $cleaningStats->pending ?? 0,
-                        ],
-                    ];
-                } else {
-                    $nextCleaning = CleaningBooking::where('user_id', $user->id)
-                        ->whereIn('status', ['pending', 'confirmed'])
-                        ->where('date', '>=', now())
-                        ->orderBy('date', 'asc')
-                        ->first();
 
-                    $modules['cleaning'] = [
-                        'type' => $isCompany ? 'corporate' : 'standard',
-                        'upcoming' => $nextCleaning ? [
-                            'date' => $nextCleaning->date->format('M d, Y'),
-                            'time' => $nextCleaning->time_slot,
-                        ] : null,
-                        'active_contract' => false,
-                    ];
-                }
-            }
-
-            // 3. REAL ESTATE MODULE
-            if ($featureService->isEnabled('enable_real_estate')) {
-                if ($isAdmin) {
-                    $propertyStats = Property::selectRaw("
-                        count(*) as total,
-                        count(case when status = 'pending' then 1 end) as pending,
-                        count(case when status = 'available' then 1 end) as available
-                    ")->first();
-                    
-                    $modules['real_estate'] = [
-                        'type' => 'admin',
-                        'stats' => [
-                            'total_listings' => $propertyStats->total ?? 0,
-                            'pending_approvals' => $propertyStats->pending ?? 0,
-                        ],
-                    ];
-                    $availableProperties = $propertyStats->available ?? 0;
-                } else {
-                    $savedCount = $user->savedProperties()->count();
-                    $activeViewings = PropertyViewing::where('user_id', $user->id)
-                        ->whereIn('status', ['pending', 'confirmed'])
-                        ->count();
-
-                    $modules['real_estate'] = [
-                        'type' => $isCompany ? 'commercial' : 'residential',
-                        'stats' => [
-                            'saved' => $savedCount,
-                            'viewings' => $activeViewings,
-                        ],
-                    ];
-                }
-            }
-            // 4. DESIGN MODULE
-            if ($featureService->isEnabled('enable_interior_design')) {
-                if ($isAdmin) {
-                    $designStats = DesignProject::selectRaw("
-                        count(case when status in ('confirmed', 'in_progress', 'scheduled', 'awaiting_feedback') then 1 end) as active,
-                        count(case when status = 'pending' then 1 end) as pending,
-                        count(case when status in ('confirmed', 'in_progress', 'scheduled') then 1 end) as ongoing
-                    ")->first();
-                    
-                    $modules['design'] = [
-                        'type' => 'admin',
-                        'stats' => [
-                            'active_projects' => $designStats->active ?? 0,
-                            'new_inquiries' => $designStats->pending ?? 0,
-                        ],
-                    ];
-                    $ongoingDesign = $designStats->ongoing ?? 0;
-                } else {
-                    $activeProject = DesignProject::where('user_id', $user->id)
-                        ->whereNotIn('status', ['completed', 'cancelled'])
-                        ->orderBy('created_at', 'desc')
-                        ->first();
-
-                    $modules['design'] = [
-                        'active_project' => $activeProject ? [
-                            'title' => ucfirst($activeProject->project_type).' Project',
-                            'status' => ucfirst($activeProject->status),
-                        ] : null,
-                    ];
-                }
-            }
 
             // Admin specific global stats
             $adminStats = [];
@@ -250,15 +149,7 @@ class DashboardController extends Controller
                 if ($featureService->isEnabled('enable_recruitment')) {
                     $adminStats[] = ['label' => 'Active Jobs', 'value' => $jobStats->active ?? 0, 'icon' => 'briefcase', 'color' => 'green'];
                 }
-                if ($featureService->isEnabled('enable_cleaning')) {
-                    $adminStats[] = ['label' => 'Cleanings', 'value' => $cleaningStats->active ?? 0, 'icon' => 'sparkles', 'color' => 'cyan'];
-                }
-                if ($featureService->isEnabled('enable_real_estate')) {
-                    $adminStats[] = ['label' => 'Properties', 'value' => $availableProperties ?? 0, 'icon' => 'home', 'color' => 'emerald'];
-                }
-                if ($featureService->isEnabled('enable_interior_design')) {
-                    $adminStats[] = ['label' => 'Projects', 'value' => $ongoingDesign ?? 0, 'icon' => 'palette', 'color' => 'pink'];
-                }
+
 
                 $adminStats = array_merge($adminStats, [
                     ['label' => 'Total Users', 'value' => $userStats->total ?? 0, 'icon' => 'users', 'color' => 'blue'],
@@ -277,36 +168,7 @@ class DashboardController extends Controller
                         ],
                     ];
                 }
-                if ($featureService->isEnabled('enable_cleaning')) {
-                    $adminModuleStats['cleaning'] = [
-                        'label' => 'Cleaning', 'icon' => 'sparkles', 'color' => 'cyan',
-                        'stats' => [
-                            ['label' => 'Active Bookings', 'value' => $cleaningStats->active ?? 0],
-                            ['label' => 'Pending', 'value' => $cleaningStats->pending ?? 0],
-                            ['label' => 'Completed', 'value' => CleaningBooking::where('status', 'completed')->count()],
-                        ],
-                    ];
-                }
-                if ($featureService->isEnabled('enable_real_estate')) {
-                    $adminModuleStats['real_estate'] = [
-                        'label' => 'Real Estate', 'icon' => 'home', 'color' => 'emerald',
-                        'stats' => [
-                            ['label' => 'Listings', 'value' => $propertyStats->total ?? 0],
-                            ['label' => 'Pending', 'value' => $propertyStats->pending ?? 0],
-                            ['label' => 'Viewings', 'value' => PropertyViewing::count()],
-                        ],
-                    ];
-                }
-                if ($featureService->isEnabled('enable_interior_design')) {
-                    $adminModuleStats['interiors'] = [
-                        'label' => 'Interiors', 'icon' => 'palette', 'color' => 'purple',
-                        'stats' => [
-                            ['label' => 'Active Projects', 'value' => $ongoingDesign ?? 0],
-                            ['label' => 'Pending', 'value' => $designStats->pending ?? 0],
-                            ['label' => 'Completed', 'value' => DesignProject::where('status', 'completed')->count()],
-                        ],
-                    ];
-                }
+
             }
 
             return [
@@ -464,83 +326,6 @@ class DashboardController extends Controller
             ];
         }
 
-        // 2. CLEANING
-        if ($featureService->isEnabled('enable_cleaning')) {
-            $cleanings = CleaningBooking::where('user_id', $user->id)
-                ->where('status', 'confirmed')
-                ->where('date', '>=', now())
-                ->orderBy('date', 'asc')
-                ->limit(3)
-                ->get();
-
-            foreach ($cleanings as $booking) {
-                $actions[] = [
-                    'id' => 'cleaning_'.$booking->id,
-                    'module' => 'cleaning',
-                    'type' => 'service',
-                    'title' => 'Upcoming Cleaning',
-                    'description' => 'Scheduled for '.$booking->date->format('M d')." at {$booking->time_slot}",
-                    'action_label' => 'View Booking',
-                    'link' => '/dashboard/cleaning',
-                    'priority' => 'medium',
-                    'icon' => 'sparkles',
-                    'color' => 'cyan',
-                    'created_at' => $booking->created_at->diffForHumans(),
-                ];
-            }
-        }
-
-        // 3. REAL ESTATE
-        if ($featureService->isEnabled('enable_real_estate')) {
-            $viewings = PropertyViewing::with('property')
-                ->where('user_id', $user->id)
-                ->where('status', 'confirmed')
-                ->where('confirmed_date', '>=', now()->toDateString())
-                ->orderBy('confirmed_date', 'asc')
-                ->get();
-
-            foreach ($viewings as $viewing) {
-                if (! $viewing->property) continue;
-
-                $actions[] = [
-                    'id' => 'viewing_'.$viewing->id,
-                    'module' => 'real_estate',
-                    'type' => 'viewing',
-                    'title' => 'Property Viewing',
-                    'description' => "Visit to {$viewing->property->title} on ".$viewing->confirmed_date->format('M d').($viewing->confirmed_time ? " at {$viewing->confirmed_time}" : ''),
-                    'action_label' => 'Details',
-                    'link' => '/dashboard/real-estate/viewings',
-                    'priority' => 'medium',
-                    'icon' => 'home',
-                    'color' => 'emerald',
-                    'created_at' => $viewing->created_at->diffForHumans(),
-                ];
-            }
-        }
-
-        // 4. DESIGN
-        if ($featureService->isEnabled('enable_interior_design')) {
-            $projects = DesignProject::where('user_id', $user->id)
-                ->where('status', 'awaiting_feedback')
-                ->get();
-
-            foreach ($projects as $project) {
-                $actions[] = [
-                    'id' => 'design_'.$project->id,
-                    'module' => 'design',
-                    'type' => 'action_required',
-                    'title' => 'Design Feedback Needed',
-                    'description' => 'Please review the latest designs for '.ucfirst($project->project_type),
-                    'action_label' => 'Review',
-                    'link' => '/dashboard/interior-design',
-                    'priority' => 'high',
-                    'icon' => 'palette',
-                    'color' => 'purple',
-                    'created_at' => $project->updated_at->diffForHumans(),
-                ];
-            }
-        }
-
         // 5. RECRUITMENT SUPPLEMENTS
         if ($featureService->isEnabled('enable_recruitment')) {
             // Profile Completeness
@@ -585,55 +370,7 @@ class DashboardController extends Controller
             }
         }
 
-        // 8. Real Estate Responses
-        if ($featureService->isEnabled('enable_real_estate')) {
-            $respondedInquiries = PropertyInquiry::where('user_id', $user->id)
-                ->where('status', 'responded')
-                ->where('responded_at', '>', now()->subDays(3))
-                ->with('property')
-                ->get();
 
-            foreach ($respondedInquiries as $inquiry) {
-                $actions[] = [
-                    'id' => 'property_response_'.$inquiry->id,
-                    'module' => 'real_estate',
-                    'title' => 'Property Response',
-                    'description' => "An agent has responded to your inquiry for '{$inquiry->property->title}'",
-                    'action_label' => 'Read Response',
-                    'link' => '/dashboard/real-estate/inquiries',
-                    'priority' => 'medium',
-                    'icon' => 'home',
-                    'color' => 'emerald',
-                    'created_at' => $inquiry->responded_at->diffForHumans(),
-                ];
-            }
-        }
-
-        // 9. Ecommerce
-        if ($featureService->isEnabled('enable_ecommerce')) {
-            $activeOrders = Order::where('user_id', $user->id)
-                ->whereIn('status', ['pending_payment', 'shipped'])
-                ->latest()
-                ->get();
-
-            foreach ($activeOrders as $order) {
-                $isShipped = $order->status === 'shipped';
-                $actions[] = [
-                    'id' => 'order_status_'.$order->id,
-                    'module' => 'ecommerce',
-                    'title' => $isShipped ? 'Order Shipped' : 'Payment Required',
-                    'description' => $isShipped
-                        ? "Your order #{$order->order_number} is on the way!"
-                        : "Complete payment for order #{$order->order_number} to avoid cancellation.",
-                    'action_label' => $isShipped ? 'Track Order' : 'Pay Now',
-                    'link' => '/dashboard/ecommerce/orders',
-                    'priority' => $isShipped ? 'high' : 'critical',
-                    'icon' => $isShipped ? 'sparkles' : 'credit-card',
-                    'color' => $isShipped ? 'blue' : 'amber',
-                    'created_at' => $order->updated_at->diffForHumans(),
-                ];
-            }
-        }
 
         // 10. Account Security
         if (! $user->email_verified_at) {
@@ -764,35 +501,7 @@ class DashboardController extends Controller
                 ];
             }
 
-            if ($featureService->isEnabled('enable_cleaning')) {
-                $actions[] = [
-                    'id' => 'book_cleaning',
-                    'label' => 'Book Cleaning',
-                    'description' => 'Schedule home cleaning',
-                    'icon' => 'sparkles',
-                    'link' => '/dashboard/cleaning',
-                ];
-            }
 
-            if ($featureService->isEnabled('enable_real_estate')) {
-                $actions[] = [
-                    'id' => 'find_property',
-                    'label' => 'Find Property',
-                    'description' => 'Rent or buy a home',
-                    'icon' => 'home',
-                    'link' => '/dashboard/real-estate',
-                ];
-            }
-
-            if ($featureService->isEnabled('enable_interior_design')) {
-                $actions[] = [
-                    'id' => 'design_consult',
-                    'label' => 'Interior Design',
-                    'description' => 'Transform your space',
-                    'icon' => 'palette',
-                    'link' => '/dashboard/design',
-                ];
-            }
         }
 
         return response()->json($actions);
@@ -818,45 +527,7 @@ class DashboardController extends Controller
             ];
         }
 
-        if ($featureService->isEnabled('enable_cleaning')) {
-            $summary['cleaning'] = [
-                'label' => 'Cleaning',
-                'active' => CleaningBooking::where('user_id', $user->id)
-                    ->whereIn('status', ['pending', 'confirmed', 'in_progress'])
-                    ->count(),
-                'icon' => 'sparkles',
-            ];
-        }
 
-        if ($featureService->isEnabled('enable_real_estate')) {
-            $summary['properties'] = [
-                'label' => 'Real Estate',
-                'active' => PropertyInquiry::where('user_id', $user->id)
-                    ->whereIn('status', ['pending', 'responded', 'scheduled'])
-                    ->count(),
-                'icon' => 'home',
-            ];
-        }
-
-        if ($featureService->isEnabled('enable_interior_design')) {
-            $summary['design'] = [
-                'label' => 'Interior Design',
-                'active' => DesignProject::where('user_id', $user->id)
-                    ->whereNotIn('status', ['completed', 'cancelled'])
-                    ->count(),
-                'icon' => 'palette',
-            ];
-        }
-
-        if ($featureService->isEnabled('enable_ecommerce')) {
-            $summary['ecommerce'] = [
-                'label' => 'E-Commerce',
-                'active' => Order::where('user_id', $user->id)
-                    ->whereIn('status', ['pending_payment', 'processing', 'shipped'])
-                    ->count(),
-                'icon' => 'shopping-bag',
-            ];
-        }
 
         return response()->json($summary);
     }
@@ -884,14 +555,11 @@ class DashboardController extends Controller
     private function staffStats(): JsonResponse
     {
         $pendingJobs = JobListing::where('status', 'pending')->count();
-        $pendingProperties = Property::where('status', 'pending')->count();
-
         return response()->json([
             'stats' => [
                 ['label' => 'Pending Jobs', 'value' => $pendingJobs, 'icon' => 'clock', 'color' => 'yellow'],
-                ['label' => 'Pending Properties', 'value' => $pendingProperties, 'icon' => 'home', 'color' => 'orange'],
                 ['label' => 'Today\'s Reviews', 'value' => 0, 'icon' => 'check-square', 'color' => 'green'],
-                ['label' => 'Queue Total', 'value' => $pendingJobs + $pendingProperties, 'icon' => 'layers', 'color' => 'blue'],
+                ['label' => 'Queue Total', 'value' => $pendingJobs, 'icon' => 'layers', 'color' => 'blue'],
             ],
             'is_staff' => true,
             'notification_count' => 0,
@@ -932,71 +600,7 @@ class DashboardController extends Controller
             ];
         }
 
-        // 2. Pending Properties
-        $propResult = Property::selectRaw("count(*) as aggregate, max(created_at) as latest")
-            ->where('status', 'pending')
-            ->first();
-        $propCount = $propResult->aggregate ?? 0;
-        if ($propCount > 0) {
-            $pending[] = [
-                'id' => 'pending_properties',
-                'module' => 'real_estate',
-                'type' => 'verification',
-                'title' => 'Properties Verification',
-                'description' => "{$propCount} new properties waiting for verification.",
-                'count' => $propCount,
-                'icon' => 'home',
-                'color' => 'emerald',
-                'link' => '/dashboard/admin/real-estate/properties?status=pending',
-                'priority' => 'critical',
-                'action_label' => 'Verify',
-                'created_at' => $propResult->latest ? \Carbon\Carbon::parse($propResult->latest)->diffForHumans() : 'Now',
-            ];
-        }
 
-        // 3. Pending Cleaning
-        $cleanResult = CleaningBooking::selectRaw("count(*) as aggregate, max(created_at) as latest")
-            ->where('status', 'pending')
-            ->first();
-        $cleanCount = $cleanResult->aggregate ?? 0;
-        if ($cleanCount > 0) {
-            $pending[] = [
-                'id' => 'pending_bookings',
-                'module' => 'cleaning',
-                'type' => 'assignment',
-                'title' => 'New Cleaning Bookings',
-                'description' => "{$cleanCount} bookings need staff assignment.",
-                'count' => $cleanCount,
-                'icon' => 'sparkles',
-                'color' => 'cyan',
-                'link' => '/dashboard/admin/cleaning?status=pending',
-                'priority' => 'high',
-                'action_label' => 'Assign Staff',
-                'created_at' => $cleanResult->latest ? \Carbon\Carbon::parse($cleanResult->latest)->diffForHumans() : 'Now',
-            ];
-        }
-
-        // 4. Pending Design
-        $designResult = DesignProject::selectRaw("count(*) as aggregate, max(created_at) as latest")
-            ->where('status', 'pending')
-            ->first();
-        $designCount = $designResult->aggregate ?? 0;
-        if ($designCount > 0) {
-            $pending[] = [
-                'id' => 'pending_design',
-                'module' => 'design',
-                'type' => 'assignment',
-                'title' => 'New Design Projects',
-                'description' => "{$designCount} requests awaiting designer assignment.",
-                'count' => $designCount,
-                'icon' => 'palette',
-                'color' => 'purple',
-                'link' => '/dashboard/admin/design?status=pending',
-                'priority' => 'high',
-                'action_label' => 'Assign Designer',
-                'created_at' => $designResult->latest ? \Carbon\Carbon::parse($designResult->latest)->diffForHumans() : 'Now',
-            ];
-        }
 
         // 5. Job Reports (Safety - High Priority)
         $reportResult = \App\Models\JobReport::selectRaw("count(*) as aggregate, max(created_at) as latest")
@@ -1181,62 +785,7 @@ class DashboardController extends Controller
             });
         $activities = $activities->merge($jobApps);
 
-        // Recent Cleaning Bookings
-        $bookings = CleaningBooking::with('user')
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get()
-            ->map(function ($booking) {
-                return [
-                    'id' => 'booking_'.$booking->id,
-                    'type' => 'cleaning',
-                    'icon' => 'sparkles',
-                    'title' => 'New Cleaning Booking',
-                    'description' => ($booking->user->name ?? 'A user').' booked a '.($booking->service_type ?? 'cleaning').' service',
-                    'time' => $booking->created_at->diffForHumans(),
-                    'is_read' => false,
-                    'created_at' => $booking->created_at,
-                ];
-            });
-        $activities = $activities->merge($bookings);
 
-        // Recent Property Viewings
-        $viewings = PropertyViewing::with('user', 'property')
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get()
-            ->map(function ($viewing) {
-                return [
-                    'id' => 'viewing_'.$viewing->id,
-                    'type' => 'real_estate',
-                    'icon' => 'home',
-                    'title' => 'New Property Viewing',
-                    'description' => ($viewing->user->name ?? 'Someone').' scheduled a viewing for "'.($viewing->property->title ?? 'a property').'"',
-                    'time' => $viewing->created_at->diffForHumans(),
-                    'is_read' => false,
-                    'created_at' => $viewing->created_at,
-                ];
-            });
-        $activities = $activities->merge($viewings);
-
-        // Recent Design Project Requests
-        $designs = DesignProject::with('user')
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get()
-            ->map(function ($project) {
-                return [
-                    'id' => 'design_'.$project->id,
-                    'type' => 'design',
-                    'icon' => 'palette',
-                    'title' => 'New Design Project',
-                    'description' => ($project->user->name ?? 'A user').' requested a '.($project->project_type ?? 'design').' project',
-                    'time' => $project->created_at->diffForHumans(),
-                    'is_read' => false,
-                    'created_at' => $project->created_at,
-                ];
-            });
-        $activities = $activities->merge($designs);
 
         // Sort by created_at and take top 15
         $sorted = $activities->sortByDesc('created_at')->take(15)->values();

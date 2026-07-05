@@ -10,7 +10,7 @@ const SocialProofSection = () => {
     const rawStats = parsedSliders?.social_proof?.stats;
     const stats = (Array.isArray(rawStats) && rawStats.length > 0) ? rawStats : [
         { label: "Successful Placements", value: "120+" },
-        { label: "Properties Managed", value: "$45M+" },
+        { label: "Active Job Listings", value: "500+" },
         { label: "Client Retention Rate", value: "98%" },
     ];
 
@@ -18,8 +18,8 @@ const SocialProofSection = () => {
     const industries = (Array.isArray(rawIndustries) && rawIndustries.length > 0) ? rawIndustries : [
         "Financial Services",
         "Technology",
-        "Real Estate Development",
-        "Luxury Retail",
+        "Engineering",
+        "Healthcare",
         "Private Family Offices"
     ];
 

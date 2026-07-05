@@ -28,8 +28,12 @@ class InterviewController extends Controller
         ]);
 
         if ($user->isAdmin() || $user->isStaff()) {
-            // Admin/Staff can switch between global and personal view
-            if ($request->get('scope') === 'mine') {
+            // Admin/Staff can switch between global, personal, and internal view
+            if ($request->get('scope') === 'internal') {
+                $query->whereHas('application.job', function ($q) {
+                    $q->management();
+                });
+            } elseif ($request->get('scope') === 'mine') {
                 $query->where('scheduler_id', $user->id);
             }
         } elseif ($user->isCompany()) {

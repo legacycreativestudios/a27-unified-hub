@@ -198,6 +198,11 @@ class User extends Authenticatable
         return $this->account_type === 'company';
     }
 
+    public function isEmployer(): bool
+    {
+        return $this->isCompany();
+    }
+
     // Verification checks
     public function isVerified(): bool
     {

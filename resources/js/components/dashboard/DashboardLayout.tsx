@@ -2,10 +2,6 @@ import { useState, useMemo, useEffect } from "react";
 import { Link, useLocation, useNavigate, Outlet } from "react-router-dom";
 import {
   LayoutDashboard,
-  Briefcase,
-  Home,
-  Sparkles,
-  Paintbrush,
   CreditCard,
   Settings,
   Menu,
@@ -20,7 +16,17 @@ import {
   Inbox,
   Activity,
   BarChart3,
-  ShoppingBag
+  PlusCircle,
+  Calendar,
+  DollarSign,
+  FileText,
+  Bookmark,
+  Mail,
+  Building,
+  Tags,
+  Shield,
+  FileEdit,
+  Briefcase
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/layout/Logo";
@@ -114,7 +120,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const { getSetting } = useSettings('features');
 
   const links = useMemo<SidebarItem[]>(() => {
-    const isModuleEnabled = (moduleKey: string) => getSetting(`enable_${moduleKey}`) === '1';
+    const isModuleEnabled = (moduleKey: string) => true;
     
     const getModuleStatus = (moduleKey: string) => {
       const enabled = isModuleEnabled(moduleKey);
@@ -128,56 +134,20 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     // 1. Admin & Staff Navigation (Unified)
     if (isAdmin || isStaff) {
       return [
-        { name: "Overview", href: isAdmin ? "/dashboard/admin" : "/dashboard/staff", icon: LayoutDashboard },
-        { name: "User Management", href: "/dashboard/admin/users", icon: Users },
+        { name: "Dashboard", href: isAdmin ? "/dashboard/admin" : "/dashboard/staff", icon: LayoutDashboard },
+        { name: "Jobs & Applications", href: "/dashboard/admin/jobs", icon: Briefcase, ...getModuleStatus('recruitment') },
+        { name: "Post New Job", href: "/dashboard/admin/jobs/new", icon: PlusCircle, ...getModuleStatus('recruitment') },
+        { name: "Interviews", href: "/dashboard/admin/recruitment/interviews", icon: Calendar, ...getModuleStatus('recruitment') },
+        { name: "Commissions", href: "/dashboard/admin/recruitment/commissions", icon: DollarSign, ...getModuleStatus('recruitment') },
+        ...(isAdmin ? [
+          { name: "Attributes", href: "/dashboard/admin/jobs/attributes", icon: Tags, ...getModuleStatus('recruitment') },
+        ] : []),
 
-        {
-          name: "Recruitment",
-          href: "/dashboard/admin/recruitment",
-          icon: Briefcase,
-          ...getModuleStatus('recruitment'),
-          subItems: [
-            { name: "Dashboard", href: "/dashboard/admin/recruitment" },
-            { name: "Post New Job", href: "/dashboard/admin/jobs/new" },
-            { name: "Interviews", href: "/dashboard/admin/recruitment/interviews" },
-            { name: "Commissions", href: "/dashboard/admin/recruitment/commissions" },
-            ...(isAdmin ? [
-              { name: "Attributes", href: "/dashboard/admin/jobs/attributes" },
-              { name: "Vetting Settings", href: "/dashboard/admin/recruitment/settings" },
-            ] : []),
-          ]
-        },
-        {
-          name: "Real Estate",
-          href: "/dashboard/admin/real-estate",
-          icon: Home,
-          ...getModuleStatus('real_estate'),
-          subItems: [
-            { name: "Dashboard", href: "/dashboard/admin/real-estate" },
-            { name: "All Properties", href: "/dashboard/admin/real-estate/properties" },
-            { name: "Inquiries", href: "/dashboard/admin/real-estate/inquiries" },
-            { name: "Viewings", href: "/dashboard/admin/real-estate/viewings" },
-          ]
-        },
-        {
-          name: "Ecommerce",
-          href: "/dashboard/admin/ecommerce",
-          icon: ShoppingBag,
-          ...getModuleStatus('ecommerce'),
-          subItems: [
-            { name: "Dashboard", href: "/dashboard/admin/ecommerce" },
-            { name: "Products", href: "/dashboard/admin/ecommerce/products" },
-            { name: "Categories", href: "/dashboard/admin/ecommerce/categories" },
-            { name: "Orders", href: "/dashboard/admin/ecommerce/orders" },
-            ...(isStaff ? [{ name: "Order Queue", href: "/dashboard/staff/ecommerce/orders" }] : []),
-          ]
-        },
-        { name: "Cleaning", href: "/dashboard/admin/cleaning", icon: Sparkles, ...getModuleStatus('cleaning') },
-        { name: "Interior Design", href: "/dashboard/admin/design", icon: Paintbrush, ...getModuleStatus('interior_design') },
         { name: "Universal Inquiries", href: "/dashboard/admin/inquiries", icon: Inbox },
 
         // Restricted Items (Admin Only)
         ...(isAdmin ? [
+          { name: "User Management", href: "/dashboard/admin/users", icon: Users },
           { name: "Finance", href: "/dashboard/admin/finance", icon: CreditCard },
           { name: "Packages", href: "/dashboard/admin/packages", icon: CreditCard },
           { name: "Platform Settings", href: "/dashboard/admin/settings", icon: Settings },
@@ -195,46 +165,13 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     if (isEmployer) {
       return [
         { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-        {
-          name: "Recruitment",
-          href: "/dashboard/recruitment/employer",
-          icon: Briefcase,
-          ...getModuleStatus('recruitment'),
-          subItems: [
-            { name: "Overview", href: "/dashboard/recruitment/employer" },
-            { name: "Post New Job", href: "/dashboard/recruitment/jobs/new" },
-            { name: "Invitations", href: "/dashboard/recruitment/employer/invitations" },
-            { name: "Interviews", href: "/dashboard/recruitment/employer/interviews" },
-            { name: "Commissions", href: "/dashboard/recruitment/employer/commissions" },
-            { name: "Company Profile", href: "/dashboard/profile" },
-          ]
-        },
+        { name: "Jobs & Applications", href: "/dashboard/recruitment/employer/manage", icon: Briefcase, ...getModuleStatus('recruitment') },
+        { name: "Post New Job", href: "/dashboard/recruitment/jobs/new", icon: PlusCircle, ...getModuleStatus('recruitment') },
+        { name: "Invitations", href: "/dashboard/recruitment/employer/invitations", icon: Mail, ...getModuleStatus('recruitment') },
+        { name: "Interviews", href: "/dashboard/recruitment/employer/interviews", icon: Calendar, ...getModuleStatus('recruitment') },
+        { name: "Commissions", href: "/dashboard/recruitment/employer/commissions", icon: DollarSign, ...getModuleStatus('recruitment') },
+        { name: "Company Profile", href: "/dashboard/profile", icon: Building },
 
-        {
-          name: "Real Estate",
-          href: "/dashboard/real-estate",
-          icon: Home,
-          ...getModuleStatus('real_estate'),
-          subItems: [
-            { name: "Overview", href: "/dashboard/real-estate" },
-            { name: "Saved Properties", href: "/dashboard/real-estate/saved" },
-            { name: "Inquiries", href: "/dashboard/real-estate/inquiries" },
-            { name: "Viewing Tours", href: "/dashboard/real-estate/viewings" },
-          ]
-        },
-        {
-          name: "Ecommerce",
-          href: "/dashboard/ecommerce",
-          icon: ShoppingBag,
-          ...getModuleStatus('ecommerce'),
-          subItems: [
-            { name: "Overview",          href: "/dashboard/ecommerce" },
-            { name: "My Orders",         href: "/dashboard/ecommerce/orders" },
-            { name: "Browse Marketplace", href: "/services/ecommerce" },
-          ]
-        },
-        { name: "Cleaning", href: "/dashboard/cleaning", icon: Sparkles, ...getModuleStatus('cleaning') },
-        { name: "Interior Design", href: "/dashboard/design", icon: Paintbrush, ...getModuleStatus('interior_design') },
         { name: "My Media", href: "/dashboard/media", icon: Image },
         { name: "Announcements", href: "/dashboard/announcements", icon: Megaphone },
         { name: "Settings", href: "/dashboard/settings", icon: Settings },
@@ -244,47 +181,13 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     // 4. Candidate (Default) Navigation
     return [
       { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-      {
-        name: "Recruitment",
-        href: "/dashboard/recruitment",
-        icon: Briefcase,
-        ...getModuleStatus('recruitment'),
-        subItems: [
-          { name: "Overview", href: "/dashboard/recruitment" },
-          { name: "My Applications", href: "/dashboard/recruitment/applications" },
-          { name: "Invitations", href: "/dashboard/recruitment/invitations" },
-          { name: "Saved Jobs", href: "/dashboard/recruitment/saved" },
-          { name: "Interviews", href: "/dashboard/recruitment/interviews" },
-          { name: "Placement Fees", href: "/dashboard/recruitment/commissions" },
-          { name: "CV Builder", href: "/dashboard/profile?tab=resume" },
-        ]
-      },
+      { name: "My Applications", href: "/dashboard/recruitment/applications", icon: FileText, ...getModuleStatus('recruitment') },
+      { name: "Invitations", href: "/dashboard/recruitment/invitations", icon: Mail, ...getModuleStatus('recruitment') },
+      { name: "Jobs", href: "/dashboard/recruitment/jobs", icon: Briefcase, ...getModuleStatus('recruitment') },
+      { name: "Interviews", href: "/dashboard/recruitment/interviews", icon: Calendar, ...getModuleStatus('recruitment') },
+      { name: "Placement Fees", href: "/dashboard/recruitment/commissions", icon: DollarSign, ...getModuleStatus('recruitment') },
+      { name: "CV Builder", href: "/dashboard/profile?tab=resume", icon: FileEdit, ...getModuleStatus('recruitment') },
 
-      {
-        name: "Real Estate",
-        href: "/dashboard/real-estate",
-        icon: Home,
-        ...getModuleStatus('real_estate'),
-        subItems: [
-          { name: "Overview", href: "/dashboard/real-estate" },
-          { name: "Saved Properties", href: "/dashboard/real-estate/saved" },
-          { name: "Inquiries", href: "/dashboard/real-estate/inquiries" },
-          { name: "Viewing Tours", href: "/dashboard/real-estate/viewings" },
-        ]
-      },
-      {
-        name: "Ecommerce",
-        href: "/dashboard/ecommerce",
-        icon: ShoppingBag,
-        ...getModuleStatus('ecommerce'),
-        subItems: [
-          { name: "Overview",          href: "/dashboard/ecommerce" },
-          { name: "My Orders",         href: "/dashboard/ecommerce/orders" },
-          { name: "Browse Marketplace", href: "/services/ecommerce" },
-        ]
-      },
-      { name: "Cleaning", href: "/dashboard/cleaning", icon: Sparkles, ...getModuleStatus('cleaning') },
-      { name: "Interior Design", href: "/dashboard/design", icon: Paintbrush, ...getModuleStatus('interior_design') },
       { name: "My Media", href: "/dashboard/media", icon: Image },
       { name: "Announcements", href: "/dashboard/announcements", icon: Megaphone },
       { name: "Settings", href: "/dashboard/settings", icon: Settings },
@@ -397,7 +300,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                       </div>
                     ) : (
                       <Link
-                        to={link.isDisabled ? "javascript:void(0)" : link.href}
+                        to={link.isDisabled ? "#" : link.href}
                         onClick={(e) => {
                           if (link.isDisabled) {
                             e.preventDefault();
@@ -434,7 +337,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                           return (
                             <Link
                               key={subItem.name}
-                              to={isSubDisabled ? "javascript:void(0)" : subItem.href}
+                              to={isSubDisabled ? "#" : subItem.href}
                               onClick={(e) => {
                                 if (isSubDisabled) {
                                   e.preventDefault();
@@ -484,6 +387,7 @@ interface DashboardLayoutProps {
 }
 
 import { AutoUpdateManager } from "@/components/AutoUpdateManager";
+import MobileBottomNav from "./MobileBottomNav";
 
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const { user, logout } = useAuth();
@@ -612,9 +516,11 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
           </header>
 
           {/* Independent Scrolling Content Area */}
-          <main className="flex-1 overflow-y-auto p-4 lg:p-6 bg-sidebar/5">
+          <main className="flex-1 overflow-y-auto p-4 pb-20 lg:p-6 bg-sidebar/5 relative">
             {children || <Outlet />}
           </main>
+          
+          <MobileBottomNav onMenuClick={() => setSidebarOpen(true)} />
         </div>
       </div>
     </div>

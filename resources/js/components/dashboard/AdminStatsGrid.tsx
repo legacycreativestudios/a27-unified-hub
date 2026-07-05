@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
     Users,
     Briefcase,
@@ -11,8 +11,7 @@ import {
     Sparkles,
     Home,
     Palette,
-    ChevronDown,
-    ChevronUp,
+    ChevronRight,
     LucideIcon
 } from "lucide-react";
 
@@ -22,6 +21,8 @@ interface AdminStat {
     icon: string;
     color: string;
     format?: 'currency' | 'number';
+    href?: string;
+    notification?: string;
 }
 
 interface AdminStatsGridProps {
@@ -68,54 +69,62 @@ const StatCard = ({ stat }: { stat: AdminStat }) => {
         return value;
     };
 
-    return (
-        <div className="p-4 rounded-xl border border-border bg-card">
-            <div className="flex items-center gap-3 mb-3">
-                <div className={`inline-flex p-2 rounded-lg ${colors.bg}`}>
-                    <Icon className={`w-4 h-4 ${colors.text}`} />
+    const content = (
+        <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+                <div className={`inline-flex p-2 rounded-xl transition-colors duration-300 ${colors.bg}`}>
+                    <Icon className={`w-4 h-4 ${colors.text} transition-transform group-hover:scale-110`} />
                 </div>
-                <p className="text-xs font-semibold text-muted-foreground line-clamp-1">{stat.label}</p>
+                <p className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">{stat.label}</p>
             </div>
-            <h3 className="text-xl font-bold tracking-tight">
-                {formatValue(stat.value, stat.format)}
-            </h3>
+            
+            <div className="flex flex-col">
+                <div className="flex items-baseline gap-2">
+                    <h3 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground group-hover:scale-[1.02] origin-left transition-transform duration-300">
+                        {formatValue(stat.value, stat.format)}
+                    </h3>
+                    {stat.notification && (
+                        <span className="text-sm font-medium text-emerald-500">
+                            +{stat.notification}
+                        </span>
+                    )}
+                </div>
+            </div>
+
+            {stat.href && (
+                <div className="pt-3 mt-1 border-t border-border/40">
+                    <span className="text-xs font-semibold text-muted-foreground group-hover:text-primary transition-colors flex items-center gap-1">
+                        View details
+                        <ChevronRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+                    </span>
+                </div>
+            )}
         </div>
     );
+
+    const cardClasses = "block group bg-card border border-border rounded-2xl p-5 hover:shadow-md hover:border-primary/20 transition-all cursor-pointer";
+
+    if (stat.href) {
+        return (
+            <Link to={stat.href} className={cardClasses}>
+                {content}
+            </Link>
+        );
+    }
+
+    return <div className={`cursor-default ${cardClasses.replace('hover:shadow-md hover:border-primary/20 cursor-pointer', '')}`}>{content}</div>;
 };
 
 const AdminStatsGrid = ({ stats }: AdminStatsGridProps) => {
-    const [isExpanded, setIsExpanded] = useState(false);
-
     if (!stats || stats.length === 0) return null;
 
-    const visibleStats = isExpanded ? stats : stats.slice(0, 4);
-    const hasMore = stats.length > 4;
-
     return (
-        <div className="space-y-3">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {visibleStats.map((stat, index) => (
+        <div className="space-y-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {stats.map((stat, index) => (
                     <StatCard key={index} stat={stat} />
                 ))}
             </div>
-            {hasMore && (
-                <button
-                    onClick={() => setIsExpanded(!isExpanded)}
-                    className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors mx-auto"
-                >
-                    {isExpanded ? (
-                        <>
-                            <ChevronUp className="h-4 w-4" />
-                            Show Less
-                        </>
-                    ) : (
-                        <>
-                            <ChevronDown className="h-4 w-4" />
-                            Show {stats.length - 4} More
-                        </>
-                    )}
-                </button>
-            )}
         </div>
     );
 };

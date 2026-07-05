@@ -35,7 +35,6 @@ class ResumeController extends Controller
             'experience_level' => 'nullable|string',
             'education_level' => 'nullable|array',
             'is_primary' => 'boolean',
-            'job_industry_id' => 'nullable|integer|exists:job_industries,id',
             'job_category_ids' => 'nullable|array',
             'job_category_ids.*' => 'exists:job_categories,id',
         ]);
@@ -78,7 +77,6 @@ class ResumeController extends Controller
             'experience_level' => 'nullable|string',
             'education_level' => 'nullable|array',
             'is_primary' => 'boolean',
-            'job_industry_id' => 'nullable|integer|exists:job_industries,id',
             'job_category_ids' => 'nullable|array',
             'job_category_ids.*' => 'exists:job_categories,id',
         ]);

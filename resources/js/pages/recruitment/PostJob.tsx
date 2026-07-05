@@ -55,7 +55,6 @@ import { MediaItem } from "@/types/media";
 const formSchema = z.object({
     title: z.string().min(5, "Title must be at least 5 characters"),
     excerpt: z.string().optional(),
-    job_industry_id: z.string().min(1, "Please select an industry"),
     category_ids: z.array(z.string()).min(1, "Please select at least one category"),
     benefit_ids: z.array(z.string()).optional(),
     location: z.string().min(3, "Location is required"),
@@ -104,7 +103,6 @@ const PostJob = () => {
     const { getJob } = useJobs();
     const { data: masterData, refetch: refetchMasterData } = useMasterData([
         'categories',
-        'industries',
         'benefits',
         'employment-types',
         'experience-levels',
@@ -124,6 +122,34 @@ const PostJob = () => {
 
     const { setIsDirty } = useUnsavedChangesContext();
 
+    // Stepper State
+    const [currentStep, setCurrentStep] = useState(1);
+    const totalSteps = 3;
+
+    const handleNextStep = async () => {
+        let fieldsToValidate: any[] = [];
+        if (currentStep === 1) {
+            fieldsToValidate = ['title', 'excerpt', 'description'];
+        } else if (currentStep === 2) {
+            fieldsToValidate = ['category_ids', 'benefit_ids', 'job_type', 'experience_level', 'education_level_ids', 'expires_at', 'salary_min', 'salary_max'];
+        } else if (currentStep === 3) {
+            fieldsToValidate = ['location', 'city', 'state', 'must_have_skills', 'nice_to_have_skills'];
+        }
+        
+        const isValid = await form.trigger(fieldsToValidate);
+        if (isValid) {
+            setCurrentStep(prev => Math.min(prev + 1, totalSteps));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+            toast.error("Please fill in all required fields for this step before proceeding.");
+        }
+    };
+
+    const handlePrevStep = () => {
+        setCurrentStep(prev => Math.max(prev - 1, 1));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     // Form
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -137,7 +163,6 @@ const PostJob = () => {
             job_type: "",
             experience_level: "",
             is_featured: false,
-            job_industry_id: "",
             category_ids: [],
             benefit_ids: [],
             education_level_ids: [],
@@ -212,7 +237,6 @@ const PostJob = () => {
                         state: job.state || "",
                         job_type: job.job_type || "full-time",
                         experience_level: job.experience_level || "mid",
-                        job_industry_id: job.job_industry_id?.toString() || "",
                         education_level_ids: job.educationLevels?.map((l: any) => l.id.toString()) || [],
                         description: job.description || "",
                         must_have_skills: mustHave,
@@ -266,7 +290,6 @@ const PostJob = () => {
         if (values.state) formData.append('state', values.state);
         if (values.job_type) formData.append('job_type', values.job_type);
         if (values.experience_level) formData.append('experience_level', values.experience_level);
-        if (values.job_industry_id) formData.append('job_industry_id', values.job_industry_id);
         if (values.expires_at) formData.append('expires_at', values.expires_at);
 
         // Salary
@@ -449,8 +472,36 @@ const PostJob = () => {
                 <Form {...form}>
                     <form
                         onSubmit={form.handleSubmit((values) => onSubmit(values, 'active'))}
-                        className="space-y-12"
+                        className="space-y-8"
                     >
+                        {/* Stepper Header */}
+                        <div className="mb-6 p-3 md:p-4 bg-card border rounded-2xl shadow-sm overflow-x-auto no-scrollbar">
+                            <div className="flex flex-row justify-between items-center gap-2 md:gap-4 relative min-w-[300px]">
+                                <div className="absolute top-1/2 left-0 w-full h-1 bg-muted -z-10 rounded-full" />
+                                <div 
+                                    className="absolute top-1/2 left-0 h-1 bg-primary -z-10 transition-all duration-500 rounded-full" 
+                                    style={{ width: `${((currentStep - 1) / (totalSteps - 1)) * 100}%` }} 
+                                />
+                                {[
+                                    { step: 1, title: 'Basics', desc: 'Title & Summary' },
+                                    { step: 2, title: 'Details', desc: 'Type & Compensation' },
+                                    { step: 3, title: 'Requirements', desc: 'Location, Skills & Screening' }
+                                ].map((s) => (
+                                    <div key={s.step} className="flex flex-col md:flex-row items-center gap-1 md:gap-3 bg-card px-1 md:pr-4">
+                                        <div className={`w-6 h-6 md:w-8 md:h-8 rounded-full flex shrink-0 items-center justify-center text-xs md:text-sm font-bold border-2 transition-all duration-300 ${currentStep === s.step ? 'bg-primary text-primary-foreground border-primary scale-110 shadow-lg shadow-primary/30' : currentStep > s.step ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted text-muted-foreground border-muted-foreground/30'}`}>
+                                            {currentStep > s.step ? <CheckCircle2 className="w-3 h-3 md:w-4 md:h-4" /> : s.step}
+                                        </div>
+                                        <div className="text-center md:text-left">
+                                            <div className={`text-[10px] md:text-xs font-bold ${currentStep === s.step ? 'text-foreground' : 'text-muted-foreground'}`}>{s.title}</div>
+                                            <div className="text-[10px] text-muted-foreground hidden md:block leading-tight">{s.desc}</div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Step 1 */}
+                        <div className={currentStep === 1 ? "space-y-12 animate-in fade-in slide-in-from-right-4 duration-500" : "hidden"}>
                         {/* Title & Excerpt */}
                         <div className="space-y-6">
                             <FormField
@@ -501,7 +552,7 @@ const PostJob = () => {
                             name="description"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-lg font-semibold">Job Description</FormLabel>
+                                    <FormLabel className="text-lg font-semibold">Job Description <span className="text-red-500">*</span></FormLabel>
                                     <FormControl>
                                         <RichTextEditor
                                             value={field.value}
@@ -579,7 +630,11 @@ const PostJob = () => {
                             </div>
                         </div>
 
-                        {/* Job Details */}
+                        </div>
+
+                        {/* Step 2 */}
+                        <div className={currentStep === 2 ? "space-y-12 animate-in fade-in slide-in-from-right-4 duration-500" : "hidden"}>
+                            {/* Job Details */}
                         <div className="space-y-6">
                             <h3 className="text-lg font-semibold border-b pb-2">Job Details</h3>
 
@@ -610,27 +665,6 @@ const PostJob = () => {
                             )}
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                {/* Industry */}
-                                <FormField
-                                    control={form.control}
-                                    name="job_industry_id"
-                                    render={({ field }) => (
-                                        <FormItem className="col-span-full">
-                                            <FormLabel>Primary Industry</FormLabel>
-                                            <FormControl>
-                                                <PillSelector
-                                                    value={field.value}
-                                                    onChange={field.onChange}
-                                                    options={masterData['industries']?.map((ind: any) => ({
-                                                        value: ind.id.toString(),
-                                                        label: ind.name
-                                                    })) || []}
-                                                />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
 
                                 {/* Categories */}
                                 <FormField
@@ -639,7 +673,7 @@ const PostJob = () => {
                                     render={({ field }) => (
                                         <FormItem className="col-span-full">
                                             <div className="flex items-center justify-between">
-                                                <FormLabel>Job Categories</FormLabel>
+                                                <FormLabel>Job Categories <span className="text-red-500">*</span></FormLabel>
                                                 {isAdmin && (
                                                     <Button
                                                         type="button"
@@ -714,7 +748,7 @@ const PostJob = () => {
                                     name="job_type"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Type</FormLabel>
+                                            <FormLabel>Type <span className="text-red-500">*</span></FormLabel>
                                             <FormControl>
                                                 <PillSelector
                                                     value={field.value}
@@ -736,7 +770,7 @@ const PostJob = () => {
                                     name="experience_level"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Experience Level</FormLabel>
+                                            <FormLabel>Experience Level <span className="text-red-500">*</span></FormLabel>
                                             <FormControl>
                                                 <PillSelector
                                                     value={field.value}
@@ -830,7 +864,11 @@ const PostJob = () => {
                             </div>
                         </div>
 
-                        {/* Location */}
+                        </div>
+
+                        {/* Step 3 */}
+                        <div className={currentStep === 3 ? "space-y-12 animate-in fade-in slide-in-from-right-4 duration-500" : "hidden"}>
+                            {/* Location */}
                         <div className="space-y-6">
                             <h3 className="text-lg font-semibold border-b pb-2">Location</h3>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -839,7 +877,7 @@ const PostJob = () => {
                                     name="location"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Location / Country</FormLabel>
+                                            <FormLabel>Location / Country <span className="text-red-500">*</span></FormLabel>
                                             <FormControl>
                                                 <Input placeholder="e.g. Remote, Nigeria, USA" {...field} />
                                             </FormControl>
@@ -936,10 +974,10 @@ const PostJob = () => {
                                     )}
                                 />
                             </div>
-                        </div>
+                            </div>
 
                         {/* Screening Questions */}
-                        <div className="space-y-6">
+                        <div className="space-y-6 pt-8 border-t">
                             <div className="flex items-center justify-between border-b pb-2">
                                 <div>
                                     <h3 className="text-lg font-semibold">Screening Questions</h3>
@@ -1047,32 +1085,61 @@ const PostJob = () => {
                             </div>
                         </div>
 
+                        </div>
+
                         {/* Actions */}
-                        <div className="flex items-center justify-end gap-4 pt-8 md:sticky bottom-0 bg-background md:bg-background/95 md:backdrop-blur py-4 border-t z-10">
-                            <div className="flex items-center gap-2 mr-auto text-sm text-muted-foreground">
+                        <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8 md:sticky bottom-0 bg-background md:bg-background/95 md:backdrop-blur py-4 border-t z-10 mt-12 pb-safe">
+                            <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground">
                                 <span>Status: Draft</span>
                             </div>
-                            <Button
-                                variant="outline"
-                                size="lg"
-                                type="button"
-                                onClick={handleSaveDraft}
-                                disabled={isLoading || isSavingDraft}
-                            >
-                                {isSavingDraft && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                Save Draft
-                            </Button>
-                            <Button
-                                type="submit"
-                                size="lg"
-                                disabled={isLoading || isSavingDraft}
-                                className="min-w-[120px]"
-                            >
-                                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {isEditMode
-                                    ? (loadedJob?.status === 'draft' ? "Publish Job" : "Update Job")
-                                    : "Publish Job"}
-                            </Button>
+                            
+                            <div className="flex flex-wrap md:flex-nowrap items-center justify-center md:justify-end gap-3 w-full md:w-auto">
+                                {currentStep > 1 && (
+                                    <Button
+                                        variant="outline"
+                                        size="lg"
+                                        type="button"
+                                        onClick={handlePrevStep}
+                                        disabled={isLoading || isSavingDraft}
+                                    >
+                                        <ArrowLeft className="mr-2 h-4 w-4" /> Back
+                                    </Button>
+                                )}
+                                
+                                <Button
+                                    variant="outline"
+                                    size="lg"
+                                    type="button"
+                                    onClick={handleSaveDraft}
+                                    disabled={isLoading || isSavingDraft}
+                                >
+                                    {isSavingDraft && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Save Draft
+                                </Button>
+                                
+                                {currentStep < totalSteps ? (
+                                    <Button
+                                        type="button"
+                                        size="lg"
+                                        onClick={handleNextStep}
+                                        className="min-w-[120px]"
+                                    >
+                                        Next Step
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        type="submit"
+                                        size="lg"
+                                        disabled={isLoading || isSavingDraft}
+                                        className="min-w-[120px] bg-green-600 hover:bg-green-700 text-white"
+                                    >
+                                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        {isEditMode
+                                            ? (loadedJob?.status === 'draft' ? "Publish Job" : "Update Job")
+                                            : "Publish Job"}
+                                    </Button>
+                                )}
+                            </div>
                         </div>
                     </form>
                 </Form>

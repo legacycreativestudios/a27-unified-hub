@@ -30,14 +30,7 @@ const AdminSettings = () => {
             color: "text-orange-500",
             bgColor: "bg-orange-500/10"
         },
-        {
-            name: "Platform Features",
-            description: "Enable or disable core business modules (Real Estate, Cleaning).",
-            href: "/dashboard/admin/settings/features",
-            icon: LayoutGrid,
-            color: "text-green-500",
-            bgColor: "bg-green-500/10"
-        },
+
         {
             name: "Design Hub",
             description: "Manage site aesthetics, themes, and visual components.",

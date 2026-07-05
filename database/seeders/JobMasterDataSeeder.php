@@ -6,7 +6,6 @@ use App\Models\EducationLevel;
 use App\Models\EmploymentType;
 use App\Models\ExperienceLevel;
 use App\Models\JobCategory;
-use App\Models\JobIndustry;
 use App\Models\JobRole;
 use App\Models\Skill;
 use App\Models\WorkMode;
@@ -33,22 +32,6 @@ class JobMasterDataSeeder extends Seeder
 
         foreach ($categories as $name) {
             JobCategory::firstOrCreate(
-                ['slug' => Str::slug($name)],
-                ['name' => $name, 'is_active' => true]
-            );
-        }
-
-        // 1. Job Industries
-        $industries = [
-            'Technology', 'Finance & Banking', 'Healthcare', 'Education', 'Media & Entertainment',
-            'Construction', 'Manufacturing', 'Retail & E-commerce', 'Logistics & Transportation',
-            'Hospitality & Tourism', 'Telecommunications', 'Energy & Utilities', 'Agriculture',
-            'Real Estate', 'Legal Services', 'Government & Public Sector', 'Non-Profit & NGOs',
-            'Automotive', 'Fashion & Lifestyle', 'Sports & Fitness', 'Security Services',
-        ];
-
-        foreach ($industries as $name) {
-            JobIndustry::firstOrCreate(
                 ['slug' => Str::slug($name)],
                 ['name' => $name, 'is_active' => true]
             );

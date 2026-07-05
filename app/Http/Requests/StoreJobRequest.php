@@ -29,7 +29,6 @@ class StoreJobRequest extends FormRequest
         return [
             'category_ids' => [$isActive ? 'required' : 'nullable', 'array', 'min:1'],
             'category_ids.*' => ['exists:job_categories,id'],
-            'job_industry_id' => [$isActive ? 'required' : 'nullable', 'exists:job_industries,id'],
             'benefit_ids' => ['nullable', 'array'],
             'benefit_ids.*' => ['exists:job_benefits,id'],
             'title' => ['required', 'string', 'max:255'],

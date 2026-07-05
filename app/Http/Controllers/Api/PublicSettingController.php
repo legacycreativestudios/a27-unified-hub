@@ -25,11 +25,7 @@ class PublicSettingController extends Controller
             'sliders_config',
             'services_config',
             'enable_recruitment',
-            'enable_cleaning',
-            'enable_real_estate',
-            'enable_interior_design',
-            'enable_finance',
-            'enable_ecommerce',
+
             'auth_config',
         ];
 

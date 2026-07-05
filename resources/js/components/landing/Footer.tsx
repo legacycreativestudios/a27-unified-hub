@@ -6,9 +6,8 @@ import { useSettings } from "@/hooks/useSettings";
 const DEFAULT_FOOTER_LINKS = {
   services: [
     { name: "Recruitment", href: "/services/recruitment" },
-    { name: "Real Estate", href: "/services/real-estate" },
-    { name: "Cleaning", href: "/services/cleaning" },
-    { name: "Interior Design", href: "/services/interior-design" },
+    { name: "Browse Jobs", href: "/jobs" },
+    { name: "Post a Job", href: "/register?type=company" },
   ],
   support: [
     { name: "Help Center", href: "/help" },
@@ -35,7 +34,7 @@ const Footer = () => {
   const footerConfig = settings.find(s => s.key === 'footer_config')?.value;
   const parsedFooter = footerConfig ? (typeof footerConfig === 'string' ? JSON.parse(footerConfig) : footerConfig) : null;
 
-  const description = parsedFooter?.description || "Unifying essential services into one seamless platform. Recruitment, Real Estate, Cleaning, and Interior Design — all at your fingertips.";
+  const description = parsedFooter?.description || "The premier recruitment platform connecting top talent with industry-leading organizations. Your next career move starts here.";
   const email = parsedFooter?.email || "hello@a27global.com";
   const phone = parsedFooter?.phone || "+1 (234) 567-890";
   const address = parsedFooter?.address || "Global Headquarters";

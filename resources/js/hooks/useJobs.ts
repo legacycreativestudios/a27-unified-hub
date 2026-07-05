@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import axios from "axios";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 
 export interface Job {
     id: number;
@@ -169,6 +169,7 @@ interface JobFilters {
     salary_min?: number;
     search?: string;
     sort?: 'latest' | 'salary_high' | 'salary_low';
+    per_page?: number;
 }
 
 export const formatSalary = (min?: number | string, max?: number | string): string => {
@@ -240,6 +241,7 @@ export function useJobs(options: {
         },
         staleTime: 2 * 60 * 1000,
         enabled: isEnabled,
+        placeholderData: keepPreviousData,
     });
 
     // 2. Query: Featured Jobs

@@ -731,44 +731,24 @@ class VettingService
 
     protected function checkIndustryAndCategory(JobListing $job, Resume $resume): array
     {
-        $jobIndustryId = $job->job_industry_id;
-        $resumeIndustryId = $resume->job_industry_id;
-
-        // 1. Industry Check
-        if ($jobIndustryId && $resumeIndustryId && $jobIndustryId != $resumeIndustryId) {
-            $jobInd = \App\Models\JobIndustry::find($jobIndustryId)?->name ?? 'Target Industry';
-            $resInd = \App\Models\JobIndustry::find($resumeIndustryId)?->name ?? 'Another Industry';
-
-            return [
-                'passed' => false,
-                'status' => 'gap',
-                'provided' => $resInd,
-                'required' => $jobInd,
-                'message' => "Industry Mismatch: Job is in {$jobInd}, candidate is from {$resInd}.",
-            ];
-        }
-
-        // 2. Category Check (Optional/Bonus)
-        // If industry matches (or both empty), check categories
         $jobCategories = $job->categories->pluck('id')->toArray();
         $resumeCategories = $resume->job_category_ids ?? [];
 
-        if (! empty($jobCategories) && ! empty($resumeCategories)) {
-            $overlap = array_intersect($jobCategories, $resumeCategories);
-            if (empty($overlap)) {
-                return [
-                    'passed' => false,
-                    'status' => 'gap',
-                    'message' => 'Category Mismatch: Candidate background does not align with the job categories.',
-                ];
-            }
-        }
-
-        if (! $jobIndustryId && ! $resumeIndustryId) {
+        if (empty($jobCategories) || empty($resumeCategories)) {
             return [
                 'passed' => true,
                 'status' => 'skipped',
-                'message' => 'No industry specified',
+                'message' => 'No categories specified to check against.',
+            ];
+        }
+
+        $overlap = array_intersect($jobCategories, $resumeCategories);
+        
+        if (empty($overlap)) {
+            return [
+                'passed' => false,
+                'status' => 'gap',
+                'message' => 'Category Mismatch: Candidate background does not align with the job categories.',
             ];
         }
 

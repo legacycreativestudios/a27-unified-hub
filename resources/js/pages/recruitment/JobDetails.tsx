@@ -399,9 +399,9 @@ const JobDetails = () => {
             <Navbar />
             <div className="py-12">
                 {/* Back Button */}
-                <Button variant="ghost" className="mb-4 pl-0" onClick={() => navigate("/jobs")}>
+                <Button variant="ghost" className="mb-4 pl-0" onClick={() => navigate(-1)}>
                     <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Jobs
+                    Back
                 </Button>
 
                 {/* Featured Image Banner */}
@@ -757,9 +757,7 @@ const JobDetails = () => {
                     {job.requirements && (
                         <section>
                             <h2 className="text-2xl font-bold mb-6 text-foreground">Additional Information</h2>
-                            <div className="prose dark:prose-invert max-w-none text-muted-foreground whitespace-pre-line text-lg leading-relaxed">
-                                {job.requirements}
-                            </div>
+                            <div className="prose dark:prose-invert max-w-none text-muted-foreground text-lg leading-relaxed" dangerouslySetInnerHTML={{ __html: job.requirements }} />
                         </section>
                     )}
 

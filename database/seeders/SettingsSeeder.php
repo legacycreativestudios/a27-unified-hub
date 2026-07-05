@@ -98,38 +98,7 @@ class SettingsSeeder extends Seeder
                 'label' => 'Job Board & Recruitment',
                 'description' => 'Enable the recruitment module.',
             ],
-            [
-                'key' => 'enable_cleaning',
-                'value' => '1',
-                'type' => 'boolean',
-                'group' => 'features',
-                'label' => 'Cleaning Services',
-                'description' => 'Enable the cleaning services module.',
-            ],
-            [
-                'key' => 'enable_real_estate',
-                'value' => '1',
-                'type' => 'boolean',
-                'group' => 'features',
-                'label' => 'Real Estate',
-                'description' => 'Enable the real estate listings module.',
-            ],
-            [
-                'key' => 'enable_ecommerce',
-                'value' => '1',
-                'type' => 'boolean',
-                'group' => 'features',
-                'label' => 'Ecommerce',
-                'description' => 'Enable the ecommerce marketplace module.',
-            ],
-            [
-                'key' => 'enable_interior_design',
-                'value' => '1',
-                'type' => 'boolean',
-                'group' => 'features',
-                'label' => 'Interior Design',
-                'description' => 'Enable the interior design module.',
-            ],
+
             // Production Email Settings
             [
                 'key' => 'mail_driver',

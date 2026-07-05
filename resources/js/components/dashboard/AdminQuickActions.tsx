@@ -1,9 +1,8 @@
 import { Link } from "react-router-dom";
 import {
-    Home,
     Briefcase,
-    Sparkles,
-    Palette,
+    Users,
+    Settings,
     Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,21 +15,21 @@ const actions = [
         variant: "default" as const
     },
     {
-        label: "Manage Properties",
-        icon: Home,
-        href: "/dashboard/admin/real-estate",
+        label: "Review Jobs",
+        icon: Briefcase,
+        href: "/dashboard/admin/recruitment?tab=jobs",
         variant: "outline" as const
     },
     {
-        label: "Cleaning Requests",
-        icon: Sparkles,
-        href: "/dashboard/admin/cleaning",
+        label: "Manage Users",
+        icon: Users,
+        href: "/dashboard/admin/users",
         variant: "outline" as const
     },
     {
-        label: "Design Projects",
-        icon: Palette,
-        href: "/dashboard/admin/design",
+        label: "Platform Settings",
+        icon: Settings,
+        href: "/dashboard/admin/settings",
         variant: "outline" as const
     },
     {

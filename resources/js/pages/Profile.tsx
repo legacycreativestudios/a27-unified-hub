@@ -202,7 +202,7 @@ const Profile = () => {
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center gap-4">
                             {/* Upgrade Button or Pending Status */}
                             {user?.verification_status === 'pending' ? (
                                 <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/10 text-amber-600 rounded-lg text-sm font-medium border border-amber-500/20">
@@ -231,8 +231,8 @@ const Profile = () => {
                     </div>
 
                     <Tabs value={activeTab} onValueChange={(val) => setSearchParams({ tab: val })} className="w-full">
-                        <TabsList className="grid w-full grid-cols-2 bg-secondary/50 p-1 mb-8">
-                            <TabsTrigger value="personal" className="flex items-center gap-2">
+                        <TabsList className="grid w-full grid-cols-2 bg-secondary/50 p-1 mb-8 h-auto">
+                            <TabsTrigger value="personal" className="flex items-center gap-2 py-2">
                                 {isCompany ? <Building2 size={16} /> : <User size={16} />}
                                 {isCompany ? "Company Details" : "Personal Profile"}
                             </TabsTrigger>

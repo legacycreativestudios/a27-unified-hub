@@ -9,18 +9,11 @@ import {
     Sparkles, ArrowUpRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
+
 import { useJobs, JobInvitation } from "@/hooks/useJobs";
 
 
@@ -63,33 +56,33 @@ const EmployerInvitations = () => {
     return (
         
             <div className="max-w-6xl mx-auto space-y-8 p-6 pb-20 font-body">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 italic font-heading">
+                        <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-3">
                             Sent Invitations
-                            <span className="text-[10px] bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full font-black tracking-widest uppercase not-italic font-body">Beta</span>
+                            <span className="text-[10px] bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-0.5 rounded-full font-bold tracking-wide capitalize">Beta</span>
                         </h1>
-                        <p className="text-muted-foreground font-medium font-body">Track and manage invitations sent to potential candidates</p>
+                        <p className="text-muted-foreground mt-1 text-lg">Track and manage invitations sent to potential candidates</p>
                     </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center gap-4 bg-muted/30 p-4 rounded-2xl border border-border/50">
-                    <div className="relative flex-1 w-full">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                <div className="flex flex-col sm:flex-row items-center gap-3">
+                    <div className="relative flex-1 w-full group">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground/50 h-4 w-4 group-focus-within:text-primary transition-colors" />
                         <Input
                             placeholder="Search by candidate or job title..."
-                            className="pl-10 h-10 bg-background border-none shadow-sm rounded-xl focus-visible:ring-primary"
+                            className="pl-11 h-12 bg-muted/10 border-muted/20 rounded-full focus-visible:ring-1 focus-visible:ring-primary/20 transition-all font-medium text-sm placeholder:text-muted-foreground/40"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
                     </div>
-                    <Button variant="outline" className="h-10 gap-2 rounded-xl bg-background border-none shadow-sm">
-                        <Filter size={16} /> Filters
+                    <Button variant="outline" className="h-12 px-6 gap-2 rounded-full bg-muted/10 border-muted/20 hover:bg-muted/20 transition-all font-bold text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground">
+                        <Filter size={14} /> Filters
                     </Button>
                 </div>
 
-                <Card className="border-none shadow-xl bg-card rounded-3xl overflow-hidden">
-                    <CardContent className="p-0">
+                <div className="w-full">
+                    <div className="p-0">
                         {isLoading ? (
                             <div className="flex flex-col items-center justify-center py-20 space-y-4">
                                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -106,78 +99,67 @@ const EmployerInvitations = () => {
                                 </p>
                             </div>
                         ) : (
-                            <div className="overflow-x-auto">
-                                <Table>
-                                    <TableHeader className="bg-muted/30">
-                                        <TableRow className="hover:bg-transparent">
-                                            <TableHead className="font-black text-[10px] uppercase tracking-[0.2em] pl-8 py-5">Candidate</TableHead>
-                                            <TableHead className="font-black text-[10px] uppercase tracking-[0.2em] py-5">Job Invited For</TableHead>
-                                            <TableHead className="font-black text-[10px] uppercase tracking-[0.2em] py-5">Status</TableHead>
-                                            <TableHead className="font-black text-[10px] uppercase tracking-[0.2em] py-5">Date Sent</TableHead>
-                                            <TableHead className="text-right pr-8 py-5"></TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {filteredInvitations.map((invite) => (
-                                            <TableRow key={invite.id} className="group hover:bg-muted/20 transition-all border-b border-border/40">
-                                                <TableCell className="pl-8 py-5">
-                                                    <div className="flex items-center gap-4">
-                                                        <Avatar className="h-10 w-10 border-2 border-primary/10 group-hover:border-primary/30 transition-all shadow-sm">
-                                                            <AvatarImage src={invite.candidate?.avatar} />
-                                                            <AvatarFallback className="bg-primary/5 text-primary text-[10px] font-black uppercase font-body">
-                                                                {invite.candidate?.name.substring(0, 2)}
-                                                            </AvatarFallback>
-                                                        </Avatar>
-                                                        <div>
-                                                            <p className="font-black text-sm tracking-tight font-heading">{invite.candidate?.name}</p>
-                                                            <p className="text-[10px] font-bold text-muted-foreground/70 uppercase tracking-widest leading-none mt-1 font-body">
-                                                                Candidate • Local
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="py-5 font-body">
-                                                    <div>
-                                                        <p className="font-bold text-sm leading-tight text-foreground/90 group-hover:text-primary transition-colors font-heading">
+                                                        <div className="flex flex-col">
+                                {filteredInvitations.map((invite) => (
+                                                                        <div key={invite.id} className="group border-b border-border/40 hover:bg-muted/10 transition-all p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                                        <div className="flex items-start sm:items-center justify-between sm:justify-start gap-3 w-full sm:w-auto flex-1 min-w-0">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <Avatar className="h-10 w-10 border border-primary/10 group-hover:border-primary/30 transition-all shadow-sm shrink-0">
+                                                    <AvatarImage src={invite.candidate?.avatar} />
+                                                    <AvatarFallback className="bg-primary/5 text-primary text-[10px] font-black uppercase font-body">
+                                                        {invite.candidate?.name?.substring(0, 2)}
+                                                    </AvatarFallback>
+                                                </Avatar>
+                                                <div className="min-w-0">
+                                                    <p className="font-black text-[13px] tracking-tight font-heading truncate">{invite.candidate?.name}</p>
+                                                    <div className="flex items-center gap-1.5 mt-0.5 opacity-80">
+                                                        <Building2 size={10} className="shrink-0" />
+                                                        <p className="font-bold text-[10px] uppercase tracking-wider leading-none text-foreground truncate">
                                                             {invite.job?.title}
                                                         </p>
-                                                        <div className="flex items-center gap-2 mt-1.5 opacity-60">
-                                                            <Building2 size={10} />
-                                                            <span className="text-[10px] font-black uppercase tracking-widest">{invite.job?.job_type}</span>
-                                                        </div>
                                                     </div>
-                                                </TableCell>
-                                                <TableCell className="py-5">
-                                                    {getStatusBadge(invite.status)}
-                                                </TableCell>
-                                                <TableCell className="py-5">
-                                                    <div className="flex flex-col">
-                                                        <span className="text-[10px] font-black tracking-widest uppercase opacity-70">
-                                                            {format(new Date(invite.created_at), 'MMM d, yyyy')}
-                                                        </span>
-                                                        <span className="text-[9px] font-bold opacity-40 uppercase tracking-tighter mt-0.5">
-                                                            {format(new Date(invite.created_at), 'hh:mm a')}
-                                                        </span>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="text-right pr-8 py-5">
-                                                    <Button variant="ghost" size="sm" asChild className="opacity-0 group-hover:opacity-100 transition-all rounded-full h-9 gap-2 font-black text-[9px] uppercase tracking-widest">
-                                                        <Link to={`/dashboard/recruitment/employer/candidates/${invite.candidate_id}?job_id=${invite.job_id}`}>
-                                                            Audit Profile <ArrowUpRight size={14} />
-                                                        </Link>
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
+                                                </div>
+                                            </div>
+                                            
+                                            {/* Status Badge on right side for mobile */}
+                                            <div className="sm:hidden shrink-0 mt-1">
+                                                {getStatusBadge(invite.status)}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 w-full sm:w-auto shrink-0 mt-1 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-0 border-border/20">
+                                            {/* Date sent */}
+                                            <div className="flex items-center gap-1.5 opacity-60">
+                                                <Calendar size={12} className="sm:hidden shrink-0" />
+                                                <span className="text-[10px] font-bold uppercase tracking-widest">
+                                                    {format(new Date(invite.created_at), 'MMM d, yyyy')}
+                                                </span>
+                                            </div>
+
+                                            {/* Status Badge for Desktop */}
+                                            <div className="hidden sm:block">
+                                                {getStatusBadge(invite.status)}
+                                            </div>
+
+                                            {/* Button */}
+                                            <Button variant="outline" size="sm" asChild className="h-7 px-3 sm:h-8 sm:px-4 rounded-full text-[10px] font-black uppercase tracking-widest gap-1 border-border/50 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-all">
+                                                <Link to={`/dashboard/recruitment/employer/candidates/${invite.candidate_id}?job_id=${invite.job_id}`}>
+                                                    <span className="hidden sm:inline">Audit Profile</span>
+                                                    <span className="sm:hidden">Audit</span>
+                                                    <ArrowUpRight size={12} />
+                                                </Link>
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         )}
-                    </CardContent>
-                </Card>
+                    </div>
+                </div>
             </div>
         
     );
 };
 
 export default EmployerInvitations;
+

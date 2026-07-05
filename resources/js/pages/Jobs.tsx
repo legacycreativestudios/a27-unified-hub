@@ -62,36 +62,59 @@ const Jobs = () => {
     const [showMobileFilters, setShowMobileFilters] = useState(false);
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
-    // Sync URL with data state
+    // Sync URL search params back to state when URL changes (Single source of truth)
     useEffect(() => {
-        const params: any = {};
-        if (page > 1) params.page = String(page);
-        if (filters.search) params.search = filters.search;
-        if (filters.category) params.category = filters.category;
-        if (filters.job_type) params.job_type = filters.job_type;
-        if (filters.experience_level) params.experience_level = filters.experience_level;
+        const urlSearch = locationParams.get("search") || "";
+        const urlCategory = locationParams.get("category") || "";
+        const urlJobType = locationParams.get("job_type") || "";
+        const urlExpLevel = locationParams.get("experience_level") || "";
+        const urlPage = parseInt(locationParams.get("page") || "1");
 
-        setLocationParams(params, { replace: true });
-    }, [filters, page, setLocationParams]);
+        setFilters({
+            search: urlSearch,
+            category: urlCategory,
+            job_type: urlJobType,
+            experience_level: urlExpLevel
+        });
+        setSearchTerm(urlSearch);
+        setPage(urlPage);
+    }, [locationParams, setFilters, setPage]);
 
     const handleSearch = () => {
-        setPage(1);
-        setFilters({ ...filters, search: searchTerm });
+        const params = Object.fromEntries(locationParams.entries());
+        if (searchTerm) {
+            params.search = searchTerm;
+        } else {
+            delete params.search;
+        }
+        params.page = "1";
+        setLocationParams(params, { replace: true });
     };
 
     const updateFilter = (key: string, value: string) => {
-        setPage(1);
-        setFilters({ ...filters, [key]: value });
+        const params = Object.fromEntries(locationParams.entries());
+        if (value && value !== "all") {
+            params[key] = value;
+        } else {
+            delete params[key];
+        }
+        params.page = "1";
+        setLocationParams(params, { replace: true });
     };
 
     const handleClearFilters = () => {
         setSearchTerm("");
-        setPage(1);
-        setFilters({});
+        setLocationParams({}, { replace: true });
     };
 
     const handlePageChange = (newPage: number) => {
-        setPage(newPage);
+        const params = Object.fromEntries(locationParams.entries());
+        if (newPage > 1) {
+            params.page = String(newPage);
+        } else {
+            delete params.page;
+        }
+        setLocationParams(params, { replace: true });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -132,11 +155,12 @@ const Jobs = () => {
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-3 px-1">
                                         <Briefcase className="w-5 h-5 text-gold" />
-                                        <Select value={filters.category || ""} onValueChange={(val) => updateFilter('category', val)}>
+                                        <Select value={filters.category || "all"} onValueChange={(val) => updateFilter('category', val)}>
                                             <SelectTrigger className="border-0 bg-transparent shadow-none focus:ring-0 h-auto p-0 text-base font-medium text-muted-foreground w-full justify-between">
-                                                <SelectValue placeholder="Industry" />
+                                                <SelectValue placeholder="Category" />
                                             </SelectTrigger>
                                             <SelectContent>
+                                                <SelectItem value="all">All Categories</SelectItem>
                                                 {categories.map((cat: JobCategory) => (
                                                     <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
                                                 ))}
@@ -186,22 +210,24 @@ const Jobs = () => {
                                     animate={{ opacity: 1, height: 'auto' }}
                                     className="pt-4 space-y-4 border-t border-border/50"
                                 >
-                                    <Select value={filters.job_type || ""} onValueChange={(val) => updateFilter('job_type', val)}>
+                                    <Select value={filters.job_type || "all"} onValueChange={(val) => updateFilter('job_type', val)}>
                                         <SelectTrigger className="w-full bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
                                             <SelectValue placeholder="Job Type" />
                                         </SelectTrigger>
                                         <SelectContent>
+                                            <SelectItem value="all">All Job Types</SelectItem>
                                             {jobTypes.map((type) => (
                                                 <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
 
-                                    <Select value={filters.experience_level || ""} onValueChange={(val) => updateFilter('experience_level', val)}>
+                                    <Select value={filters.experience_level || "all"} onValueChange={(val) => updateFilter('experience_level', val)}>
                                         <SelectTrigger className="w-full bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
                                             <SelectValue placeholder="Experience" />
                                         </SelectTrigger>
                                         <SelectContent>
+                                            <SelectItem value="all">All Experience Levels</SelectItem>
                                             {experienceLevels.map((level) => (
                                                 <SelectItem key={level.value} value={level.value}>{level.label}</SelectItem>
                                             ))}
@@ -245,33 +271,36 @@ const Jobs = () => {
 
                                 {/* Filters Section */}
                                 <div className="flex items-center gap-2">
-                                    <Select value={filters.category || ""} onValueChange={(val) => updateFilter('category', val)}>
+                                    <Select value={filters.category || "all"} onValueChange={(val) => updateFilter('category', val)}>
                                         <SelectTrigger className="min-w-[130px] bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
                                             <SelectValue placeholder="Category" />
                                         </SelectTrigger>
                                         <SelectContent>
+                                            <SelectItem value="all">All Categories</SelectItem>
                                             {categories.map((cat: JobCategory) => (
                                                 <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
 
-                                    <Select value={filters.job_type || ""} onValueChange={(val) => updateFilter('job_type', val)}>
+                                    <Select value={filters.job_type || "all"} onValueChange={(val) => updateFilter('job_type', val)}>
                                         <SelectTrigger className="min-w-[120px] bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
                                             <SelectValue placeholder="Job Type" />
                                         </SelectTrigger>
                                         <SelectContent>
+                                            <SelectItem value="all">All Job Types</SelectItem>
                                             {jobTypes.map((type) => (
                                                 <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
 
-                                    <Select value={filters.experience_level || ""} onValueChange={(val) => updateFilter('experience_level', val)}>
+                                    <Select value={filters.experience_level || "all"} onValueChange={(val) => updateFilter('experience_level', val)}>
                                         <SelectTrigger className="min-w-[130px] bg-secondary/30 border-0 h-12 rounded-xl text-sm px-4">
                                             <SelectValue placeholder="Experience" />
                                         </SelectTrigger>
                                         <SelectContent>
+                                            <SelectItem value="all">All Experience Levels</SelectItem>
                                             {experienceLevels.map((level) => (
                                                 <SelectItem key={level.value} value={level.value}>{level.label}</SelectItem>
                                             ))}

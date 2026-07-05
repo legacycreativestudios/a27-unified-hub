@@ -2,12 +2,13 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import axios from "axios";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, ArrowLeft, Mail, Calendar, Briefcase, CheckCircle, XCircle, MapPin, Phone, Eye, ShieldCheck, Coins, Info, Video } from "lucide-react";
+import { Loader2, ArrowLeft, Mail, Calendar, Briefcase, CheckCircle, XCircle, MapPin, Phone, Eye, ShieldCheck, Coins, Info, Video, Download } from "lucide-react";
 import { useJobs, JobApplication } from "@/hooks/useJobs";
 import { format, addDays, startOfToday, nextMonday, parseISO } from "date-fns";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -30,6 +31,7 @@ const EmployerApplicationDetails = () => {
     const [matchBreakdown, setMatchBreakdown] = useState<any>(null);
 
     const [isUpdating, setIsUpdating] = useState(false);
+    const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
     const [notes, setNotes] = useState("");
 
     // Interview State
@@ -167,6 +169,41 @@ const EmployerApplicationDetails = () => {
         }
     };
 
+    const handleDownloadReport = async () => {
+        if (!application) return;
+        setDownloadProgress(0);
+        try {
+            const response = await axios.get(`/recruitment/pdf/applications/${application.id}/export`, {
+                responseType: 'blob',
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                },
+                onDownloadProgress: (progressEvent) => {
+                    if (progressEvent.total) {
+                        const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                        setDownloadProgress(percentCompleted);
+                    } else {
+                        setDownloadProgress(0);
+                    }
+                }
+            });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            const safeName = application.applicant?.name ? application.applicant.name.replace(/[^a-zA-Z0-9]/g, '_') : application.id;
+            link.setAttribute('download', `${safeName}_Application_Report.pdf`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error('Failed to download report PDF:', err);
+            toast.error("Failed to download PDF report");
+        } finally {
+            setDownloadProgress(null);
+        }
+    };
+
     if (isLoading || !application) {
         return (
             <div className="flex items-center justify-center min-h-[60vh]">
@@ -234,6 +271,25 @@ const EmployerApplicationDetails = () => {
 
                         {/* Google-style Pill Buttons for Action Bar */}
                         <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-0 shrink-0">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="font-medium rounded-full h-9 hover:bg-accent border-border/80 px-4 shrink-0"
+                                onClick={handleDownloadReport}
+                                disabled={isUpdating || downloadProgress !== null}
+                            >
+                                {downloadProgress !== null ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin text-primary" />
+                                        {downloadProgress > 0 ? `Downloading ${downloadProgress}%` : 'Generating PDF...'}
+                                    </>
+                                ) : (
+                                    <>
+                                        <Download className="mr-2 h-4 w-4 text-muted-foreground" /> Download Report
+                                    </>
+                                )}
+                            </Button>
+
                             {(!application?.job || application.job.employer?.id === currentUser?.id || currentUser?.role === 'admin' || currentUser?.role === 'staff') ? (
                                 <>
                                     {(application.status === 'pending' || application.status === 'reviewed') && (

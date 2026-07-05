@@ -41,12 +41,15 @@ class RecommendationController extends Controller
         // A. Tiered Matching (if resume exists)
         if ($resume) {
             $userKeywords = $this->extractKeywords($resume);
-            $industryId = $resume->job_industry_id;
             $categoryIds = $resume->job_category_ids ?? [];
 
-            // Tier 1: Industry + Keywords
-            if ($industryId) {
-                $tier1 = (clone $baseQuery)->where('job_industry_id', $industryId);
+            // Tier 1: Category Overlap + Keywords
+            if (! empty($categoryIds)) {
+                $tier1 = clone $baseQuery;
+                $tier1->whereHas('categories', function ($cq) use ($categoryIds) {
+                    $cq->whereIn('job_categories.id', $categoryIds);
+                });
+
                 if (! empty($userKeywords)) {
                     $tier1->where(function ($q) use ($userKeywords) {
                         foreach (array_slice($userKeywords, 0, 10) as $keyword) {
@@ -57,26 +60,22 @@ class RecommendationController extends Controller
                 $jobs = $jobs->merge($tier1->take(10)->get());
             }
 
-            // Tier 2: Industry Only (if still need more)
-            if ($jobs->count() < 10 && $industryId) {
-                $tier2 = (clone $baseQuery)->where('job_industry_id', $industryId)
-                    ->whereNotIn('id', $jobs->pluck('id'));
+            // Tier 2: Category Overlap Only
+            if ($jobs->count() < 10 && ! empty($categoryIds)) {
+                $tier2 = clone $baseQuery;
+                $tier2->whereHas('categories', function ($cq) use ($categoryIds) {
+                    $cq->whereIn('job_categories.id', $categoryIds);
+                })->whereNotIn('id', $jobs->pluck('id'));
+                
                 $jobs = $jobs->merge($tier2->take(10 - $jobs->count())->get());
             }
 
-            // Tier 3: Category or Keywords (Fallback for specific profile)
-            if ($jobs->count() < 15) {
+            // Tier 3: Keywords Only (Fallback)
+            if ($jobs->count() < 15 && ! empty($userKeywords)) {
                 $tier3 = clone $baseQuery;
-                $tier3->where(function ($q) use ($categoryIds, $userKeywords) {
-                    if (! empty($categoryIds)) {
-                        $q->orWhereHas('categories', function ($cq) use ($categoryIds) {
-                            $cq->whereIn('job_categories.id', $categoryIds);
-                        });
-                    }
-                    if (! empty($userKeywords)) {
-                        foreach (array_slice($userKeywords, 0, 10) as $keyword) {
-                            $q->orWhere('title', 'like', "%{$keyword}%");
-                        }
+                $tier3->where(function ($q) use ($userKeywords) {
+                    foreach (array_slice($userKeywords, 0, 10) as $keyword) {
+                        $q->orWhere('title', 'like', "%{$keyword}%");
                     }
                 })->whereNotIn('id', $jobs->pluck('id'));
                 

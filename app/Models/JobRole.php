@@ -9,12 +9,7 @@ class JobRole extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'industry_id', 'is_active'];
+    protected $fillable = ['name', 'slug', 'is_active'];
 
     protected $casts = ['is_active' => 'boolean'];
-
-    public function industry()
-    {
-        return $this->belongsTo(JobIndustry::class);
-    }
 }

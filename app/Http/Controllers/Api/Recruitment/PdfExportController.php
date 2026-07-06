@@ -29,8 +29,18 @@ class PdfExportController extends Controller
         return $this->generateCvPdf($user, $request->query('template', 'modern'));
     }
 
+    private function ensureFontsDirectoryExists()
+    {
+        $fontsPath = storage_path('fonts');
+        if (!file_exists($fontsPath)) {
+            mkdir($fontsPath, 0775, true);
+        }
+    }
+
     private function generateCvPdf($user, $template)
     {
+        $this->ensureFontsDirectoryExists();
+
         $data = [
             'user' => [
                 'name' => $user->name,
@@ -65,6 +75,8 @@ class PdfExportController extends Controller
         if (!$request->user()->isAdmin() && !$request->user()->isEmployer()) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
+
+        $this->ensureFontsDirectoryExists();
 
         $application = JobApplication::with(['job', 'user.profile'])->findOrFail($id);
 

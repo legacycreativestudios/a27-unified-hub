@@ -285,6 +285,14 @@ const JobDetails = () => {
     const renderApplyButton = (size: "default" | "sm" | "lg" | "icon" = "lg", className: string = "w-full") => {
         if (!job) return null;
 
+        if (job.status !== 'active') {
+            return (
+                <Button size={size} className={`${className} bg-gray-500/10 text-gray-500 border border-gray-300 hover:bg-gray-500/10 cursor-not-allowed`} disabled>
+                    Job Closed
+                </Button>
+            );
+        }
+
         if (!user) {
             return (
                 <Button size={size} className={className} asChild>
@@ -327,15 +335,6 @@ const JobDetails = () => {
         }
 
         // Company and Eligibility checks removed as per request to allow easier applying
-
-
-        if (job.status !== 'active') {
-            return (
-                <Button size={size} className={className} disabled>
-                    Job Closed
-                </Button>
-            );
-        }
 
         if (maintenanceMode && (!user || user.role !== 'admin')) {
             return (

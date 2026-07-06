@@ -23,6 +23,7 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
     const { toast } = useToast();
     const [saved, setSaved] = useState(false);
     const [loading, setLoading] = useState(false);
+    const isClosed = job.status === 'closed';
 
     useEffect(() => {
         if (user) {
@@ -98,16 +99,12 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
 
     const isList = layout === 'list';
 
-    // Helper for Meta Info (Location, Time, Featured)
+    // Helper for Meta Info (Location)
     const MetaInfo = ({ className = "" }: { className?: string }) => (
         <div className={`flex items-center gap-3 text-xs font-medium ${className}`}>
             <div className={`flex items-center gap-1 ${!isList ? 'bg-black/40 backdrop-blur-sm px-2 py-1 rounded-md border border-white/10 text-white/90' : 'text-muted-foreground'}`}>
                 <MapPin size={isList ? 14 : 10} />
                 <span className="truncate max-w-[150px]">{job.city}</span>
-            </div>
-            <div className={`flex items-center gap-1 ${!isList ? 'bg-black/40 backdrop-blur-sm px-2 py-1 rounded-md border border-white/10 text-white/90' : 'text-muted-foreground'}`}>
-                <Clock size={isList ? 14 : 10} />
-                {job.created_at ? formatDistanceToNow(new Date(job.created_at), { addSuffix: true }).replace('about ', '') : 'New'}
             </div>
         </div>
     );
@@ -119,8 +116,8 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
             onMouseEnter={handlePrefetch}
         >
             <motion.div
-                whileHover={{ y: isList ? -2 : -4 }}
-                className={`group relative h-full bg-card border border-border/60 hover:border-primary/20 rounded-2xl overflow-hidden flex ${isList ? 'flex-row' : 'flex-col'} transition-all duration-300`}
+                whileHover={isClosed ? {} : { y: isList ? -2 : -4 }}
+                className={`group relative h-full bg-card border border-border/60 hover:border-primary/20 rounded-2xl overflow-hidden flex ${isList ? 'flex-row' : 'flex-col'} transition-all duration-300 ${isClosed ? 'opacity-65 grayscale-[20%]' : ''}`}
             >
                 {/* 1. Image Area */}
                 <div className={`relative overflow-hidden bg-secondary/30 ${isList ? 'w-28 md:w-56 h-auto shrink-0 min-h-[8rem]' : 'h-44 w-full'}`}>
@@ -143,7 +140,7 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
                     {!isList && (
                         <div className="absolute top-3 left-3 right-3 z-10 flex justify-between items-start">
                             <MetaInfo />
-                            {job.is_featured && (
+                            {!isClosed && job.is_featured && (
                                 <Badge variant="secondary" className="h-6 bg-gold text-white border-0 font-bold text-[10px] px-2 flex items-center gap-1">
                                     <Bolt size={10} className="fill-current" /> Featured
                                 </Badge>
@@ -203,13 +200,18 @@ const JobCard = ({ job, layout = 'grid' }: JobCardProps) => {
                             </h3>
                         </div>
 
-                        {/* Employer Name */}
-                        {job.employer?.company_name && (
-                            <div className="text-xs md:text-sm font-medium text-muted-foreground mt-1 flex items-center gap-1">
-                                <Building2 size={12} />
-                                {job.employer.company_name}
-                            </div>
-                        )}
+                        {/* Posted Time & Status */}
+                        <div className="text-xs md:text-sm font-medium text-muted-foreground mt-1 flex items-center gap-2">
+                            <Clock size={12} />
+                            <span>
+                                {job.created_at ? formatDistanceToNow(new Date(job.created_at), { addSuffix: true }).replace('about ', '') : 'New'}
+                            </span>
+                            {isClosed && (
+                                <Badge variant="destructive" className="h-5 bg-red-600 hover:bg-red-600 text-white border-0 font-bold text-[10px] px-2 ml-1">
+                                    Closed
+                                </Badge>
+                            )}
+                        </div>
 
                         {(job.excerpt || job.description) && (
                             <p className={`text-xs text-muted-foreground mt-2 ${isList ? 'hidden md:line-clamp-2 md:block' : 'line-clamp-2'}`}>

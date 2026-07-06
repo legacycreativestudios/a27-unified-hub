@@ -173,6 +173,10 @@ class JobApplicationController extends Controller
             return response()->json(['message' => 'This account type cannot apply for jobs'], 403);
         }
 
+        if ($job->status !== 'active') {
+            return response()->json(['message' => 'This job listing is closed or unavailable for applications'], 400);
+        }
+
         if ($job->employer_id === $user->id) {
             return response()->json(['message' => 'You cannot apply to your own job'], 403);
         }

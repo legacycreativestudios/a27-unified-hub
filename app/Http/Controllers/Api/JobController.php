@@ -34,7 +34,7 @@ class JobController extends Controller
             'job_type', 'salary_min', 'salary_max', 'status', 'created_at', 'published_at', 'expires_at', 'featured_image', 'is_featured'
         ])
             ->with(['employer:id,name,company_name,avatar', 'categories:id,name,slug', 'benefits:id,name'])
-            ->where('status', 'active');
+            ->whereIn('status', ['active', 'closed']);
 
         // Filters
         if ($request->filled('category')) {
@@ -610,7 +610,12 @@ class JobController extends Controller
             'status' => ['required', 'in:active,closed,draft,pending'],
         ]);
 
-        $job->update(['status' => $validated['status']]);
+        $updateData = ['status' => $validated['status']];
+        if ($validated['status'] === 'active') {
+            $updateData['published_at'] = now();
+        }
+
+        $job->update($updateData);
 
         return response()->json([
             'message' => 'Job status updated successfully',

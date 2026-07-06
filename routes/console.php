@@ -48,3 +48,15 @@ Schedule::call(function () {
         }
     }
 })->everyMinute(); // Check every minute to match exact times
+
+// Automatically close active jobs older than 30 days
+Schedule::call(function () {
+    $count = \App\Models\JobListing::where('status', 'active')
+        ->where('published_at', '<', now()->subDays(30))
+        ->update(['status' => 'closed']);
+
+    if ($count > 0) {
+        \Illuminate\Support\Facades\Log::info("Auto-closed {$count} active jobs older than 30 days.");
+    }
+})->daily();
+

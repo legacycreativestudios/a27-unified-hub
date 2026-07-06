@@ -23,6 +23,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Mail::extend('brevo', function (array $config) {
+            return new \App\Mail\Transport\BrevoTransport(
+                $config['key'] ?? ''
+            );
+        });
+
         \Illuminate\Support\Facades\Notification::extend('custom_db', function ($app) {
             return new \App\Channels\CustomDatabaseChannel;
         });
@@ -65,28 +71,15 @@ class AppServiceProvider extends ServiceProvider
 
                 if (! empty($dbConfig)) {
                     // 1. Determine which mailer/driver to use
-                    $driver = $dbConfig['mail_driver'] ?? 'smtp';
+                    $driver = $dbConfig['mail_driver'] ?? 'brevo';
 
-                    // 2. Populate the 'smtp_db' mailer config
-                    if ($driver === 'smtp') {
-                        if (! empty($dbConfig['mail_host'])) {
-                            config(['mail.mailers.smtp_db.host' => $dbConfig['mail_host']]);
-                        }
-                        if (! empty($dbConfig['mail_port'])) {
-                            config(['mail.mailers.smtp_db.port' => $dbConfig['mail_port']]);
-                        }
-                        if (! empty($dbConfig['mail_username'])) {
-                            config(['mail.mailers.smtp_db.username' => $dbConfig['mail_username']]);
-                        }
-                        if (! empty($dbConfig['mail_password'])) {
-                            config(['mail.mailers.smtp_db.password' => $dbConfig['mail_password']]);
-                        }
-                        if (! empty($dbConfig['mail_encryption'])) {
-                            config(['mail.mailers.smtp_db.encryption' => $dbConfig['mail_encryption']]);
+                    // 2. Populate the 'brevo' mailer config
+                    if ($driver === 'brevo') {
+                        if (! empty($dbConfig['brevo_api_key'])) {
+                            config(['mail.mailers.brevo.key' => $dbConfig['brevo_api_key']]);
                         }
 
-                        // Set default to smtp_db instead of failover to avoid ambiguity
-                        config(['mail.default' => 'smtp_db']);
+                        config(['mail.default' => 'brevo']);
                     } else {
                         config(['mail.default' => $driver]);
                     }

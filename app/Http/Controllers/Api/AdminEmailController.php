@@ -60,10 +60,7 @@ class AdminEmailController extends Controller
         \Illuminate\Support\Facades\Log::info('AdminEmailController: Attempting to send test email', [
             'recipient' => $recipient,
             'config_driver' => config('mail.default'),
-            'config_host' => config('mail.mailers.smtp.host'),
-            'config_port' => config('mail.mailers.smtp.port'),
-            'config_username' => config('mail.mailers.smtp.username'),
-            'config_encryption' => config('mail.mailers.smtp.encryption'),
+            'has_api_key' => !empty(config('mail.mailers.brevo.key')),
         ]);
 
         try {
@@ -113,6 +110,32 @@ class AdminEmailController extends Controller
 
         return response()->json([
             'message' => "Successfully reset {$count} stuck email logs.",
+            'count' => $count,
+        ]);
+    }
+
+    /**
+     * Clear email logs.
+     */
+    public function clear(Request $request)
+    {
+        $request->validate([
+            'retention_days' => 'nullable|integer|min:0',
+        ]);
+
+        $retentionDays = $request->get('retention_days', 0);
+
+        if ($retentionDays > 0) {
+            $date = now()->subDays($retentionDays);
+            $count = EmailLog::where('created_at', '<', $date)->delete();
+            $message = "Successfully cleared logs older than {$retentionDays} days ({$count} logs removed).";
+        } else {
+            $count = EmailLog::query()->delete();
+            $message = "Successfully cleared all {$count} email logs.";
+        }
+
+        return response()->json([
+            'message' => $message,
             'count' => $count,
         ]);
     }

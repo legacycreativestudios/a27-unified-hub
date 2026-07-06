@@ -20,7 +20,6 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import Recruitment from "./pages/services/Recruitment";
 import Jobs from "./pages/Jobs";
 import AdminRecruitmentDashboard from "./pages/recruitment/AdminRecruitmentDashboard";
-import RecruiterDashboard from "./pages/recruitment/RecruiterDashboard";
 import AdminJobDetails from "./pages/admin/AdminJobDetails";
 
 // Public Pages
@@ -111,7 +110,6 @@ const MediaLibrary = lazy(() => import("./pages/MediaLibrary"));
 
 
 
-const AdminRecruitmentDashboard = lazy(() => import("./pages/recruitment/AdminRecruitmentDashboard"));
 const AdminJobsPage = lazy(() => import("./pages/recruitment/AdminJobsPage"));
 const AdminRecruitmentCommissions = lazy(() => import("./pages/recruitment/AdminCommissions"));
 const AdminAnnouncements = lazy(() => import("./pages/admin/AdminAnnouncements"));
@@ -145,7 +143,7 @@ const App = () => (
               <ConfirmationProvider>
                 <TooltipProvider>
                   <Toaster />
-                  <Sonner />
+                  <Sonner position="top-center" />
                   <HelmetProvider>
                     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                       <ScrollToTop />

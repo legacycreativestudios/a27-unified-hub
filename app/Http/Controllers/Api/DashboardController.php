@@ -29,19 +29,23 @@ class DashboardController extends Controller
      */
     public function init(Request $request): JsonResponse
     {
-        // Execute all 3 logic blocks
-        // We use ->original to extract the raw array data from the JsonResponse objects returned by existing methods
-        // This avoids refactoring the entire controller while giving us the performance benefit of 1 request
+        // Execute all 3 logic blocks with a short-lived cache wrapper (60 seconds)
+        $user = $request->user();
+        $cacheKey = "user_dashboard_init_{$user->id}";
 
-        $statsResponse = $this->stats($request);
-        $activitiesResponse = $this->activities($request);
-        $actionsResponse = $this->userPendingActions($request);
+        $data = Cache::remember($cacheKey, 60, function () use ($request) {
+            $statsResponse = $this->stats($request);
+            $activitiesResponse = $this->activities($request);
+            $actionsResponse = $this->userPendingActions($request);
 
-        return response()->json([
-            'stats' => $statsResponse->original, // This contains user, modules, stats, etc.
-            'activities' => $activitiesResponse->original,
-            'pending_actions' => $actionsResponse->original,
-        ]);
+            return [
+                'stats' => $statsResponse->original,
+                'activities' => $activitiesResponse->original,
+                'pending_actions' => $actionsResponse->original,
+            ];
+        });
+
+        return response()->json($data);
     }
 
     /**
@@ -142,8 +146,8 @@ class DashboardController extends Controller
 
                 $userStats = User::selectRaw("
                     count(*) as total,
-                    count(case when date(created_at) = ? then 1 end) as today
-                ", [today()->toDateString()])->first();
+                    count(case when created_at >= ? then 1 end) as today
+                ", [today()])->first();
 
                 $adminStats = [];
                 if ($featureService->isEnabled('enable_recruitment')) {

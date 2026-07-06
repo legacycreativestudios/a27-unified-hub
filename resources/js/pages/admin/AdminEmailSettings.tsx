@@ -4,7 +4,6 @@ import AdminSettingsLayout from "@/components/admin/AdminSettingsLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardTitle, CardDescription, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
@@ -13,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { RefreshCw, Eye, AlertCircle, CheckCircle, Clock, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { RefreshCw, Eye, AlertCircle, CheckCircle, Clock, Search, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 
 interface EmailTemplate {
     id: number;
@@ -40,6 +39,13 @@ import { useSearchParams } from "react-router-dom";
 const AdminEmailSettings = () => {
     const [searchParams] = useSearchParams();
     const defaultTab = searchParams.get('tab') || 'config';
+    const [activeTab, setActiveTab] = useState(defaultTab);
+
+    // Queue State
+    const [queueStatus, setQueueStatus] = useState<any>(null);
+    const [queueLogs, setQueueLogs] = useState<any[]>([]);
+    const [queueLoading, setQueueLoading] = useState(false);
+    const [actionLoading, setActionLoading] = useState<string | null>(null);
 
     // Config State
     const [settings, setSettings] = useState<any[]>([]);
@@ -62,15 +68,51 @@ const AdminEmailSettings = () => {
     const [logs, setLogs] = useState<EmailLog[]>([]);
     const [logsLoading, setLogsLoading] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
+    const [isClearing, setIsClearing] = useState(false);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [filterStatus, setFilterStatus] = useState('all');
     const [search, setSearch] = useState('');
     const [selectedLog, setSelectedLog] = useState<EmailLog | null>(null);
 
+    const fetchQueueStatus = async () => {
+        setQueueLoading(true);
+        try {
+            const [healthRes, logsRes] = await Promise.all([
+                axios.get("/admin/health"),
+                axios.get("/admin/health/email-logs")
+            ]);
+            setQueueStatus(healthRes.data.data?.queue || null);
+            setQueueLogs(logsRes.data.data || []);
+        } catch (error) {
+            console.error("Failed to fetch queue info", error);
+        } finally {
+            setQueueLoading(false);
+        }
+    };
+
+    const handleQueueAction = async (action: string) => {
+        setActionLoading(action);
+        try {
+            const response = await axios.post(`/admin/health/queue/${action}`);
+            toast.success(response.data.message || "Action completed successfully");
+            fetchQueueStatus();
+        } catch (error: any) {
+            toast.error(error.response?.data?.message || `Failed to perform action ${action}`);
+        } finally {
+            setActionLoading(null);
+        }
+    };
+
     useEffect(() => {
         fetchData();
     }, []);
+
+    useEffect(() => {
+        if (activeTab === 'queues') {
+            fetchQueueStatus();
+        }
+    }, [activeTab]);
 
     useEffect(() => {
         if (logsLoading || settings.length > 0) { // Optimization: only fetch if tab active? 
@@ -120,6 +162,21 @@ const AdminEmailSettings = () => {
             toast.error(error.response?.data?.message || "Failed to reset logs");
         } finally {
             setIsResetting(false);
+        }
+    };
+
+    const handleClearLogs = async () => {
+        if (!confirm("Are you sure? This will delete all email logs from the database permanently.")) return;
+        setIsClearing(true);
+        try {
+            const response = await axios.post('/admin/emails/logs/clear');
+            toast.success(response.data.message);
+            setPage(1);
+            fetchLogs();
+        } catch (error: any) {
+            toast.error(error.response?.data?.message || "Failed to clear logs");
+        } finally {
+            setIsClearing(false);
         }
     };
 
@@ -249,108 +306,86 @@ const AdminEmailSettings = () => {
             title="Email Settings"
             description="Manage outbound email configuration and edit message templates."
         >
-            <Tabs defaultValue={defaultTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-3 mb-8">
-                    <TabsTrigger value="config" className="gap-2"><Mail size={16} /> Configuration</TabsTrigger>
-                    <TabsTrigger value="templates" className="gap-2"><FileText size={16} /> Templates</TabsTrigger>
-                    <TabsTrigger value="logs" className="gap-2"><Clock size={16} /> Delivery Logs</TabsTrigger>
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="flex w-full overflow-x-auto justify-start mb-8 bg-muted p-1 rounded-md max-w-full whitespace-nowrap">
+                    <TabsTrigger value="config" className="gap-2 flex-shrink-0"><Mail size={16} /> Configuration</TabsTrigger>
+                    <TabsTrigger value="templates" className="gap-2 flex-shrink-0"><FileText size={16} /> Templates</TabsTrigger>
+                    <TabsTrigger value="logs" className="gap-2 flex-shrink-0"><Clock size={16} /> Delivery Logs</TabsTrigger>
+                    <TabsTrigger value="queues" className="gap-2 flex-shrink-0"><RefreshCw size={16} /> Queue Management</TabsTrigger>
                 </TabsList>
 
                 {/* Configuration Tab */}
                 <TabsContent value="config" className="space-y-6">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <div className="space-y-1">
-                                <CardTitle>SMTP Configuration</CardTitle>
-                                <CardDescription>Enter your mail provider details below.</CardDescription>
+                    <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b">
+                        <div className="space-y-1">
+                            <h2 className="text-lg font-semibold tracking-tight text-foreground">Mail Driver & Brevo Configuration</h2>
+                            <p className="text-sm text-muted-foreground">Enter your Brevo and mail provider credentials below.</p>
+                        </div>
+                        <Button variant="outline" onClick={() => setShowTestModal(true)} className="gap-2 mt-4 md:mt-0">
+                            <Send size={14} /> Send Test Email
+                        </Button>
+                    </div>
+                    <div className="space-y-6 pt-4">
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <div className="grid gap-2">
+                                <Label htmlFor="mail_driver">Mail Driver</Label>
+                                <Select value={getSettingValue('mail_driver')} onValueChange={(v) => handleUpdateSetting('mail_driver', v)}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select Driver" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="brevo">Brevo API</SelectItem>
+                                        <SelectItem value="log">Log (Local Dev)</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
-                            <Button variant="outline" onClick={() => setShowTestModal(true)} className="gap-2">
-                                <Send size={14} /> Send Test Email
+                            <div className="grid gap-2 md:col-span-2">
+                                <Label htmlFor="brevo_api_key">Brevo API Key</Label>
+                                <Input type="password" id="brevo_api_key" value={getSettingValue('brevo_api_key')} onChange={(e) => handleUpdateSetting('brevo_api_key', e.target.value)} placeholder="xkeysib-..." />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="mail_from_address">From Address</Label>
+                                <Input id="mail_from_address" value={getSettingValue('mail_from_address')} onChange={(e) => handleUpdateSetting('mail_from_address', e.target.value)} placeholder="hello@example.com" />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="mail_from_name">From Name</Label>
+                                <Input id="mail_from_name" value={getSettingValue('mail_from_name')} onChange={(e) => handleUpdateSetting('mail_from_name', e.target.value)} placeholder="Platform Name" />
+                            </div>
+                        </div>
+                        <div className="flex justify-end pt-4 border-t">
+                            <Button onClick={handleSaveConfig} disabled={isSavingConfig} className="gap-2">
+                                {isSavingConfig ? "Saving..." : <><Save size={16} /> Save Configuration</>}
                             </Button>
-                        </CardHeader>
-                        <CardContent className="space-y-6 pt-6">
-                            <div className="grid md:grid-cols-2 gap-6">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="mail_driver">Mail Driver</Label>
-                                    <Select value={getSettingValue('mail_driver')} onValueChange={(v) => handleUpdateSetting('mail_driver', v)}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select Driver" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="smtp">SMTP</SelectItem>
-                                            <SelectItem value="log">Log (Local Dev)</SelectItem>
-                                            <SelectItem value="resend">Resend</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="mail_host">SMTP Host</Label>
-                                    <Input id="mail_host" value={getSettingValue('mail_host')} onChange={(e) => handleUpdateSetting('mail_host', e.target.value)} placeholder="smtp.example.com" />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="mail_port">SMTP Port</Label>
-                                    <Input id="mail_port" value={getSettingValue('mail_port')} onChange={(e) => handleUpdateSetting('mail_port', e.target.value)} placeholder="587" />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="mail_encryption">Encryption</Label>
-                                    <Input id="mail_encryption" value={getSettingValue('mail_encryption')} onChange={(e) => handleUpdateSetting('mail_encryption', e.target.value)} placeholder="tls" />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="mail_username">SMTP Username</Label>
-                                    <Input id="mail_username" value={getSettingValue('mail_username')} onChange={(e) => handleUpdateSetting('mail_username', e.target.value)} placeholder="Username" />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="mail_password">SMTP Password</Label>
-                                    <Input type="password" id="mail_password" value={getSettingValue('mail_password')} onChange={(e) => handleUpdateSetting('mail_password', e.target.value)} placeholder="Password" />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="mail_from_address">From Address</Label>
-                                    <Input id="mail_from_address" value={getSettingValue('mail_from_address')} onChange={(e) => handleUpdateSetting('mail_from_address', e.target.value)} placeholder="hello@example.com" />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="mail_from_name">From Name</Label>
-                                    <Input id="mail_from_name" value={getSettingValue('mail_from_name')} onChange={(e) => handleUpdateSetting('mail_from_name', e.target.value)} placeholder="Platform Name" />
-                                </div>
-                            </div>
-                            <div className="flex justify-end pt-4">
-                                <Button onClick={handleSaveConfig} disabled={isSavingConfig} className="gap-2">
-                                    {isSavingConfig ? "Saving..." : <><Save size={16} /> Save Configuration</>}
-                                </Button>
-                            </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+                    </div>
                 </TabsContent>
 
                 {/* Templates Tab */}
                 <TabsContent value="templates" className="space-y-6">
-                    <div className="grid md:grid-cols-12 gap-6 items-start">
+                    <div className="grid md:grid-cols-12 gap-8 items-start">
                         {/* Sidebar */}
-                        <Card className="md:col-span-4 lg:col-span-3">
-                            <CardContent className="p-4 space-y-2">
-                                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4 block">Select Template</Label>
-                                {templates.map(template => (
-                                    <Button
-                                        key={template.id}
-                                        variant={selectedTemplateId === template.id.toString() ? "secondary" : "ghost"}
-                                        className="w-full justify-start text-left font-normal"
-                                        onClick={() => handleTemplateSelect(template.id.toString())}
-                                    >
-                                        <FileText className="mr-2 h-4 w-4" />
-                                        <div className="truncate">{template.key}</div>
-                                    </Button>
-                                ))}
-                            </CardContent>
-                        </Card>
+                        <div className="md:col-span-4 lg:col-span-3 space-y-2 border-b pb-6 md:border-b-0 md:pb-0 md:border-r md:pr-6 min-h-[auto] md:min-h-[400px]">
+                            <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4 block">Select Template</Label>
+                            {templates.map(template => (
+                                <Button
+                                    key={template.id}
+                                    variant={selectedTemplateId === template.id.toString() ? "secondary" : "ghost"}
+                                    className="w-full justify-start text-left font-normal"
+                                    onClick={() => handleTemplateSelect(template.id.toString())}
+                                >
+                                    <FileText className="mr-2 h-4 w-4" />
+                                    <div className="truncate">{template.key}</div>
+                                </Button>
+                            ))}
+                        </div>
 
                         {/* Editor */}
-                        <Card className="md:col-span-8 lg:col-span-9">
+                        <div className="md:col-span-8 lg:col-span-9 space-y-6">
                             {selectedTemplate ? (
-                                <CardContent className="p-6 space-y-6">
-                                    <div className="flex justify-between items-start">
-                                        <div>
-                                            <CardTitle className="text-lg font-bold">{selectedTemplate.key}</CardTitle>
-                                            <CardDescription>Last updated: {new Date(selectedTemplate.updated_at).toLocaleDateString()}</CardDescription>
-                                        </div>
+                                <div className="space-y-6">
+                                    <div className="pb-4 border-b">
+                                        <h3 className="text-lg font-bold text-foreground">{selectedTemplate.key}</h3>
+                                        <p className="text-xs text-muted-foreground">Last updated: {new Date(selectedTemplate.updated_at).toLocaleDateString()}</p>
                                     </div>
 
                                     <div className="space-y-4">
@@ -393,139 +428,279 @@ const AdminEmailSettings = () => {
                                             {isSavingTemplate ? "Saving..." : <><Save size={16} /> Save Template</>}
                                         </Button>
                                     </div>
-                                </CardContent>
+                                </div>
                             ) : (
-                                <div className="h-[400px] flex items-center justify-center text-muted-foreground italic">
+                                <div className="h-[400px] flex items-center justify-center text-muted-foreground italic border rounded-lg bg-muted/20">
                                     Select a template to start editing
                                 </div>
                             )}
-                        </Card>
+                        </div>
                     </div>
                 </TabsContent>
 
                 {/* Logs Tab */}
                 <TabsContent value="logs" className="space-y-6">
-                    <Card>
-                        <CardHeader className="pb-3">
-                            <div className="flex flex-col md:flex-row gap-4 justify-between">
-                                <form onSubmit={handleSearchLogs} className="relative flex-1 max-w-sm">
-                                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input
-                                        placeholder="Search recipient or subject..."
-                                        value={search}
-                                        onChange={(e) => setSearch(e.target.value)}
-                                        className="pl-8"
-                                    />
-                                </form>
-                                <div className="flex items-center gap-2">
-                                    <Button 
-                                        variant="outline" 
-                                        size="sm" 
-                                        onClick={handleResetStuck}
-                                        disabled={isResetting}
-                                        className="gap-2 text-xs h-9 text-muted-foreground hover:text-amber-500"
-                                    >
-                                        <AlertCircle className={`w-3.5 h-3.5 ${isResetting ? 'animate-spin' : ''}`} />
-                                        Reset Stuck
-                                    </Button>
-                                    <Button variant="outline" size="icon" onClick={fetchLogs} className="h-9 w-9">
-                                        <RefreshCw className={`w-4 h-4 ${logsLoading ? 'animate-spin' : ''}`} />
-                                    </Button>
-                                    <div className="w-full md:w-[200px]">
-                                        <Select value={filterStatus} onValueChange={(val) => { setFilterStatus(val); setPage(1); }}>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="All Status" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="all">All Status</SelectItem>
-                                                <SelectItem value="queued">Queued</SelectItem>
-                                                <SelectItem value="sending">Sending</SelectItem>
-                                                <SelectItem value="sent">Sent</SelectItem>
-                                                <SelectItem value="failed">Failed</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </div>
+                    <div className="flex flex-col md:flex-row gap-4 justify-between items-center pb-4 border-b">
+                        <form onSubmit={handleSearchLogs} className="relative flex-1 max-w-sm w-full">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search recipient or subject..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                className="pl-8"
+                            />
+                        </form>
+                        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-between md:justify-end">
+                            <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={handleResetStuck}
+                                disabled={isResetting}
+                                className="gap-2 text-xs h-9 text-muted-foreground hover:text-amber-500"
+                            >
+                                <AlertCircle className={`w-3.5 h-3.5 ${isResetting ? 'animate-spin' : ''}`} />
+                                Reset Stuck
+                            </Button>
+                            <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={handleClearLogs}
+                                disabled={isClearing}
+                                className="gap-2 text-xs h-9 text-destructive hover:bg-destructive/10"
+                            >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Clear Logs
+                            </Button>
+                            <Button variant="outline" size="icon" onClick={fetchLogs} className="h-9 w-9">
+                                <RefreshCw className={`w-4 h-4 ${logsLoading ? 'animate-spin' : ''}`} />
+                            </Button>
+                            <div className="w-[120px] sm:w-[150px] flex-1 sm:flex-initial">
+                                <Select value={filterStatus} onValueChange={(val) => { setFilterStatus(val); setPage(1); }}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Status</SelectItem>
+                                        <SelectItem value="queued">Queued</SelectItem>
+                                        <SelectItem value="sending">Sending</SelectItem>
+                                        <SelectItem value="sent">Sent</SelectItem>
+                                        <SelectItem value="failed">Failed</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="rounded-md border">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Status</TableHead>
-                                            <TableHead>Recipient</TableHead>
-                                            <TableHead>Subject</TableHead>
-                                            <TableHead>Timestamp</TableHead>
-                                            <TableHead className="text-right">Actions</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {logsLoading && logs.length === 0 ? (
-                                            [1, 2, 3].map(i => (
-                                                <TableRow key={i}>
-                                                    <TableCell colSpan={5}>
-                                                        <div className="h-10 bg-muted/50 rounded animate-pulse" />
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))
-                                        ) : logs.length === 0 ? (
-                                            <TableRow>
-                                                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                                                    No logs found.
+                        </div>
+                    </div>
+
+                    <div className="space-y-4 pt-4">
+                        <div className="rounded-md border overflow-x-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead>Recipient</TableHead>
+                                        <TableHead>Subject</TableHead>
+                                        <TableHead>Timestamp</TableHead>
+                                        <TableHead className="text-right">Actions</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {logsLoading && logs.length === 0 ? (
+                                        [1, 2, 3].map(i => (
+                                            <TableRow key={i}>
+                                                <TableCell colSpan={5}>
+                                                    <div className="h-10 bg-muted/50 rounded animate-pulse" />
                                                 </TableCell>
                                             </TableRow>
-                                        ) : (
-                                            logs.map((log) => (
-                                                <TableRow key={log.id}>
-                                                    <TableCell>{getStatusBadge(log.status)}</TableCell>
-                                                    <TableCell>{log.recipient}</TableCell>
-                                                    <TableCell className="max-w-[200px] truncate" title={log.subject}>
-                                                        {log.subject}
-                                                    </TableCell>
-                                                    <TableCell className="text-muted-foreground whitespace-nowrap">
-                                                        {new Date(log.created_at).toLocaleString()}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        <Button variant="ghost" size="icon" onClick={() => setSelectedLog(log)}>
-                                                            <Eye className="w-4 h-4" />
-                                                        </Button>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </div>
+                                        ))
+                                    ) : logs.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                                No logs found.
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        logs.map((log) => (
+                                            <TableRow key={log.id}>
+                                                <TableCell>{getStatusBadge(log.status)}</TableCell>
+                                                <TableCell>{log.recipient}</TableCell>
+                                                <TableCell className="max-w-[200px] truncate" title={log.subject}>
+                                                    {log.subject}
+                                                </TableCell>
+                                                <TableCell className="text-muted-foreground whitespace-nowrap">
+                                                    {new Date(log.created_at).toLocaleString()}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <Button variant="ghost" size="icon" onClick={() => setSelectedLog(log)}>
+                                                        <Eye className="w-4 h-4" />
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
 
-                            {/* Pagination */}
-                            {totalPages > 1 && (
-                                <div className="flex items-center justify-end space-x-2 py-4">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => setPage(p => Math.max(1, p - 1))}
-                                        disabled={page === 1}
+                        {/* Pagination */}
+                        {totalPages > 1 && (
+                            <div className="flex items-center justify-end space-x-2 py-4">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                                    disabled={page === 1}
+                                >
+                                    <ChevronLeft className="h-4 w-4 mr-1" />
+                                    Previous
+                                </Button>
+                                <span className="text-sm text-muted-foreground px-2">
+                                    Page {page} of {totalPages}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={page === totalPages}
+                                >
+                                    Next
+                                    <ChevronRight className="h-4 w-4 ml-1" />
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                </TabsContent>
+
+                {/* Queue Management Tab */}
+                <TabsContent value="queues" className="space-y-6">
+                    <div className="grid md:grid-cols-3 gap-8">
+                        {/* Queue Status Section */}
+                        <div className="md:col-span-1 space-y-4 border-b pb-6 md:border-b-0 md:pb-0 md:border-r md:pr-6">
+                            <div>
+                                <h3 className="text-lg font-semibold tracking-tight text-foreground">Queue Status</h3>
+                                <p className="text-sm text-muted-foreground">Background worker diagnostics</p>
+                            </div>
+                            
+                            <div className="space-y-4 pt-2">
+                                {queueLoading ? (
+                                    <div className="flex items-center justify-center p-8">
+                                        <RefreshCw className="h-6 w-6 animate-spin text-primary" />
+                                    </div>
+                                ) : queueStatus ? (
+                                    <div className="space-y-4">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-sm font-medium">Connection:</span>
+                                            <Badge variant="outline" className="font-mono">{queueStatus.connection || 'database'}</Badge>
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-sm font-medium">Status:</span>
+                                            <Badge className={queueStatus.status === 'healthy' ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-amber-500 hover:bg-amber-600'}>
+                                                {queueStatus.status === 'healthy' ? 'Healthy' : 'Warning'}
+                                            </Badge>
+                                        </div>
+                                        <div className="border-t pt-4 space-y-2">
+                                            <div className="flex items-center justify-between text-sm">
+                                                <span className="text-muted-foreground">Pending Jobs:</span>
+                                                <span className="font-bold">{queueStatus.pending_count ?? 0}</span>
+                                            </div>
+                                            <div className="flex items-center justify-between text-sm">
+                                                <span className="text-muted-foreground">Failed Jobs:</span>
+                                                <span className="font-bold text-destructive">{queueStatus.failed_count ?? 0}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">No queue status data available.</p>
+                                )}
+                                <div className="pt-2 flex flex-col gap-2">
+                                    <Button 
+                                        variant="outline" 
+                                        className="w-full justify-between" 
+                                        onClick={fetchQueueStatus} 
+                                        disabled={queueLoading}
                                     >
-                                        <ChevronLeft className="h-4 w-4 mr-1" />
-                                        Previous
+                                        <span>Refresh Status</span>
+                                        <RefreshCw className={`h-4 w-4 ${queueLoading ? 'animate-spin' : ''}`} />
                                     </Button>
-                                    <span className="text-sm text-muted-foreground px-2">
-                                        Page {page} of {totalPages}
-                                    </span>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                                        disabled={page === totalPages}
+                                    <Button 
+                                        variant="destructive" 
+                                        className="w-full" 
+                                        onClick={() => handleQueueAction('clear')}
+                                        disabled={actionLoading === 'clear'}
                                     >
-                                        Next
-                                        <ChevronRight className="h-4 w-4 ml-1" />
+                                        {actionLoading === 'clear' ? 'Clearing...' : 'Clear Pending Queue'}
                                     </Button>
                                 </div>
-                            )}
-                        </CardContent>
-                    </Card>
+                            </div>
+                        </div>
+
+                        {/* Queue Actions and Logs Section */}
+                        <div className="md:col-span-2 space-y-6">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b">
+                                <div>
+                                    <h3 className="text-lg font-semibold tracking-tight text-foreground">Failed Email Queue & Diagnostics</h3>
+                                    <p className="text-sm text-muted-foreground">View failed background jobs and run queue worker actions.</p>
+                                </div>
+                                <div className="flex gap-2">
+                                    <Button 
+                                        variant="outline" 
+                                        size="sm"
+                                        onClick={() => handleQueueAction('retry')}
+                                        disabled={actionLoading === 'retry' || !queueStatus || queueStatus.failed_count === 0}
+                                    >
+                                        {actionLoading === 'retry' ? 'Re-queueing...' : 'Retry All Failed'}
+                                    </Button>
+                                    <Button 
+                                        variant="outline" 
+                                        size="sm"
+                                        className="text-destructive hover:bg-destructive/10"
+                                        onClick={() => handleQueueAction('flush')}
+                                        disabled={actionLoading === 'flush' || !queueStatus || queueStatus.failed_count === 0}
+                                    >
+                                        {actionLoading === 'flush' ? 'Flushing...' : 'Flush Failed History'}
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <div className="pt-2">
+                                <div className="border rounded-md">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Job Type / Context</TableHead>
+                                                <TableHead>Queue</TableHead>
+                                                <TableHead>Failed At</TableHead>
+                                                <TableHead className="text-right">Error Summary</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {queueLoading ? (
+                                                <TableRow>
+                                                    <TableCell colSpan={4} className="h-24 text-center">
+                                                        <RefreshCw className="h-6 w-6 animate-spin mx-auto text-primary" />
+                                                    </TableCell>
+                                                </TableRow>
+                                            ) : queueLogs.length > 0 ? (
+                                                queueLogs.map((job) => (
+                                                    <TableRow key={job.id}>
+                                                        <TableCell className="font-medium text-xs max-w-[180px] truncate">{job.job}</TableCell>
+                                                        <TableCell><Badge variant="outline">{job.queue}</Badge></TableCell>
+                                                        <TableCell className="text-xs text-muted-foreground">{new Date(job.failed_at).toLocaleString()}</TableCell>
+                                                        <TableCell className="text-right text-xs max-w-[200px] truncate text-destructive font-mono">{job.error}</TableCell>
+                                                    </TableRow>
+                                                ))
+                                            ) : (
+                                                <TableRow>
+                                                    <TableCell colSpan={4} className="h-24 text-center text-muted-foreground text-sm">
+                                                        No failed background jobs found.
+                                                    </TableCell>
+                                                </TableRow>
+                                            )}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </TabsContent>
             </Tabs>
 

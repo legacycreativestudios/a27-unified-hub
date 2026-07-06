@@ -532,7 +532,7 @@
                 </td>
                 <td class="metadata-cell">
                     <div class="metadata-label">Salary Target</div>
-                    <div class="metadata-value">₦{{ number_format($application->expected_salary) }}</div>
+                    <div class="metadata-value">{{ $application->expected_salary ? '₦' . number_format($application->expected_salary) : 'Not specified' }}</div>
                 </td>
                 <td class="metadata-cell">
                     <div class="metadata-label">Home Location</div>

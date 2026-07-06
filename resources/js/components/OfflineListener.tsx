@@ -46,7 +46,8 @@ const OfflineListener: React.FC<OfflineListenerProps> = ({ children }) => {
     // Axios Latency Interceptor
     useEffect(() => {
         const slowThreshold = 7000; // 7 seconds
-        let toastActive = false;
+        const toastCooldown = 30000; // 30 seconds cooldown
+        let lastToastTime = 0;
 
         const requestInterceptor = axios.interceptors.request.use((config) => {
             (config as any).metadata = { startTime: new Date() };
@@ -58,13 +59,12 @@ const OfflineListener: React.FC<OfflineListenerProps> = ({ children }) => {
                 const startTime = (response.config as any).metadata?.startTime;
                 if (startTime) {
                     const duration = new Date().getTime() - startTime.getTime();
-                    if (duration > slowThreshold && !toastActive) {
-                        toastActive = true;
-                        toast.warning("Network latency detected", {
-                            description: "The server is taking longer than usual to respond. Your connection might be unstable.",
+                    const now = new Date().getTime();
+                    if (duration > slowThreshold && (now - lastToastTime > toastCooldown)) {
+                        lastToastTime = now;
+                        toast.warning("Slow internet connection", {
+                            description: "Your internet is slow right now, so page loading might take longer.",
                             duration: 5000,
-                            onDismiss: () => { toastActive = false; },
-                            onAutoClose: () => { toastActive = false; },
                         });
                     }
                 }
@@ -74,14 +74,13 @@ const OfflineListener: React.FC<OfflineListenerProps> = ({ children }) => {
                 const startTime = error.config?.metadata?.startTime;
                 if (startTime) {
                     const duration = new Date().getTime() - startTime.getTime();
-                    // If request failed or timed out
-                    if ((duration > slowThreshold || error.code === 'ECONNABORTED' || !navigator.onLine) && !toastActive) {
-                        toastActive = true;
-                        toast.error("Network request failed", {
-                            description: "Please check your internet connection.",
+                    const now = new Date().getTime();
+                    // If request was slow or timed out
+                    if ((duration > slowThreshold || error.code === 'ECONNABORTED') && (now - lastToastTime > toastCooldown)) {
+                        lastToastTime = now;
+                        toast.warning("Slow internet connection", {
+                            description: "Your internet is slow right now, so page loading might take longer.",
                             duration: 5000,
-                            onDismiss: () => { toastActive = false; },
-                            onAutoClose: () => { toastActive = false; },
                         });
                     }
                 }

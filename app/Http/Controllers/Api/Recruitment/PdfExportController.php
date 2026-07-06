@@ -41,21 +41,24 @@ class PdfExportController extends Controller
     {
         $this->ensureFontsDirectoryExists();
 
+        $settingsRecord = $user->settings->where('type', 'job_seeker')->first();
+        $seekerSettings = $settingsRecord ? ($settingsRecord->settings ?? []) : [];
+
         $data = [
             'user' => [
                 'name' => $user->name,
                 'email' => $user->email,
-                'phone' => $user->settings['phone'] ?? null,
+                'phone' => $seekerSettings['phone'] ?? null,
                 'avatar' => $user->avatar_url ?? null,
             ],
-            'title' => $user->settings['job_title'] ?? 'Professional',
-            'bio' => $user->settings['bio'] ?? null,
-            'location' => $user->settings['location'] ?? null,
-            'skills' => $user->settings['skills'] ?? [],
-            'experience' => $user->settings['experience'] ?? [],
-            'education' => $user->settings['education'] ?? [],
-            'preferred_job_type' => $user->settings['preferred_job_type'] ?? [],
-            'experience_level' => $user->settings['experience_level'] ?? null,
+            'title' => $seekerSettings['job_title'] ?? 'Professional',
+            'bio' => $seekerSettings['bio'] ?? null,
+            'location' => $seekerSettings['location'] ?? null,
+            'skills' => $seekerSettings['skills'] ?? [],
+            'experience' => $seekerSettings['experience'] ?? [],
+            'education' => $seekerSettings['education'] ?? [],
+            'preferred_job_type' => $seekerSettings['preferred_job_type'] ?? [],
+            'experience_level' => $seekerSettings['experience_level'] ?? null,
         ];
 
         $view = $template === 'minimal' ? 'pdf.cv_minimal' : 'pdf.cv_modern';
@@ -81,19 +84,23 @@ class PdfExportController extends Controller
         $application = JobApplication::with(['job', 'user.profile'])->findOrFail($id);
 
         $applicant = $application->user;
+        $settingsRecord = $applicant->settings->where('type', 'job_seeker')->first();
+        $seekerSettings = $settingsRecord ? ($settingsRecord->settings ?? []) : [];
+        $resumeSnapshot = is_array($application->resume_snapshot) ? $application->resume_snapshot : [];
+
         $data = [
             'user' => [
                 'name' => $applicant->name,
                 'email' => $applicant->email,
-                'phone' => $applicant->profile?->phone ?? ($applicant->settings['phone'] ?? null),
+                'phone' => $applicant->profile?->phone ?? ($seekerSettings['phone'] ?? null),
                 'avatar' => $applicant->avatar_url ?? null,
             ],
-            'title' => $applicant->settings['job_title'] ?? 'Professional',
-            'bio' => $applicant->profile?->bio ?? ($applicant->settings['bio'] ?? null),
-            'location' => implode(', ', array_filter([$applicant->profile?->city ?? null, $applicant->profile?->state ?? null])) ?: ($applicant->settings['location'] ?? 'Global'),
-            'skills' => $applicant->settings['skills'] ?? [],
-            'experience' => $application->resume_snapshot['experience'] ?? ($applicant->settings['experience'] ?? []),
-            'education' => $application->resume_snapshot['education'] ?? ($applicant->settings['education'] ?? []),
+            'title' => $seekerSettings['job_title'] ?? 'Professional',
+            'bio' => $applicant->profile?->bio ?? ($seekerSettings['bio'] ?? null),
+            'location' => implode(', ', array_filter([$applicant->profile?->city ?? null, $applicant->profile?->state ?? null])) ?: ($seekerSettings['location'] ?? 'Global'),
+            'skills' => $seekerSettings['skills'] ?? [],
+            'experience' => $resumeSnapshot['experience'] ?? ($seekerSettings['experience'] ?? []),
+            'education' => $resumeSnapshot['education'] ?? ($seekerSettings['education'] ?? []),
         ];
 
         // Ensure we handle custom answers and AI scoring properly

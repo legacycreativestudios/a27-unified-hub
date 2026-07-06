@@ -22,7 +22,7 @@ export const useNotifications = (pollingInterval = 20000) => { // Poll every 20 
     const [isLoading, setIsLoading] = useState(true);
 
     const fetchNotifications = useCallback(async () => {
-        if (!user) return;
+        if (!localStorage.getItem("auth_token")) return;
 
         try {
             const response = await axios.get('/notifications');
@@ -34,7 +34,7 @@ export const useNotifications = (pollingInterval = 20000) => { // Poll every 20 
         } finally {
             setIsLoading(false);
         }
-    }, [user]);
+    }, []);
 
     // Mark single as read
     const markAsRead = async (id: string) => {
@@ -83,7 +83,8 @@ export const useNotifications = (pollingInterval = 20000) => { // Poll every 20 
 
     // Initial fetch and Polling
     useEffect(() => {
-        if (user) {
+        const hasToken = localStorage.getItem("auth_token");
+        if (hasToken) {
             fetchNotifications();
 
             // Fallback polling
@@ -99,7 +100,7 @@ export const useNotifications = (pollingInterval = 20000) => { // Poll every 20 
             setNotifications([]);
             setUnreadCount(0);
         }
-    }, [user, fetchNotifications, pollingInterval]);
+    }, [fetchNotifications, pollingInterval]);
 
     return {
         notifications,

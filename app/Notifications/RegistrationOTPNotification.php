@@ -28,14 +28,16 @@ class RegistrationOTPNotification extends Notification implements ShouldQueue
         return [new \Illuminate\Queue\Middleware\RateLimited('emails')];
     }
 
-    protected $otp;
+    protected $token;
+    protected $email;
 
     /**
      * Create a new notification instance.
      */
-    public function __construct($otp)
+    public function __construct($token, $email)
     {
-        $this->otp = $otp;
+        $this->token = $token;
+        $this->email = $email;
     }
 
     /**
@@ -53,11 +55,21 @@ class RegistrationOTPNotification extends Notification implements ShouldQueue
      */
     public function toMail(object $notifiable): MailMessage
     {
+        $frontendUrl = config('app.frontend_url');
+        if (empty($frontendUrl) || str_contains($frontendUrl, 'localhost') || str_contains($frontendUrl, '127.0.0.1')) {
+            $appUrl = config('app.url');
+            if ($appUrl && !str_contains($appUrl, 'localhost') && !str_contains($appUrl, '127.0.0.1')) {
+                $frontendUrl = $appUrl;
+            }
+        }
+        $frontendUrl = rtrim($frontendUrl ?: 'http://localhost:5173', '/');
+        $activationUrl = $frontendUrl.'/register/verify?token='.$this->token.'&email='.urlencode($this->email);
+
         return (new MailMessage)
-            ->subject('Registration Verification Code')
-            ->markdown('emails.otp-verification', [
-                'otp' => $this->otp,
-                'expiresIn' => '15',
+            ->subject('Verify Your Email Address')
+            ->view('emails.register-activation', [
+                'activationUrl' => $activationUrl,
+                'expiresIn' => '30',
             ]);
     }
 }

@@ -54,6 +54,7 @@ Route::prefix('jobs')->middleware('feature:enable_recruitment')->group(function 
 
     Route::get('/my-jobs', [JobController::class, 'myJobs'])->middleware('auth:sanctum'); // Moved here to avoid collision with {job}
     Route::get('/recommended', [JobController::class, 'recommended'])->middleware('auth:sanctum');
+    Route::get('/for-you', [JobController::class, 'forYou'])->middleware('auth:sanctum');
     Route::get('/featured', [JobController::class, 'featured']);
     Route::get('/saved', [App\Http\Controllers\Api\SavedJobController::class, 'index'])->middleware('auth:sanctum');
     Route::get('/{job}', [JobController::class, 'show']);

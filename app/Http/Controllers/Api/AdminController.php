@@ -3,11 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\CleaningBooking;
-use App\Models\DesignProject;
 use App\Models\JobApplication;
 use App\Models\JobListing;
-use App\Models\Property;
 use App\Models\User;
 use App\Notifications\SystemNotification;
 use App\Notifications\UpgradeApproved;
@@ -303,9 +300,6 @@ class AdminController extends Controller
         $summary = [
             'jobs_applied' => JobApplication::where('applicant_id', $user->id)->count(),
             'jobs_posted' => JobListing::where('employer_id', $user->id)->count(),
-            'bookings' => CleaningBooking::where('user_id', $user->id)->count(),
-            'design_projects' => DesignProject::where('user_id', $user->id)->count(),
-            'property_inquiries' => \App\Models\PropertyInquiry::where('user_id', $user->id)->count(),
         ];
 
         return response()->json([
@@ -880,7 +874,16 @@ class AdminController extends Controller
 
         // Generate password reset token
         $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
-        $resetUrl = url("/reset-password?token={$token}&email=".urlencode($user->email));
+        
+        $frontendUrl = config('app.frontend_url');
+        if (empty($frontendUrl) || str_contains($frontendUrl, 'localhost') || str_contains($frontendUrl, '127.0.0.1')) {
+            $appUrl = config('app.url');
+            if ($appUrl && !str_contains($appUrl, 'localhost') && !str_contains($appUrl, '127.0.0.1')) {
+                $frontendUrl = $appUrl;
+            }
+        }
+        $frontendUrl = rtrim($frontendUrl ?: 'http://localhost:5173', '/');
+        $resetUrl = $frontendUrl."/reset-password?token={$token}&email=".urlencode($user->email);
 
         // Send invitation email
         $user->notify(new \App\Notifications\UserInvited($resetUrl));
@@ -904,7 +907,16 @@ class AdminController extends Controller
 
         // Generate new password reset token
         $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
-        $resetUrl = url("/reset-password?token={$token}&email=".urlencode($user->email));
+        
+        $frontendUrl = config('app.frontend_url');
+        if (empty($frontendUrl) || str_contains($frontendUrl, 'localhost') || str_contains($frontendUrl, '127.0.0.1')) {
+            $appUrl = config('app.url');
+            if ($appUrl && !str_contains($appUrl, 'localhost') && !str_contains($appUrl, '127.0.0.1')) {
+                $frontendUrl = $appUrl;
+            }
+        }
+        $frontendUrl = rtrim($frontendUrl ?: 'http://localhost:5173', '/');
+        $resetUrl = $frontendUrl."/reset-password?token={$token}&email=".urlencode($user->email);
 
         // Resend invitation email
         $user->notify(new \App\Notifications\UserInvited($resetUrl));

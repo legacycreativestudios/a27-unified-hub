@@ -116,54 +116,10 @@ class User extends Authenticatable
         return $this->hasMany(Placement::class, 'candidate_id');
     }
 
-    // Cleaning
-    public function cleaningBookings(): HasMany
-    {
-        return $this->hasMany(CleaningBooking::class);
-    }
-
-    public function assignedCleanings(): HasMany
-    {
-        return $this->hasMany(CleaningBooking::class, 'assigned_staff_id');
-    }
-
-    // Real Estate
-    public function propertyListings(): HasMany
-    {
-        return $this->hasMany(Property::class, 'agent_id');
-    }
-
-    public function propertyViewings(): HasMany
-    {
-        return $this->hasMany(PropertyViewing::class);
-    }
-
-    public function savedProperties(): BelongsToMany
-    {
-        return $this->belongsToMany(Property::class, 'saved_properties')
-            ->withTimestamps();
-    }
-
     public function savedJobs(): BelongsToMany
     {
         return $this->belongsToMany(JobListing::class, 'saved_jobs')
             ->withTimestamps();
-    }
-
-    // Interior Design
-    public function designProjects(): HasMany
-    {
-        return $this->hasMany(DesignProject::class);
-    }
-
-    public function assignedDesignProjects(): HasMany
-    {
-        return $this->hasMany(DesignProject::class, 'assigned_designer_id');
-    }
-
-    public function designConsultations(): HasMany
-    {
-        return $this->hasMany(DesignConsultation::class);
     }
 
     // Role checks

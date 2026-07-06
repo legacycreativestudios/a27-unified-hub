@@ -77,7 +77,7 @@ interface AuthContextType {
     refreshUser: () => Promise<User | null>;
     forgotPassword: (email: string) => Promise<{ success: boolean; message?: string }>;
     resetPassword: (data: any) => Promise<{ success: boolean; message?: string }>;
-    sendRegistrationOTP: (email: string) => Promise<{ success: boolean; message?: string; error?: string }>;
+    sendRegistrationOTP: (data: RegisterData) => Promise<{ success: boolean; message?: string; error?: string }>;
     verifyRegistrationOTP: (email: string, otp: string) => Promise<{ success: boolean; registrationToken?: string; error?: string }>;
     // Role helpers
     isAdmin: boolean;
@@ -212,9 +212,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const sendRegistrationOTP = async (email: string): Promise<{ success: boolean; message?: string; error?: string }> => {
+    const sendRegistrationOTP = async (registerData: RegisterData): Promise<{ success: boolean; message?: string; error?: string }> => {
         try {
-            const { data } = await axios.post("/register/send-otp", { email });
+            const { data } = await axios.post("/register/send-otp", registerData);
             return { success: true, message: data.message };
         } catch (error: any) {
             const message = error.response?.data?.message || "Failed to send verification code.";

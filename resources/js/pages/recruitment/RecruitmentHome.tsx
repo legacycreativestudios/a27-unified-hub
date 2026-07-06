@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
     Calendar, CheckCircle, Clock,
-    FileText, ChevronRight, Search, AlertCircle, Banknote, MailOpen
+    FileText, ChevronRight, AlertCircle, Banknote, MailOpen
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -20,12 +20,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import axios from "axios";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
 
 import RecommendedJobsWidget from "@/components/dashboard/RecommendedJobsWidget";
-import OnboardingBanner from "@/components/dashboard/OnboardingBanner";
 import DashboardBanner from "@/components/dashboard/DashboardBanner";
 import TimeGreeting from "@/components/dashboard/TimeGreeting";
 import ActionFeedWidget from "@/components/dashboard/ActionFeedWidget";
@@ -105,8 +103,64 @@ const RecruitmentHome = () => {
                     <DashboardBanner />
                 </motion.div>
 
-                {/* 3. Onboarding (If incomplete) */}
-                <OnboardingBanner />
+
+
+                {/* 4. Priority Actions */}
+                {/* 3. KPIs */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50">
+                        <CardContent className="p-3 flex items-center gap-3">
+                            <div className="p-2 rounded-full bg-blue-100 dark:bg-blue-900/40 shrink-0">
+                                <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <div className="space-y-0.5 min-w-0">
+                                <p className="text-xs font-medium text-muted-foreground truncate">Applications Sent</p>
+                                <div className="text-xl font-bold leading-none">{stats.kpis?.applications_sent || 0}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 relative overflow-hidden group">
+                        {stats.kpis?.invitations_count > 0 && (
+                            <div className="absolute top-0 right-0 w-8 h-8 bg-orange-500/10 rotate-45 translate-x-4 -translate-y-4 group-hover:bg-orange-500/20 transition-colors" />
+                        )}
+                        <CardContent className="p-3 flex items-center gap-3">
+                            <div className="p-2 rounded-full bg-orange-100 dark:bg-orange-900/40 shrink-0">
+                                <MailOpen className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                            </div>
+                            <div className="space-y-0.5 min-w-0">
+                                <p className="text-xs font-medium text-muted-foreground truncate">Job Invitations</p>
+                                <div className="flex items-center gap-1.5">
+                                    <div className="text-xl font-bold leading-none">{stats.kpis?.invitations_count || 0}</div>
+                                    {stats.kpis?.invitations_count > 0 && (
+                                        <Badge className="bg-orange-500 hover:bg-orange-600 animate-pulse text-[9px] h-4 px-1 py-0 leading-none">New</Badge>
+                                    )}
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50">
+                        <CardContent className="p-3 flex items-center gap-3">
+                            <div className="p-2 rounded-full bg-purple-100 dark:bg-purple-900/40 shrink-0">
+                                <Calendar className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                            </div>
+                            <div className="space-y-0.5 min-w-0">
+                                <p className="text-xs font-medium text-muted-foreground truncate">Interviews</p>
+                                <div className="text-xl font-bold leading-none">{stats.kpis?.interviews_scheduled || 0}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50">
+                        <CardContent className="p-3 flex items-center gap-3">
+                            <div className="p-2 rounded-full bg-green-100 dark:bg-green-900/40 shrink-0">
+                                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                            </div>
+                            <div className="space-y-0.5 min-w-0">
+                                <p className="text-xs font-medium text-muted-foreground truncate">Shortlisted</p>
+                                <div className="text-xl font-bold leading-none">{stats.kpis?.shortlisted || 0}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
 
                 {/* 4. Priority Actions */}
                 <motion.div
@@ -154,63 +208,6 @@ const RecruitmentHome = () => {
                         )}
                     </Alert>
                 )}
-
-
-                {/* KPIs */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full">
-                        <CardContent className="p-6 flex flex-col gap-4">
-                            <div className="p-2.5 rounded-full bg-blue-100 dark:bg-blue-900/40 w-fit">
-                                <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                            </div>
-                            <div className="space-y-1">
-                                <p className="text-sm font-medium text-muted-foreground">Applications Sent</p>
-                                <div className="text-2xl font-bold">{stats.kpis?.applications_sent || 0}</div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full relative overflow-hidden group">
-                        {stats.kpis?.invitations_count > 0 && (
-                            <div className="absolute top-0 right-0 w-12 h-12 bg-orange-500/10 rotate-45 translate-x-6 -translate-y-6 group-hover:bg-orange-500/20 transition-colors" />
-                        )}
-                        <CardContent className="p-6 flex flex-col gap-4">
-                            <div className="p-2.5 rounded-full bg-orange-100 dark:bg-orange-900/40 w-fit">
-                                <MailOpen className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-                            </div>
-                            <div className="space-y-1">
-                                <p className="text-sm font-medium text-muted-foreground">Job Invitations</p>
-                                <div className="flex items-center gap-2">
-                                    <div className="text-2xl font-bold">{stats.kpis?.invitations_count || 0}</div>
-                                    {stats.kpis?.invitations_count > 0 && (
-                                        <Badge className="bg-orange-500 hover:bg-orange-600 animate-pulse">New</Badge>
-                                    )}
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full">
-                        <CardContent className="p-6 flex flex-col gap-4">
-                            <div className="p-2.5 rounded-full bg-purple-100 dark:bg-purple-900/40 w-fit">
-                                <Calendar className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                            </div>
-                            <div className="space-y-1">
-                                <p className="text-sm font-medium text-muted-foreground">Interviews</p>
-                                <div className="text-2xl font-bold">{stats.kpis?.interviews_scheduled || 0}</div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card className="hover:shadow-md transition-shadow border-none shadow-sm bg-card/50 h-full">
-                        <CardContent className="p-6 flex flex-col gap-4">
-                            <div className="p-2.5 rounded-full bg-green-100 dark:bg-green-900/40 w-fit">
-                                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-                            </div>
-                            <div className="space-y-1">
-                                <p className="text-sm font-medium text-muted-foreground">Shortlisted</p>
-                                <div className="text-2xl font-bold">{stats.kpis?.shortlisted || 0}</div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
 
                 {/* Profile Status - Compact full width */}
                 <div className="bg-card border rounded-lg px-4 py-3 flex flex-col md:flex-row items-center gap-3">

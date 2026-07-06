@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\JobApplication;
 use App\Models\JobListing;
-use App\Models\Property;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -121,35 +120,6 @@ class RecommendationController extends Controller
                     'vetting_flags' => $flags,
                 ]),
                 'timestamp' => $job->created_at,
-            ]);
-        }
-
-        // ---------------------------------------------------------
-        // 2. Future: Properties / Services
-        // ---------------------------------------------------------
-        // Fetch properties (Featured or Latest)
-        $properties = Property::with('media') // Assuming media relationship
-            ->where('status', 'available')
-            ->inRandomOrder()
-            ->take(4)
-            ->get();
-
-        foreach ($properties as $property) {
-            $recommendations->push([
-                'type' => 'property',
-                'id' => "prop-{$property->id}",
-                'score' => $property->is_featured ? 80 : 50, // Higher score for featured
-                'data' => [
-                    'id' => $property->id,
-                    'title' => $property->title,
-                    'location' => $property->city.', '.$property->state,
-                    'price' => $property->formatted_price ?? $property->price,
-                    'type' => $property->listing_type, // sale/rent
-                    'image' => $property->images[0] ?? null, // Assuming images cast
-                    'beds' => $property->bedrooms,
-                    'baths' => $property->bathrooms,
-                ],
-                'timestamp' => $property->created_at,
             ]);
         }
 

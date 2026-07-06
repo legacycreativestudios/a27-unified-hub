@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { motion } from "framer-motion";
 
-import OnboardingBanner from "@/components/dashboard/OnboardingBanner";
 import DashboardBanner from "@/components/dashboard/DashboardBanner";
 import TimeGreeting from "@/components/dashboard/TimeGreeting";
 import AdminStatsGrid from "@/components/dashboard/AdminStatsGrid";

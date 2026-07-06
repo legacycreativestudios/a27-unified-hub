@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
+import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 import JobCard from "@/components/jobs/JobCard";
-
-import { Loader2, Bookmark, Briefcase } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Loader2, Bookmark, Briefcase, Sparkles } from "lucide-react";
 import { useJobs } from "@/hooks/useJobs";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -20,6 +21,8 @@ const CandidateJobsPage = () => {
     const [selectedCategory, setSelectedCategory] = useState<string>("all");
     const [activeTab, setActiveTab] = useState<string>("latest");
     const [currentPage, setCurrentPage] = useState<number>(1);
+    const [forYouJobs, setForYouJobs] = useState<any[]>([]);
+    const [isForYouLoading, setIsForYouLoading] = useState<boolean>(false);
 
     useEffect(() => {
         if (user) {
@@ -31,6 +34,23 @@ const CandidateJobsPage = () => {
             fetchSavedJobs(1);
         }
     }, [user, selectedCategory, currentPage, fetchJobs, fetchSavedJobs]);
+
+    useEffect(() => {
+        if (user && activeTab === "for-you") {
+            const fetchForYou = async () => {
+                setIsForYouLoading(true);
+                try {
+                    const res = await axios.get("/jobs/for-you");
+                    setForYouJobs(res.data);
+                } catch (error) {
+                    console.error("Failed to fetch For You jobs", error);
+                } finally {
+                    setIsForYouLoading(false);
+                }
+            };
+            fetchForYou();
+        }
+    }, [user, activeTab]);
 
     const handleCategoryChange = (value: string) => {
         setSelectedCategory(value);
@@ -65,8 +85,9 @@ const CandidateJobsPage = () => {
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full max-w-md grid-cols-2 mb-6">
+                <TabsList className="grid w-full max-w-lg grid-cols-3 mb-6">
                     <TabsTrigger value="latest" className="font-bold">Latest Jobs</TabsTrigger>
+                    <TabsTrigger value="for-you" className="font-bold">For You ✨</TabsTrigger>
                     <TabsTrigger value="saved" className="font-bold">Saved Jobs</TabsTrigger>
                 </TabsList>
 
@@ -118,6 +139,33 @@ const CandidateJobsPage = () => {
                             <p className="text-muted-foreground max-w-md mx-auto">
                                 There are no job postings available in this category right now. Please check back later.
                             </p>
+                        </div>
+                    )}
+                </TabsContent>
+
+                <TabsContent value="for-you" className="space-y-4">
+                    {isForYouLoading ? (
+                        <div className="flex justify-center py-20">
+                            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                        </div>
+                    ) : forYouJobs?.length > 0 ? (
+                        <div className="flex flex-col gap-4">
+                            {forYouJobs.map((job: any) => (
+                                <JobCard key={job.id} job={job} layout="list" />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-20 bg-card rounded-3xl border border-dashed border-border">
+                            <div className="bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <Sparkles className="w-8 h-8 text-primary" />
+                            </div>
+                            <h3 className="text-xl font-bold mb-2">No 100% Matches Yet</h3>
+                            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                                Update your CV and profile details to get instantly matched with roles you are 100% fit for.
+                            </p>
+                            <Button asChild variant="outline">
+                                <Link to="/dashboard/recruitment/cv">Optimize Profile</Link>
+                            </Button>
                         </div>
                     )}
                 </TabsContent>

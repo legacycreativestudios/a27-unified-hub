@@ -953,4 +953,42 @@ class JobController extends Controller
             'message' => 'Invitation sent successfully',
         ]);
     }
+
+    /**
+     * Get recommended jobs scored at exactly 100% match
+     */
+    public function forYou(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $resume = $user->resumes()->where('is_primary', true)->first();
+
+        if (!$resume) {
+            return response()->json([]);
+        }
+
+        // Use VettingService for accurate scoring
+        $vettingService = app(\App\Services\VettingService::class);
+
+        // Exclude jobs already applied to
+        $appliedJobIds = JobApplication::where('applicant_id', $user->id)->pluck('job_id');
+
+        $jobs = JobListing::with(['employer:id,name,company_name,avatar', 'categories:id,name'])
+            ->where('status', 'active')
+            ->whereNotIn('id', $appliedJobIds)
+            ->get();
+
+        $perfectMatches = collect();
+
+        foreach ($jobs as $job) {
+            $analysis = $vettingService->analyzeApplication($job, $resume);
+            $score = $analysis['score'] ?? 0;
+            if ($score >= 100) {
+                $job->match_score = 100;
+                $job->vetting_flags = $analysis['flags'] ?? [];
+                $perfectMatches->push($job);
+            }
+        }
+
+        return response()->json($perfectMatches->values());
+    }
 }

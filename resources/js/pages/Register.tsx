@@ -10,11 +10,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import axios from "axios";
 import AuthLayout from "@/components/layout/AuthLayout";
 import RegistrationShowcase from "@/components/auth/RegistrationShowcase";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
 import { cn } from "@/lib/utils";
 
 type AccountType = "individual" | "company";
@@ -22,7 +17,7 @@ type AccountType = "individual" | "company";
 const Register = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { register, sendRegistrationOTP, verifyRegistrationOTP } = useAuth();
+  const { register, sendRegistrationOTP } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -36,7 +31,11 @@ const Register = () => {
 
   // Multi-step state
   const [step, setStep] = useState(1); // 1: Details, 2: OTP Verification
-  const [otp, setOtp] = useState("");
+  const [registrationToken, setRegistrationToken] = useState("");
+  
+  // Smart recovery states
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [pendingData, setPendingData] = useState<any>(null);
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -54,6 +53,34 @@ const Register = () => {
     const type = searchParams.get('type');
     if (type === 'individual' || type === 'company') {
       setAccountType(type as AccountType);
+    }
+
+    // Check if we came from activation link (different device/browser flow)
+    const emailParam = searchParams.get('email');
+    const regTokenParam = searchParams.get('reg_token');
+    if (emailParam && regTokenParam) {
+      setFormData(prev => ({ ...prev, email: emailParam }));
+      setRegistrationToken(regTokenParam);
+    }
+
+    // Search sessionStorage for any pending registration details
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith("registration_data_")) {
+        try {
+          const raw = sessionStorage.getItem(key);
+          if (raw) {
+            const data = JSON.parse(raw);
+            if (data && data.email) {
+              setPendingEmail(data.email);
+              setPendingData(data);
+              break;
+            }
+          }
+        } catch (e) {
+          // Ignore
+        }
+      }
     }
   }, [searchParams]);
 
@@ -94,6 +121,34 @@ const Register = () => {
 
   const isPasswordSecure = Object.values(passwordRequirements).every(req => req);
 
+  const handleRecoverRegistration = () => {
+    if (pendingData) {
+      setFormData({
+        firstName: pendingData.firstName || "",
+        lastName: pendingData.lastName || "",
+        companyName: pendingData.companyName || "",
+        email: pendingData.email || "",
+        password: pendingData.password || "",
+        confirmPassword: pendingData.confirmPassword || "",
+      });
+      if (pendingData.accountType) {
+        setAccountType(pendingData.accountType);
+      }
+      setPendingEmail("");
+      setPendingData(null);
+      toast.success("Details restored! Click Register to resend your activation link.");
+    }
+  };
+
+  const handleClearPending = () => {
+    if (pendingEmail) {
+      sessionStorage.removeItem(`registration_data_${pendingEmail}`);
+      setPendingEmail("");
+      setPendingData(null);
+      toast.info("Pending registration cleared.");
+    }
+  };
+
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -107,74 +162,76 @@ const Register = () => {
       return;
     }
 
+    // Direct registration if we already possess a pre-verified registration token (different device flow)
+    if (registrationToken) {
+      setIsLoading(true);
+      const result = await register({
+        name: `${formData.firstName} ${formData.lastName}`,
+        email: formData.email,
+        password: formData.password,
+        password_confirmation: formData.confirmPassword,
+        account_type: accountType,
+        company_name: formData.companyName,
+        registration_token: registrationToken,
+      });
+      setIsLoading(false);
+
+      if (result.success) {
+        toast.success("Registration successful!");
+        navigate("/dashboard");
+      } else {
+        toast.error(result.error || "Registration failed.");
+      }
+      return;
+    }
+
+    // Normal activation flow: save inputs to sessionStorage and request activation link
+    const sessionKey = `registration_data_${formData.email}`;
+    sessionStorage.setItem(sessionKey, JSON.stringify({
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      companyName: formData.companyName,
+      email: formData.email,
+      password: formData.password,
+      confirmPassword: formData.confirmPassword,
+      accountType
+    }));
+
     setIsLoading(true);
-    const result = await sendRegistrationOTP(formData.email);
+    const result = await sendRegistrationOTP({
+      name: `${formData.firstName} ${formData.lastName}`,
+      email: formData.email,
+      password: formData.password,
+      password_confirmation: formData.confirmPassword,
+      account_type: accountType,
+      company_name: formData.companyName,
+    });
     setIsLoading(false);
 
     if (result.success) {
-      toast.success(result.message || "Verification code sent to your email.");
+      toast.success("Activation link sent to your email!");
       setStep(2);
     } else {
-      toast.error(result.error || "Failed to send verification code. Please try again.");
+      toast.error(result.error || "Failed to send activation link. Please try again.");
     }
   };
 
   const handleResendOTP = async () => {
     setIsResending(true);
-    const result = await sendRegistrationOTP(formData.email);
-    setIsResending(false);
-
-    if (result.success) {
-      toast.success("New verification code sent!");
-      setOtp("");
-    } else {
-      toast.error(result.error || "Failed to resend code.");
-    }
-  };
-
-  const handleVerifyAndRegister = async () => {
-    if (otp.length !== 6) {
-      toast.error("Please enter the 6-digit verification code");
-      return;
-    }
-
-    setIsLoading(true);
-
-    const verifyResult = await verifyRegistrationOTP(formData.email, otp);
-
-    if (!verifyResult.success || !verifyResult.registrationToken) {
-      setIsLoading(false);
-      toast.error(verifyResult.error || "Invalid or expired verification code.");
-      return;
-    }
-
-    const result = await register({
-      name: accountType === "individual" ? `${formData.firstName} ${formData.lastName}` : formData.companyName,
+    const result = await sendRegistrationOTP({
+      name: `${formData.firstName} ${formData.lastName}`,
       email: formData.email,
       password: formData.password,
       password_confirmation: formData.confirmPassword,
       account_type: accountType,
-      company_name: accountType === "company" ? formData.companyName : undefined,
-      registration_token: verifyResult.registrationToken,
+      company_name: formData.companyName,
     });
-
-    setIsLoading(false);
+    setIsResending(false);
 
     if (result.success) {
-      toast.success("Account created successfully! Welcome to A27.");
-      const redirectUrl = searchParams.get("redirect");
-      if (redirectUrl) {
-        navigate(redirectUrl);
-        return;
-      }
-      navigate("/dashboard");
+      toast.success("New activation link sent!");
     } else {
-      if (result.errors) {
-        const firstError = Object.values(result.errors)[0] as string[];
-        toast.error(firstError[0] || result.error || "Registration failed.");
-      } else {
-        toast.error(result.error || "Registration failed. Please try again.");
-      }
+      toast.error(result.error || "Failed to resend activation link.");
     }
   };
 
@@ -235,6 +292,22 @@ const Register = () => {
             transition={{ duration: 0.3 }}
             className="w-full max-w-2xl"
           >
+            {pendingEmail && (
+              <div className="bg-primary/10 border border-primary/20 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-foreground mb-6">
+                <div>
+                  <span className="font-semibold text-primary">Pending Activation:</span> You have an incomplete registration for <strong className="text-primary">{pendingEmail}</strong>.
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" className="h-8 text-xs font-semibold" onClick={handleRecoverRegistration}>
+                    Restore Details
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-8 text-xs text-muted-foreground" onClick={handleClearPending}>
+                    Clear
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {/* Account Type Selection - Minimalist Chips */}
             <div className="flex lg:justify-start justify-center gap-6 mb-6">
               <button
@@ -453,85 +526,39 @@ const Register = () => {
             transition={{ duration: 0.3 }}
             className="space-y-8 max-w-md"
           >
-            <div className="space-y-2">
-              <p className="dark:text-white/50 text-black/50 text-sm">
-                We've sent a 6-digit verification code to <br />
-                <span className="dark:text-white text-black font-bold">{formData.email}</span>
+            <div className="space-y-4">
+              <div className="bg-secondary/40 p-6 rounded-3xl border border-border flex items-center justify-center max-w-sm mx-auto">
+                <Mail className="w-12 h-12 text-primary animate-bounce" />
+              </div>
+              <h3 className="text-xl font-bold text-center">Verify your email address</h3>
+              <p className="dark:text-white/50 text-black/50 text-sm text-center leading-relaxed">
+                We've sent a secure activation link to <br />
+                <span className="dark:text-white text-black font-bold">{formData.email}</span>.
+                Please click the link inside the email to complete your registration.
+              </p>
+              <p className="dark:text-white/30 text-black/30 text-xs text-center font-medium mt-2 italic">
+                Tip: If you don't see the email, please check your Spam or Junk folder.
               </p>
             </div>
 
-            <div className="flex flex-col items-center justify-center space-y-8">
-              <div className="dark:bg-white/5 bg-black/5 p-6 rounded-3xl border dark:border-white/5 border-black/5 inline-block backdrop-blur-sm">
-                <InputOTP
-                  maxLength={6}
-                  value={otp}
-                  onChange={(value) => setOtp(value)}
-                  onComplete={handleVerifyAndRegister}
+            <div className="flex flex-col space-y-6 pt-4">
+              <div className="flex items-center justify-between px-2">
+                <button
+                  type="button"
+                  onClick={handleResendOTP}
+                  disabled={isResending}
+                  className="text-xs dark:text-gold text-plum-light hover:text-gold font-bold transition-all flex items-center gap-2"
                 >
-                  <InputOTPGroup className="gap-2">
-                    <InputOTPSlot index={0} className="w-12 h-14 text-xl font-bold rounded-2xl dark:border-white/10 border-black/5 dark:bg-black/40 bg-gray-100/50 transition-colors" />
-                    <InputOTPSlot index={1} className="w-12 h-14 text-xl font-bold rounded-2xl dark:border-white/10 border-black/5 dark:bg-black/40 bg-gray-100/50 transition-colors" />
-                    <InputOTPSlot index={2} className="w-12 h-14 text-xl font-bold rounded-2xl dark:border-white/10 border-black/5 dark:bg-black/40 bg-gray-100/50 transition-colors" />
-                    <InputOTPSlot index={3} className="w-12 h-14 text-xl font-bold rounded-2xl dark:border-white/10 border-black/5 dark:bg-black/40 bg-gray-100/50 transition-colors" />
-                    <InputOTPSlot index={4} className="w-12 h-14 text-xl font-bold rounded-2xl dark:border-white/10 border-black/5 dark:bg-black/40 bg-gray-100/50 transition-colors" />
-                    <InputOTPSlot index={5} className="w-12 h-14 text-xl font-bold rounded-2xl dark:border-white/10 border-black/5 dark:bg-black/40 bg-gray-100/50 transition-colors" />
-                  </InputOTPGroup>
-                </InputOTP>
-              </div>
-
-              <div className="w-full space-y-4">
-                <Button
-                  onClick={handleVerifyAndRegister}
-                  disabled={isLoading || otp.length < 6}
-                  className="w-full h-14 rounded-2xl dark:bg-gold bg-plum hover:bg-gold text-white font-bold shadow-lg dark:shadow-gold/20 shadow-plum/10 transition-all relative overflow-hidden"
+                  {isResending ? <RefreshCw size={14} className="animate-spin" /> : <Mail size={14} />}
+                  Resend link
+                </button>
+                <button
+                  onClick={() => setStep(1)}
+                  className="text-xs dark:text-white/30 text-plum-light hover:text-gold transition-all flex items-center gap-1 font-medium"
                 >
-                  <AnimatePresence mode="wait">
-                    {isLoading ? (
-                      <motion.div
-                        key="verifying"
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="flex items-center justify-center gap-2"
-                      >
-                        <motion.div
-                          animate={{ scale: [1, 1.2, 1] }}
-                          transition={{ repeat: Infinity, duration: 1.5 }}
-                          className="w-2 h-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]"
-                        />
-                        <span>Verifying...</span>
-                      </motion.div>
-                    ) : (
-                      <motion.span
-                        key="verify-idle"
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                      >
-                        Verify & Register
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </Button>
-
-                <div className="flex items-center justify-between px-2">
-                  <button
-                    type="button"
-                    onClick={handleResendOTP}
-                    disabled={isResending}
-                    className="text-xs dark:text-gold text-plum-light hover:text-gold font-bold transition-all flex items-center gap-2"
-                  >
-                    {isResending ? <RefreshCw size={14} className="animate-spin" /> : <Mail size={14} />}
-                    Resend code
-                  </button>
-                  <button
-                    onClick={() => setStep(1)}
-                    className="text-xs dark:text-white/30 text-plum-light hover:text-gold transition-all flex items-center gap-1 font-medium"
-                  >
-                    <ChevronLeft size={14} />
-                    Change email
-                  </button>
-                </div>
+                  <ChevronLeft size={14} />
+                  Change email
+                </button>
               </div>
             </div>
           </motion.div>

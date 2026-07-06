@@ -26,6 +26,7 @@ import AdminJobDetails from "./pages/admin/AdminJobDetails";
 const Index = lazy(() => import("./pages/Index"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
+const RegisterVerify = lazy(() => import("./pages/RegisterVerify"));
 const About = lazy(() => import("./pages/About"));
 const Contact = lazy(() => import("./pages/Contact"));
 const HelpCenter = lazy(() => import("./pages/HelpCenter"));
@@ -166,6 +167,7 @@ const App = () => (
 
                           <Route path="/login" element={<Login />} />
                           <Route path="/register" element={<Register />} />
+                          <Route path="/register/verify" element={<RegisterVerify />} />
                           <Route path="/forgot-password" element={<ForgotPassword />} />
                           <Route path="/reset-password" element={<ResetPassword />} />
                           <Route path="/maintenance" element={<Maintenance />} />

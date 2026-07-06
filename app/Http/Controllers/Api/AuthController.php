@@ -26,18 +26,35 @@ class AuthController extends Controller
     public function sendOTP(Request $request): JsonResponse
     {
         $request->validate([
+            'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()->symbols()],
+            'account_type' => ['required', 'in:individual,company'],
+            'company_name' => ['required_if:account_type,company', 'nullable', 'string', 'max:255'],
         ]);
 
-        $otp = rand(100000, 999999);
+        $pending = PendingRegistration::where('email', $request->email)->first();
+        if ($pending && $pending->expires_at && \Carbon\Carbon::parse($pending->expires_at)->isFuture() && $pending->otp) {
+            $token = $pending->otp;
+        } else {
+            $token = bin2hex(random_bytes(32));
+        }
+
+        $registrationData = [
+            'name' => $request->name,
+            'password' => Hash::make($request->password),
+            'account_type' => $request->account_type,
+            'company_name' => $request->account_type === 'company' ? $request->company_name : null,
+        ];
 
         PendingRegistration::updateOrCreate(
             ['email' => $request->email],
             [
-                'otp' => Hash::make($otp),
+                'otp' => $token,
+                'registration_data' => $registrationData,
                 'verified_at' => null,
                 'token' => null,
-                'expires_at' => now()->addMinutes(15),
+                'expires_at' => now()->addMinutes(30),
             ]
         );
 
@@ -45,34 +62,108 @@ class AuthController extends Controller
         try {
             // Using a dummy notifiable object for email only
             \Illuminate\Support\Facades\Notification::route('mail', $request->email)
-                ->notify(new RegistrationOTPNotification($otp));
+                ->notify(new RegistrationOTPNotification($token, $request->email));
 
-            return response()->json(['message' => 'Verification code sent to your email.']);
+            return response()->json(['message' => 'Verification link sent to your email.']);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('OTP notification failed: '.$e->getMessage());
 
-            return response()->json(['message' => 'Failed to send verification code. Please try again later.'], 500);
+            return response()->json(['message' => 'Failed to send verification link. Please try again later.'], 500);
         }
     }
 
     /**
-     * Verify OTP and return a registration token
+     * Verify activation link / OTP and return a registration token or user token
      */
     public function verifyOTP(Request $request): JsonResponse
     {
         $request->validate([
             'email' => ['required', 'email'],
-            'otp' => ['required', 'string', 'size:6'],
+            'otp' => ['required', 'string', 'max:64'],
         ]);
 
-        $pending = PendingRegistration::where('email', $request->email)
-            ->where('expires_at', '>', now())
-            ->first();
+        $pending = PendingRegistration::where('email', $request->email)->first();
 
-        if (! $pending || ! Hash::check($request->otp, $pending->otp)) {
-            return response()->json(['message' => 'Invalid or expired verification code.'], 422);
+        $isValid = false;
+        if ($pending && $pending->expires_at && \Carbon\Carbon::parse($pending->expires_at)->isFuture()) {
+            // Detect bcrypt hashes by their prefix (works on PHP 7 and PHP 8).
+            // password_get_info() returns algo=0 on PHP 7 and algo=null on PHP 8
+            // for non-hash strings, making the old `!== 0` check unreliable on PHP 8.
+            if (str_starts_with((string) $pending->otp, '$')) {
+                // Legacy hashed OTP (bcrypt)
+                try {
+                    if (Hash::check($request->otp, $pending->otp)) {
+                        $isValid = true;
+                    }
+                } catch (\Throwable $e) {
+                    // Fall through
+                }
+            } else {
+                // Plain hex activation token — use timing-safe comparison
+                if (hash_equals((string) $pending->otp, (string) $request->otp)) {
+                    $isValid = true;
+                }
+            }
         }
 
+        if (! $isValid) {
+            return response()->json(['message' => 'Invalid or expired activation link.'], 422);
+        }
+
+        // If we have registration details stored in the pending registration, complete signup now
+        if ($pending && !empty($pending->registration_data)) {
+            $regData = $pending->registration_data;
+
+            // Ensure email isn't registered in the split second between sending and verification
+            if (User::where('email', $request->email)->exists()) {
+                return response()->json(['message' => 'Email is already registered.'], 422);
+            }
+
+            $user = User::create([
+                'name' => $regData['name'],
+                'email' => $request->email,
+                'password' => $regData['password'], // Already hashed in sendOTP
+                'account_type' => $regData['account_type'],
+                'company_name' => $regData['company_name'] ?? null,
+                'role' => ! User::where('role', 'admin')->exists() ? 'admin' : 'user',
+                'is_active' => true,
+            ]);
+
+            $user->email_verified_at = now();
+            $user->save();
+
+            // Delete pending registration
+            $pending->delete();
+
+            // Create auth token
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            // Send Welcome Notification
+            try {
+                $user->notify(new WelcomeNotification);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Welcome notification failed for user {$user->id}: ".$e->getMessage());
+            }
+
+            // Notify Admins & Staff
+            NotifyModerators::dispatch(
+                'New User Registration',
+                "A new {$user->account_type} account has been created by {$user->name} ({$user->email})",
+                'info',
+                "/dashboard/admin/users",
+                'user-plus',
+                'auth'
+            );
+
+            return response()->json([
+                'message' => 'Registration successful',
+                'user' => $this->formatUserResponse($user),
+                'token' => $token,
+                'auto_logged_in' => true,
+            ], 201);
+        }
+
+        // Fallback for legacy flow (redirect to complete details page)
         $token = Str::random(64);
 
         $pending->update([
@@ -137,6 +228,9 @@ class AuthController extends Controller
             'role' => $isFirstUser ? 'admin' : 'user', // First user is always admin
             'is_active' => true,
         ]);
+
+        $user->email_verified_at = now();
+        $user->save();
 
         // Profile created by UserObserver
 

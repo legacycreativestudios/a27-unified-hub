@@ -64,10 +64,20 @@ class SettingController extends Controller
             // Note: RecruitmentSetting might be deprecated or specialized.
             // For now, we update in whatever table the key exists.
 
-            $updated = Setting::where('key', $item['key'])->update(['value' => $item['value']]);
+            $existsInCore = Setting::where('key', $item['key'])->exists();
+            $existsInRecruitment = RecruitmentSetting::where('key', $item['key'])->exists();
 
-            if (! $updated) {
+            if ($existsInCore) {
+                Setting::where('key', $item['key'])->update(['value' => $item['value']]);
+            } elseif ($existsInRecruitment) {
                 RecruitmentSetting::where('key', $item['key'])->update(['value' => $item['value']]);
+            } else {
+                Setting::create([
+                    'key' => $item['key'],
+                    'value' => $item['value'],
+                    'type' => 'string',
+                    'group' => 'email',
+                ]);
             }
 
             // Global side effects

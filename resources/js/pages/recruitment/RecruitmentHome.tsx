@@ -30,6 +30,7 @@ import DashboardBanner from "@/components/dashboard/DashboardBanner";
 import TimeGreeting from "@/components/dashboard/TimeGreeting";
 import ActionFeedWidget from "@/components/dashboard/ActionFeedWidget";
 import { useDashboardData } from "@/hooks/useDashboardData";
+import { useCandidateStats, useRecommendedJobs } from "@/hooks/useRecruitmentDashboard";
 
 const isValidDate = (date: any) => {
     return date && !isNaN(new Date(date).getTime());
@@ -40,9 +41,8 @@ const RecruitmentHome = () => {
     const navigate = useNavigate();
     const { pendingActions } = useDashboardData();
 
-    const [stats, setStats] = useState<any>(null);
-    const [recommendedJobs, setRecommendedJobs] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
+    const { data: stats, isLoading: statsLoading } = useCandidateStats();
+    const { data: recommendedJobs = [], isLoading: jobsLoading } = useRecommendedJobs();
     const [isCommissionNoticeOpen, setIsCommissionNoticeOpen] = useState(true);
     const [isProfileIncompleteDialogOpen, setIsProfileIncompleteDialogOpen] = useState(false);
 
@@ -54,31 +54,16 @@ const RecruitmentHome = () => {
             navigate('/dashboard/recruitment/employer', { replace: true });
             return;
         }
-
-        const fetchData = async () => {
-            try {
-                const [statsRes, jobsRes] = await Promise.all([
-                    axios.get('/dashboard/candidate'),
-                    axios.get('/jobs/recommended')
-                ]);
-                setStats(statsRes.data);
-                setRecommendedJobs(jobsRes.data);
-            } catch (error) {
-                console.error("Failed to load dashboard data", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchData();
-    }, [user, authLoading, navigate]);
+    }, [authLoading, isCompany, navigate]);
 
     useEffect(() => {
-        if (!authLoading && !loading && !user?.onboarding?.is_complete) {
+        const loading = statsLoading || jobsLoading;
+        if (!authLoading && !loading && stats && !user?.onboarding?.is_complete) {
             setIsProfileIncompleteDialogOpen(true);
         }
-    }, [authLoading, loading, user]);
+    }, [authLoading, statsLoading, jobsLoading, user, stats]);
 
+    const loading = statsLoading || jobsLoading;
     if (authLoading || loading) {
         return (
             <div className="space-y-6 pt-6">

@@ -623,109 +623,115 @@ class JobController extends Controller
     public function recommended(Request $request): JsonResponse
     {
         $user = $request->user();
-        $resume = $user->resumes()->where('is_primary', true)->first();
+        $cacheKey = "user_{$user->id}_recruitment_recommended_jobs";
 
-        // Use VettingService for accurate scoring and ranking
-        $vettingService = app(\App\Services\VettingService::class);
+        $jobs = \Illuminate\Support\Facades\Cache::remember($cacheKey, 300, function () use ($user) {
+            $resume = $user->resumes()->where('is_primary', true)->first();
 
-        // Exclude jobs already applied to
-        $appliedJobIds = JobApplication::where('applicant_id', $user->id)->pluck('job_id');
+            // Use VettingService for accurate scoring and ranking
+            $vettingService = app(\App\Services\VettingService::class);
 
-        // Base query with common filters
-        $baseQuery = JobListing::with(['employer:id,name,company_name,avatar', 'categories:id,name'])
-            ->where('status', 'active')
-            ->whereNotIn('id', $appliedJobIds);
+            // Exclude jobs already applied to
+            $appliedJobIds = JobApplication::where('applicant_id', $user->id)->pluck('job_id');
 
-        $jobs = collect();
+            // Base query with common filters
+            $baseQuery = JobListing::with(['employer:id,name,company_name,avatar', 'categories:id,name'])
+                ->where('status', 'active')
+                ->whereNotIn('id', $appliedJobIds);
 
-        // 1. Try Skill & Experience Matching if user has profile data
-        if ($resume) {
-            $skillQuery = clone $baseQuery;
+            $jobs = collect();
 
-            // Extract keywords from skills, experience, and education
-            $userKeywords = $resume->skills ?? [];
+            // 1. Try Skill & Experience Matching if user has profile data
+            if ($resume) {
+                $skillQuery = clone $baseQuery;
 
-            // Add words from bio/title/cv_content - LOWERED THRESHOLD to 2
-            $textToScan = ($resume->title.' '.$resume->bio.' '.($resume->cv_content ?? ''));
-            $bioWords = explode(' ', str_replace(['/', '&', '-', ',', '.', '(', ')'], ' ', strip_tags($textToScan)));
-            foreach ($bioWords as $word) {
-                $word = trim($word);
-                if (strlen($word) > 1) {
-                    $userKeywords[] = $word;
+                // Extract keywords from skills, experience, and education
+                $userKeywords = $resume->skills ?? [];
+
+                // Add words from bio/title/cv_content - LOWERED THRESHOLD to 2
+                $textToScan = ($resume->title.' '.$resume->bio.' '.($resume->cv_content ?? ''));
+                $bioWords = explode(' ', str_replace(['/', '&', '-', ',', '.', '(', ')'], ' ', strip_tags($textToScan)));
+                foreach ($bioWords as $word) {
+                    $word = trim($word);
+                    if (strlen($word) > 1) {
+                        $userKeywords[] = $word;
+                    }
                 }
-            }
 
-            // Add words from experience descriptions
-            if (! empty($resume->experience)) {
-                foreach ($resume->experience as $exp) {
-                    $context = ($exp['role'] ?? '').' '.($exp['description'] ?? '');
-                    $expWords = explode(' ', str_replace(['/', '&', '-', ','], ' ', $context));
-                    foreach ($expWords as $word) {
-                        $word = trim($word);
-                        if (strlen($word) > 1) {
-                            $userKeywords[] = $word;
+                // Add words from experience descriptions
+                if (! empty($resume->experience)) {
+                    foreach ($resume->experience as $exp) {
+                        $context = ($exp['role'] ?? '').' '.($exp['description'] ?? '');
+                        $expWords = explode(' ', str_replace(['/', '&', '-', ','], ' ', $context));
+                        foreach ($expWords as $word) {
+                            $word = trim($word);
+                            if (strlen($word) > 1) {
+                                $userKeywords[] = $word;
+                            }
                         }
                     }
                 }
+
+                $userKeywords = array_unique(array_filter(array_map('trim', $userKeywords)));
+
+                if (! empty($userKeywords)) {
+                    $skillQuery->where(function ($q) use ($userKeywords) {
+                        foreach (array_slice($userKeywords, 0, 20) as $keyword) {
+                            $q->orWhere('title', 'like', "%{$keyword}%")
+                                ->orWhere('description', 'like', "%{$keyword}%")
+                                ->orWhereJsonContains('screening_criteria->skills', $keyword)
+                                ->orWhereJsonContains('screening_criteria->must_have_skills', $keyword)
+                                ->orWhereJsonContains('screening_criteria->nice_to_have_skills', $keyword);
+                        }
+                    });
+
+                    $jobs = $skillQuery->take(15)->get(); // Get a pool for ranking
+                }
             }
 
-            $userKeywords = array_unique(array_filter(array_map('trim', $userKeywords)));
-
-            if (! empty($userKeywords)) {
-                $skillQuery->where(function ($q) use ($userKeywords) {
-                    foreach (array_slice($userKeywords, 0, 20) as $keyword) {
-                        $q->orWhere('title', 'like', "%{$keyword}%")
-                            ->orWhere('description', 'like', "%{$keyword}%")
-                            ->orWhereJsonContains('screening_criteria->skills', $keyword)
-                            ->orWhereJsonContains('screening_criteria->must_have_skills', $keyword)
-                            ->orWhereJsonContains('screening_criteria->nice_to_have_skills', $keyword);
-                    }
-                });
-
-                $jobs = $skillQuery->take(15)->get(); // Get a pool for ranking
+            // 2. Fallback to Random if no skill matches found
+            if ($jobs->isEmpty()) {
+                $jobs = $baseQuery->inRandomOrder()->take(6)->get();
             }
-        }
 
-        // 2. Fallback to Random if no skill matches found
-        if ($jobs->isEmpty()) {
-            $jobs = $baseQuery->inRandomOrder()->take(6)->get();
-        }
+            // 3. Ultimate Fallback: If still empty (e.g. user applied to ALL active jobs),
+            // show random active jobs IGNORING the 'applied' filter.
+            if ($jobs->isEmpty()) {
+                $jobs = JobListing::with(['employer:id,name,company_name,avatar', 'categories:id,name'])
+                    ->where('status', 'active')
+                    ->inRandomOrder()
+                    ->take(6)
+                    ->get();
+            }
 
-        // 3. Ultimate Fallback: If still empty (e.g. user applied to ALL active jobs),
-        // show random active jobs IGNORING the 'applied' filter.
-        if ($jobs->isEmpty()) {
-            $jobs = JobListing::with(['employer:id,name,company_name,avatar', 'categories:id,name'])
-                ->where('status', 'active')
-                ->inRandomOrder()
-                ->take(6)
-                ->get();
-        }
-
-        // Apply scoring and strict filtering if user has a resume
-        if ($resume) {
-            $scoredJobs = $jobs->map(function ($job) use ($resume, $vettingService) {
-                $analysis = $vettingService->analyzeApplication($job, $resume);
-                $job->match_score = $analysis['score'];
-                $job->vetting_flags = $analysis['flags'] ?? [];
-
-                return $job;
-            });
-
-            $highMatches = $scoredJobs->filter(fn ($job) => ($job->match_score ?? 0) >= 50);
-
-            // If we have high-quality matches, show them.
-            // Otherwise, show the basic recommendations without the DNA score badge.
-            if ($highMatches->isNotEmpty()) {
-                $jobs = $highMatches->sortByDesc('match_score')->values();
-            } else {
-                // Clear match scores to avoid showing low badges (e.g. 10%)
-                $jobs = $jobs->map(function ($job) {
-                    $job->match_score = null;
+            // Apply scoring and strict filtering if user has a resume
+            if ($resume) {
+                $scoredJobs = $jobs->map(function ($job) use ($resume, $vettingService) {
+                    $analysis = $vettingService->analyzeApplication($job, $resume);
+                    $job->match_score = $analysis['score'];
+                    $job->vetting_flags = $analysis['flags'] ?? [];
 
                     return $job;
-                })->values();
+                });
+
+                $highMatches = $scoredJobs->filter(fn ($job) => ($job->match_score ?? 0) >= 50);
+
+                // If we have high-quality matches, show them.
+                // Otherwise, show the basic recommendations without the DNA score badge.
+                if ($highMatches->isNotEmpty()) {
+                    $jobs = $highMatches->sortByDesc('match_score')->values();
+                } else {
+                    // Clear match scores to avoid showing low badges (e.g. 10%)
+                    $jobs = $jobs->map(function ($job) {
+                        $job->match_score = null;
+
+                        return $job;
+                    })->values();
+                }
             }
-        }
+
+            return $jobs;
+        });
 
         return response()->json($jobs);
     }

@@ -1,34 +1,16 @@
-import { useState, useEffect } from "react";
-import axios from "axios";
+import { useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import AdminStatsGrid from "@/components/dashboard/AdminStatsGrid";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { useAdminStats } from "@/hooks/useRecruitmentDashboard";
 
 const AdminRecruitmentDashboard = () => {
     const { isAdmin, isStaff } = useAuth();
     const navigate = useNavigate();
     
-    const [stats, setStats] = useState<any>(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        const fetchStats = async () => {
-            try {
-                const response = await axios.get('/dashboard/admin/recruitment/stats');
-                setStats(response.data);
-            } catch (error) {
-                console.error("Failed to load recruitment stats", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (isAdmin || isStaff) {
-            fetchStats();
-        }
-    }, [isAdmin, isStaff]);
+    const { data: stats, isLoading: loading } = useAdminStats();
 
     const kpis = stats?.kpis || {};
 

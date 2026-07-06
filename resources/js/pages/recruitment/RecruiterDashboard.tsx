@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { motion } from "framer-motion";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEmployerStats } from "@/hooks/useRecruitmentDashboard";
 
 import OnboardingBanner from "@/components/dashboard/OnboardingBanner";
 import DashboardBanner from "@/components/dashboard/DashboardBanner";
@@ -71,33 +73,20 @@ interface StatsData {
 const RecruiterDashboard = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const navigate = useNavigate();
-    const [loading, setLoading] = useState(true);
-    const [data, setData] = useState<StatsData | null>(null);
+    const queryClient = useQueryClient();
     const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "jobs");
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [jobStatus, setJobStatus] = useState<string>("all");
     const [appStatus, setAppStatus] = useState<string>("all");
 
-    const fetchData = async () => {
-        try {
-            const params = new URLSearchParams();
-            if (jobStatus !== "all") params.append("job_status", jobStatus);
-            if (appStatus !== "all") params.append("app_status", appStatus);
-            if (searchTerm) params.append("search", searchTerm);
-            
-            const response = await axios.get(`/dashboard/employer?${params.toString()}`);
-            setData(response.data);
-        } catch (error) {
-            console.error("Failed to fetch recruitment stats", error);
-            toast.error("Failed to load dashboard data");
-        } finally {
-            setLoading(false);
-        }
-    };
+    const { data, isLoading: loading, refetch } = useEmployerStats({
+        jobStatus,
+        appStatus,
+        search: searchTerm,
+    });
 
     useEffect(() => {
-        fetchData();
         setSelectedIds([]);
 
         // Sync tab to URL
@@ -153,7 +142,8 @@ const RecruiterDashboard = () => {
             }
 
             toast.success(`${actionName} completed`);
-            fetchData();
+            queryClient.invalidateQueries({ queryKey: ["recruitment", "employer", "stats"] });
+            refetch();
             setSelectedIds([]);
         } catch (error) {
             toast.error(`Operation failed`);

@@ -240,6 +240,48 @@ class SettingController extends Controller
         }
     }
 
+    public function getDesignConfig(Request $request): JsonResponse
+    {
+        $settings = Setting::where('group', 'design')->get();
+        $config = [];
+        foreach ($settings as $s) {
+            $config[$s->key] = json_decode($s->value, true);
+        }
+        return response()->json($config);
+    }
+
+    public function updateDesignConfig(Request $request): JsonResponse
+    {
+        $request->validate([
+            'key' => 'required|string',
+            'value' => 'nullable',
+        ]);
+
+        $key = $request->input('key');
+        $value = $request->input('value');
+
+        $setting = Setting::where('key', $key)->first();
+        if ($setting) {
+            $setting->update([
+                'value' => is_array($value) || is_object($value) ? json_encode($value) : $value
+            ]);
+        } else {
+            Setting::create([
+                'key' => $key,
+                'value' => is_array($value) || is_object($value) ? json_encode($value) : $value,
+                'group' => 'design',
+                'type' => 'json'
+            ]);
+        }
+
+        // Bust settings/seo caches
+        \Illuminate\Support\Facades\Cache::forget('seo_all_entries');
+        \Illuminate\Support\Facades\Cache::forget('public_seo_settings');
+        \Illuminate\Support\Facades\Cache::forget('system_settings_config');
+
+        return response()->json(['message' => 'Design configuration updated successfully']);
+    }
+
     protected function authorizeAdmin(Request $request)
     {
         $user = $request->user();

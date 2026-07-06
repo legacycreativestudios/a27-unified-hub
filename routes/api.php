@@ -241,8 +241,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/recruitment/commissions', [App\Http\Controllers\Api\AdminCommissionController::class, 'index']);
     });
 
-    // Admin Routes
     Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function () {
+        Route::get('/design/config', [App\Http\Controllers\Api\SettingController::class, 'getDesignConfig']);
+        Route::post('/design/config', [App\Http\Controllers\Api\SettingController::class, 'updateDesignConfig']);
         Route::get('/stats', [AdminController::class, 'stats']);
         Route::get('/revenue', [AdminController::class, 'revenue']);
         Route::get('/activity', [AdminController::class, 'activity']);

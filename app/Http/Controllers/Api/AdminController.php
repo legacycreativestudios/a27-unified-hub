@@ -924,8 +924,34 @@ class AdminController extends Controller
         }
 
         try {
-            \Illuminate\Support\Facades\Artisan::call('optimize:clear');
-            // Also clear specific application keys if needed, but optimize:clear is comprehensive
+            try {
+                \Illuminate\Support\Facades\Artisan::call('optimize:clear');
+            } catch (\Throwable $artisanError) {
+                // Fallback to native PHP cache/file deletion
+                \Illuminate\Support\Facades\Cache::flush();
+                
+                // Clear view cache
+                $viewPath = config('view.compiled');
+                if ($viewPath && file_exists($viewPath)) {
+                    foreach (glob($viewPath . '/*') as $file) {
+                        if (is_file($file)) {
+                            @unlink($file);
+                        }
+                    }
+                }
+
+                // Clear cached config, routes, events
+                $cacheFiles = [
+                    app()->getCachedConfigPath(),
+                    app()->getCachedRoutesPath(),
+                    app()->getCachedEventsPath(),
+                ];
+                foreach ($cacheFiles as $filePath) {
+                    if (file_exists($filePath)) {
+                        @unlink($filePath);
+                    }
+                }
+            }
 
             return response()->json([
                 'message' => 'System cache cleared successfully.',

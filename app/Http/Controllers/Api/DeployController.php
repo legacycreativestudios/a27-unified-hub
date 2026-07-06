@@ -204,29 +204,55 @@ class DeployController extends Controller
 
             $outputs = [];
 
-            // Clear all caches
-            Artisan::call('cache:clear');
-            $outputs['cache'] = trim(Artisan::output());
+            try {
+                // Clear all caches
+                Artisan::call('cache:clear');
+                $outputs['cache'] = trim(Artisan::output());
 
-            Artisan::call('config:clear');
-            $outputs['config'] = trim(Artisan::output());
+                Artisan::call('config:clear');
+                $outputs['config'] = trim(Artisan::output());
 
-            Artisan::call('route:clear');
-            $outputs['route'] = trim(Artisan::output());
+                Artisan::call('route:clear');
+                $outputs['route'] = trim(Artisan::output());
 
-            Artisan::call('view:clear');
-            $outputs['view'] = trim(Artisan::output());
+                Artisan::call('view:clear');
+                $outputs['view'] = trim(Artisan::output());
 
-            // Rebuild caches for production
-            if (app()->environment('production')) {
-                Artisan::call('config:cache');
-                $outputs['config_cache'] = trim(Artisan::output());
+                // Rebuild caches for production
+                if (app()->environment('production')) {
+                    Artisan::call('config:cache');
+                    $outputs['config_cache'] = trim(Artisan::output());
 
-                Artisan::call('route:cache');
-                $outputs['route_cache'] = trim(Artisan::output());
+                    Artisan::call('route:cache');
+                    $outputs['route_cache'] = trim(Artisan::output());
 
-                Artisan::call('view:cache');
-                $outputs['view_cache'] = trim(Artisan::output());
+                    Artisan::call('view:cache');
+                    $outputs['view_cache'] = trim(Artisan::output());
+                }
+            } catch (\Throwable $artisanError) {
+                $outputs['warning'] = 'Artisan commands failed: ' . $artisanError->getMessage() . '. Fallback to native PHP clearance executed.';
+                
+                \Illuminate\Support\Facades\Cache::flush();
+                
+                $viewPath = config('view.compiled');
+                if ($viewPath && file_exists($viewPath)) {
+                    foreach (glob($viewPath . '/*') as $file) {
+                        if (is_file($file)) {
+                            @unlink($file);
+                        }
+                    }
+                }
+
+                $cacheFiles = [
+                    app()->getCachedConfigPath(),
+                    app()->getCachedRoutesPath(),
+                    app()->getCachedEventsPath(),
+                ];
+                foreach ($cacheFiles as $filePath) {
+                    if (file_exists($filePath)) {
+                        @unlink($filePath);
+                    }
+                }
             }
 
             Log::info('Deploy: Cache cleared and rebuilt successfully');

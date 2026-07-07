@@ -49,6 +49,7 @@ export const CandidateProfileView = ({
     const [hasInvited, setHasInvited] = useState(false);
 
     const isAdminOrStaff = currentUser?.role === 'admin' || currentUser?.role === 'staff';
+    const canInvite = !!jobId && data?.can_invite;
 
     useEffect(() => {
         const fetchCandidate = async () => {
@@ -194,13 +195,13 @@ export const CandidateProfileView = ({
                                                     hasInvited && "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100 italic"
                                                 )}
                                                 onClick={handleInvite}
-                                                disabled={inviting || hasInvited || (!!jobId && !data?.is_job_owner)}
+                                                disabled={inviting || hasInvited || !canInvite}
                                             >
                                                 {hasInvited ? (
                                                     <span className="flex items-center gap-2"><CheckCircle2 size={16} /> Already Invited</span>
                                                 ) : inviting ? (
                                                     <span className="flex items-center gap-2 animate-pulse"><Loader2 size={16} className="animate-spin" /> Sending...</span>
-                                                ) : !data?.is_job_owner ? (
+                                                ) : !canInvite ? (
                                                     <span className="flex items-center gap-2 opacity-50"><X size={16} /> Restricted to Owner</span>
                                                 ) : (
                                                     <span className="flex items-center gap-2"><Sparkles size={16} /> Send Invitation</span>

@@ -375,10 +375,15 @@ class JobApplicationController extends Controller
     {
         $employer = $request->user();
         $jobId = $request->query('job_id');
-        $job = $jobId ? \App\Models\JobListing::find($jobId) : null;
+        $job = $jobId ? \App\Models\JobListing::with('employer')->find($jobId) : null;
         $applied = JobApplication::where('applicant_id', $user->id)->whereHas('job', fn ($q) => $q->where('employer_id', $employer->id))->exists();
         $isJobOwner = $job && $job->employer_id === $employer->id;
         $isDiscoveryMode = $isJobOwner && ! $applied;
+        $canInvite = false;
+
+        if ($job) {
+            $canInvite = $employer->isAdmin() || $isJobOwner || ($employer->isStaff() && $job->employer && ($job->employer->isAdmin() || $job->employer->isStaff()));
+        }
 
         if (! $applied && ! $isJobOwner && ! $employer->isAdmin() && ! $employer->isStaff()) {
             return response()->json(['message' => 'Unauthorized.'], 403);
@@ -416,6 +421,7 @@ class JobApplicationController extends Controller
             'reasoning' => $reasoning ?? null,
             'has_invited' => $jobId ? \App\Models\JobInvitation::where('candidate_id', $user->id)->where('job_id', $jobId)->where('employer_id', $employer->id)->exists() : false,
             'is_job_owner' => $isJobOwner,
+            'can_invite' => $canInvite,
         ]);
     }
 

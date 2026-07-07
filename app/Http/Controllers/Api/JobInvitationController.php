@@ -46,10 +46,8 @@ class JobInvitationController extends Controller
         $employer = $request->user();
         $job = \App\Models\JobListing::with('employer')->findOrFail($validated['job_id']);
 
-        // Authorization: Only the job owner can invite candidates.
-        $isOwner = $job->employer_id === $employer->id;
-
-        if (! $isOwner) {
+        // Authorization: Verify ownership or staff privileges via policy.
+        if ($employer->cannot('update', $job)) {
             abort(403, 'You are not authorized to invite candidates to this job.');
         }
 

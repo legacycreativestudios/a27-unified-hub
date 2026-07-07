@@ -906,14 +906,11 @@ class JobController extends Controller
 
         $job = JobListing::findOrFail($jobId);
 
-        // Verify Individual Ownership (Strict)
-        // Even if Admin/Staff, you must be the personal poster of the job to invite candidates
-        if ($job->employer_id !== $employer->id) {
-            return response()->json(['message' => 'You can only invite candidates to jobs you personally posted.'], 403);
-        }
-
         // Verify ownership (Moderation/Existence)
-        $this->authorize('update', $job);
+        // This allows staff to invite candidates to internal jobs (owned by Admin/Staff)
+        if ($employer->cannot('update', $job)) {
+            return response()->json(['message' => 'You are not authorized to invite candidates to this job.'], 403);
+        }
 
         // Check if already invited
         $existing = \App\Models\JobInvitation::where('job_id', $jobId)

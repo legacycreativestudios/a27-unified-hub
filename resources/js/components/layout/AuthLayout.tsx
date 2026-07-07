@@ -65,7 +65,7 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({ children, title, subtitle, side
                             {/* Header Content - Minimalist & Focused */}
                             <div className="mb-8 text-center lg:text-left">
                                 <span className="text-[11px] font-bold dark:text-white/20 text-black/20 mb-2 block">
-                                    Unified Platform Access
+                                    Recruitment Portal Access
                                 </span>
                                 <h1 className="text-3xl md:text-4xl font-heading font-medium tracking-tight dark:text-white text-black mb-4">
                                     {title}<span className="dark:text-gold text-plum-500">.</span>

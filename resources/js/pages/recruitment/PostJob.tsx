@@ -7,6 +7,7 @@ import axios from "axios";
 import { format } from "date-fns";
 import { Loader2, ArrowLeft, Image as ImageIcon, AlertCircle, Plus, Trash2, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { JobFlierGenerator } from "@/components/recruitment/JobFlierGenerator";
 
 // Contexts
 import { useAuth } from "@/contexts/AuthContext";
@@ -118,13 +119,11 @@ const PostJob = () => {
     const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
     const [quickAddType, setQuickAddType] = useState<'categories' | 'benefits' | 'skills' | null>(null);
     const [loadedJob, setLoadedJob] = useState<any>(null);
-    const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
-
     const { setIsDirty } = useUnsavedChangesContext();
 
     // Stepper State
     const [currentStep, setCurrentStep] = useState(1);
-    const totalSteps = 3;
+    const totalSteps = isAdmin ? 4 : 3;
 
     const handleNextStep = async () => {
         let fieldsToValidate: any[] = [];
@@ -352,29 +351,39 @@ const PostJob = () => {
             };
 
             const url = isEditMode && id ? `/jobs/${id}` : '/jobs';
-            await axios.post(url, formData, config);
+            const response = await axios.post(url, formData, config);
+            const savedJob = response.data?.job;
 
-            // Clear dirty state before showing dialog or redirecting
+            // Clear dirty state before transitioning
             setIsDirty(false);
 
-            // If employer (not admin/staff) submits A NEW job as ACTIVE, show pending review dialog
-            if (!isAdmin && !isStaff && !isEditMode && status === 'active') {
-                setIsSuccessDialogOpen(true);
+            if (status === 'draft') {
+                toast.success(isEditMode ? "Job updated successfully!" : "Job saved as draft!");
+                const redirectPath = isAdmin
+                    ? "/dashboard/admin/recruitment"
+                    : "/dashboard/recruitment/employer/manage";
+                navigate(redirectPath);
                 return;
+            }
+
+            if (savedJob) {
+                setLoadedJob(savedJob);
             }
 
             const successMessage = isEditMode
                 ? "Job updated successfully!"
-                : (status === 'draft' ? "Job saved as draft!" : "Job posted successfully!");
+                : "Job posted successfully!";
 
             toast.success(successMessage);
 
-            // Navigate back to appropriate page
-            const redirectPath = isAdmin
-                ? "/dashboard/admin/recruitment"
-                : "/dashboard/recruitment/employer/manage";
-
-            navigate(redirectPath);
+            if (isAdmin) {
+                // Transition to step 4 (Flier Generation)
+                setCurrentStep(4);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                const redirectPath = "/dashboard/recruitment/employer/manage";
+                navigate(redirectPath);
+            }
 
         } catch (error: any) {
             console.error("Job submission error:", error);
@@ -485,7 +494,8 @@ const PostJob = () => {
                                 {[
                                     { step: 1, title: 'Basics', desc: 'Title & Summary' },
                                     { step: 2, title: 'Details', desc: 'Type & Compensation' },
-                                    { step: 3, title: 'Requirements', desc: 'Location, Skills & Screening' }
+                                    { step: 3, title: 'Requirements', desc: 'Location & Screening' },
+                                    { step: 4, title: 'Flier', desc: 'Generate & Share' }
                                 ].map((s) => (
                                     <div key={s.step} className="flex flex-col md:flex-row items-center gap-1 md:gap-3 bg-card px-1 md:pr-4">
                                         <div className={`w-6 h-6 md:w-8 md:h-8 rounded-full flex shrink-0 items-center justify-center text-xs md:text-sm font-bold border-2 transition-all duration-300 ${currentStep === s.step ? 'bg-primary text-primary-foreground border-primary scale-110 shadow-lg shadow-primary/30' : currentStep > s.step ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted text-muted-foreground border-muted-foreground/30'}`}>
@@ -1087,6 +1097,44 @@ const PostJob = () => {
 
                         </div>
 
+                        {/* Step 4 */}
+                        <div className={currentStep === 4 ? "space-y-8 animate-in fade-in slide-in-from-right-4 duration-500" : "hidden"}>
+                            {!isAdmin && !isStaff && loadedJob?.status === 'pending' && (
+                                <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-start gap-3">
+                                    <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                                    <div>
+                                        <h4 className="text-sm font-semibold text-amber-500 text-left">Submission Received!</h4>
+                                        <p className="text-xs text-muted-foreground mt-1 text-left">
+                                            Your job post has been successfully submitted and is now <span className="font-semibold text-foreground">pending review</span>.
+                                            Our team will moderate it shortly. Meanwhile, you can generate, customize, and download your promotional fliers below.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {loadedJob && (
+                                <JobFlierGenerator
+                                    job={{
+                                        id: loadedJob.id || 'temp',
+                                        title: loadedJob.title || form.getValues("title"),
+                                        location: loadedJob.location || form.getValues("location"),
+                                        job_type: loadedJob.job_type || form.getValues("job_type"),
+                                        salary_min: loadedJob.salary_min || form.getValues("salary_min"),
+                                        salary_max: loadedJob.salary_max || form.getValues("salary_max"),
+                                        requirements: loadedJob.description || form.getValues("description"),
+                                        featured_image_url: loadedJob.featured_image_url || loadedJob.featured_image || selectedMedia?.url || '',
+                                        identifier: loadedJob.slug || loadedJob.id,
+                                        employer: {
+                                            company_name: (user as any)?.employer?.company_name || user?.name || 'A27 Global Services',
+                                            logo_url: (user as any)?.employer?.logo_url || user?.avatar || '',
+                                            email: user?.email || '',
+                                            phone: (user as any)?.employer?.phone || ''
+                                        }
+                                    }}
+                                />
+                            )}
+                        </div>
+
                         {/* Actions */}
                         <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8 md:sticky bottom-0 bg-background md:bg-background/95 md:backdrop-blur py-4 border-t z-10 mt-12 pb-safe">
                             <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground">
@@ -1094,7 +1142,7 @@ const PostJob = () => {
                             </div>
                             
                             <div className="flex flex-wrap md:flex-nowrap items-center justify-center md:justify-end gap-3 w-full md:w-auto">
-                                {currentStep > 1 && (
+                                {currentStep > 1 && currentStep < 4 && (
                                     <Button
                                         variant="outline"
                                         size="lg"
@@ -1106,18 +1154,20 @@ const PostJob = () => {
                                     </Button>
                                 )}
                                 
-                                <Button
-                                    variant="outline"
-                                    size="lg"
-                                    type="button"
-                                    onClick={handleSaveDraft}
-                                    disabled={isLoading || isSavingDraft}
-                                >
-                                    {isSavingDraft && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Save Draft
-                                </Button>
+                                {currentStep < 4 && (
+                                    <Button
+                                        variant="outline"
+                                        size="lg"
+                                        type="button"
+                                        onClick={handleSaveDraft}
+                                        disabled={isLoading || isSavingDraft}
+                                    >
+                                        {isSavingDraft && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        Save Draft
+                                    </Button>
+                                )}
                                 
-                                {currentStep < totalSteps ? (
+                                {currentStep < 3 ? (
                                     <Button
                                         type="button"
                                         size="lg"
@@ -1126,7 +1176,7 @@ const PostJob = () => {
                                     >
                                         Next Step
                                     </Button>
-                                ) : (
+                                ) : currentStep === 3 ? (
                                     <Button
                                         type="submit"
                                         size="lg"
@@ -1138,38 +1188,26 @@ const PostJob = () => {
                                             ? (loadedJob?.status === 'draft' ? "Publish Job" : "Update Job")
                                             : "Publish Job"}
                                     </Button>
+                                ) : (
+                                    <Button
+                                        type="button"
+                                        size="lg"
+                                        onClick={() => {
+                                            const redirectPath = isAdmin
+                                                ? "/dashboard/admin/recruitment"
+                                                : "/dashboard/recruitment/employer/manage";
+                                            navigate(redirectPath);
+                                        }}
+                                        className="min-w-[120px] bg-blue-600 hover:bg-blue-700 text-white"
+                                    >
+                                        Finish
+                                    </Button>
                                 )}
                             </div>
                         </div>
                     </form>
                 </Form>
             </div>
-
-            {/* Success Dialog for Employers */}
-            <Dialog open={isSuccessDialogOpen} onOpenChange={setIsSuccessDialogOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader className="flex flex-col items-center justify-center text-center space-y-4">
-                        <div className="h-16 w-16 bg-green-100 rounded-full flex items-center justify-center">
-                            <CheckCircle2 className="h-10 w-10 text-green-600" />
-                        </div>
-                        <div className="space-y-2">
-                            <DialogTitle className="text-2xl font-bold">Submission Received!</DialogTitle>
-                            <DialogDescription className="text-base">
-                                Your job post has been successfully submitted and is now <span className="font-semibold text-foreground">pending review</span>.
-                                Our team will moderate it shortly, and you will be notified via email once it's live on the platform.
-                            </DialogDescription>
-                        </div>
-                    </DialogHeader>
-                    <DialogFooter className="sm:justify-center mt-4">
-                        <Button
-                            className="w-full sm:w-auto px-12 h-11 rounded-xl shadow-lg shadow-primary/20"
-                            onClick={() => navigate("/dashboard/recruitment/employer/manage")}
-                        >
-                            Go to Management
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
 
             {/* Quick Add Dialog (Admin only) */}
             {isAdmin && (

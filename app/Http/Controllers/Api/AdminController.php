@@ -377,6 +377,11 @@ class AdminController extends Controller
             $user->notify(new \App\Notifications\UserRoleUpdated($user->role));
         }
 
+        // Notify if account type changed
+        if ($user->wasChanged('account_type')) {
+            $user->notify(new \App\Notifications\AccountTypeSwitched($user->account_type));
+        }
+
         return response()->json([
             'message' => 'User updated successfully',
             'user' => $user->fresh(['profile']),

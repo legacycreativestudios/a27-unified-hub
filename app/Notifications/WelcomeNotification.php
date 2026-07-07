@@ -54,7 +54,8 @@ class WelcomeNotification extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject("Welcome to {$siteName}!")
             ->view('emails.welcome', [
-                'name' => $notifiable->name,
+                'user' => $notifiable,
+                'name' => $notifiable->display_name ?? $notifiable->name,
                 'siteName' => $siteName,
                 'dashboardUrl' => url('/dashboard'),
             ]);

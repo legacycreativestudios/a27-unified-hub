@@ -74,8 +74,8 @@ class PdfExportController extends Controller
      */
     public function exportApplication(Request $request, $id)
     {
-        // Must be employer/admin to access this
-        if (!$request->user()->isAdmin() && !$request->user()->isEmployer()) {
+        // Must be employer, staff, or admin to access this
+        if (!$request->user()->isAdmin() && !$request->user()->isStaff() && !$request->user()->isEmployer()) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 

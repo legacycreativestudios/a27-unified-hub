@@ -10,49 +10,49 @@ interface RegistrationShowcaseProps {
 const RegistrationShowcase: React.FC<RegistrationShowcaseProps> = ({ accountType }) => {
   const content = {
     individual: {
-      hero: "One Identity. Infinite Certainty.",
-      lead: "Manage your career, home, and lifestyle in one unified ecosystem with zero friction.",
+      hero: "Elevate Your Career Trajectory.",
+      lead: "Connect with top-tier employers, manage applications, and accelerate your professional growth.",
       features: [
         { 
           icon: Briefcase, 
-          title: "Elite Careers", 
-          desc: "High-tier recruitment opportunities.",
+          title: "Elite Roles", 
+          desc: "Access high-tier job opportunities.",
           color: "text-plum" 
         },
         { 
           icon: Home, 
-          title: "Prime Living", 
-          desc: "Intelligence-driven real estate.",
+          title: "Smart Match", 
+          desc: "AI-driven skill & culture fit.",
           color: "text-blue-500" 
         },
         { 
           icon: Sparkles, 
-          title: "Lifestyle", 
-          desc: "Bespoke concierge services.",
+          title: "Career Tracking", 
+          desc: "Seamless application management.",
           color: "text-gold" 
         }
       ]
     },
     company: {
-      hero: "Universal Clarity. Unrivaled Performance.",
-      lead: "The intelligent core for managing your organization's talent, assets, and operational scale.",
+      hero: "Build Your Dream Team. Unrivaled Talent.",
+      lead: "The intelligent platform for sourcing, vetting, and hiring elite professionals at scale.",
       features: [
         { 
           icon: Users, 
           title: "Talent Acquisition", 
-          desc: "Source and vet elite professionals.",
+          desc: "Source & vet top-tier professionals.",
           color: "text-primary" 
         },
         { 
           icon: Building2, 
-          title: "Asset Intelligence", 
-          desc: "Unified hub for corporate assets.",
+          title: "Streamlined Hiring", 
+          desc: "Automated pipeline management.",
           color: "text-emerald-500" 
         },
         { 
           icon: Zap, 
-          title: "Scale Optimized", 
-          desc: "Data-driven operational tools.",
+          title: "Data-Driven Insights", 
+          desc: "Advanced recruitment analytics.",
           color: "text-amber-500" 
         }
       ]

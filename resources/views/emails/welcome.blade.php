@@ -7,12 +7,23 @@
     
     <p>We're thrilled to have you join <strong>{{ $siteName }}</strong>! Your account has been successfully created and you're now part of our community.</p>
 
-    <p>With your new account, you can:</p>
-    <ul style="color: #555555; margin-bottom: 25px;">
-        <li style="margin-bottom: 10px;">Access your personalized dashboard</li>
-        <li style="margin-bottom: 10px;">Manage your profile and preferences</li>
-        <li style="margin-bottom: 10px;">Explore and use all our features</li>
-    </ul>
+    @if(isset($user) && $user->isCompany())
+        <h3>Employer Onboarding Instructions</h3>
+        <p>As an employer, here are the first steps to get your recruitment pipeline running:</p>
+        <ul style="color: #555555; margin-bottom: 25px;">
+            <li style="margin-bottom: 10px;"><strong>Complete your Company Profile:</strong> Go to settings and add your logo, description, and website.</li>
+            <li style="margin-bottom: 10px;"><strong>Post a Job:</strong> Navigate to the "Jobs" section in your dashboard to create your first listing.</li>
+            <li style="margin-bottom: 10px;"><strong>Review Candidates:</strong> Once applications roll in, you can vet them directly in your Applicant Tracking System (ATS).</li>
+        </ul>
+    @else
+        <h3>Candidate Onboarding Instructions</h3>
+        <p>As a candidate, here are the best steps to land your next great role:</p>
+        <ul style="color: #555555; margin-bottom: 25px;">
+            <li style="margin-bottom: 10px;"><strong>Complete your Profile:</strong> Fill out your resume, skills, and past experience in the dashboard.</li>
+            <li style="margin-bottom: 10px;"><strong>Search for Roles:</strong> Browse the job board and apply directly to roles that fit your skill set.</li>
+            <li style="margin-bottom: 10px;"><strong>Track Applications:</strong> Keep an eye on your dashboard for status updates and interview requests.</li>
+        </ul>
+    @endif
 
     <div class="button-container">
         <a href="{{ $dashboardUrl }}" class="button">

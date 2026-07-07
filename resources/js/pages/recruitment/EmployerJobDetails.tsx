@@ -12,8 +12,10 @@ import {
     Loader2,
     TrendingUp,
     ChevronRight,
-    Search
+    Search,
+    Share2
 } from "lucide-react";
+import { JobFlierDialog } from "@/components/recruitment/JobFlierDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -43,6 +45,7 @@ const EmployerJobDetails = () => {
     const [applications, setApplications] = useState<any[]>([]);
     const [matches, setMatches] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isFlierOpen, setIsFlierOpen] = useState(false);
     const [statusFilter, setStatusFilter] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
     const [matchesLoading, setMatchesLoading] = useState(false);
@@ -179,6 +182,9 @@ const EmployerJobDetails = () => {
                                 <a href={`/jobs/${job?.identifier || job?.slug || id}`} target="_blank" rel="noopener noreferrer">
                                     <Eye className="mr-2 h-3.5 w-3.5" /> View portal
                                 </a>
+                            </Button>
+                            <Button onClick={() => setIsFlierOpen(true)} className="rounded-none px-5 font-bold h-10 text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+                                <Share2 className="mr-2 h-3.5 w-3.5" /> Share flier
                             </Button>
                             <Button asChild className="rounded-none px-5 font-bold h-10 text-xs shadow-sm bg-slate-900 text-white hover:bg-slate-800">
                                 <Link to={`/dashboard/recruitment/jobs/${id}/edit`}>
@@ -484,6 +490,7 @@ const EmployerJobDetails = () => {
                     </div>
                 </TabsContent>
             </Tabs>
+            <JobFlierDialog open={isFlierOpen} onOpenChange={setIsFlierOpen} job={job} />
         </div>
     );
 };

@@ -166,7 +166,7 @@ const Register = () => {
     if (registrationToken) {
       setIsLoading(true);
       const result = await register({
-        name: `${formData.firstName} ${formData.lastName}`,
+        name: accountType === "company" ? formData.companyName : `${formData.firstName} ${formData.lastName}`.trim(),
         email: formData.email,
         password: formData.password,
         password_confirmation: formData.confirmPassword,
@@ -199,7 +199,7 @@ const Register = () => {
 
     setIsLoading(true);
     const result = await sendRegistrationOTP({
-      name: `${formData.firstName} ${formData.lastName}`,
+      name: accountType === "company" ? formData.companyName : `${formData.firstName} ${formData.lastName}`.trim(),
       email: formData.email,
       password: formData.password,
       password_confirmation: formData.confirmPassword,
@@ -219,7 +219,7 @@ const Register = () => {
   const handleResendOTP = async () => {
     setIsResending(true);
     const result = await sendRegistrationOTP({
-      name: `${formData.firstName} ${formData.lastName}`,
+      name: accountType === "company" ? formData.companyName : `${formData.firstName} ${formData.lastName}`.trim(),
       email: formData.email,
       password: formData.password,
       password_confirmation: formData.confirmPassword,
@@ -327,7 +327,7 @@ const Register = () => {
                   "text-[11px] font-bold transition-colors",
                   accountType === "individual" ? "dark:text-white text-black" : "dark:text-white/20 text-black/20"
                 )}>
-                  Individual Track
+                  Candidate
                 </span>
               </button>
 
@@ -348,7 +348,7 @@ const Register = () => {
                   "text-[11px] font-bold transition-colors",
                   accountType === "company" ? "dark:text-white text-black" : "dark:text-white/20 text-black/20"
                 )}>
-                  Company Track
+                  Employer
                 </span>
               </button>
             </div>
@@ -500,7 +500,7 @@ const Register = () => {
                   onClick={() => navigate("/")}
                   className="text-[11px] font-bold dark:text-white/20 text-black/20 hover:text-gold transition-colors py-2 lg:text-left text-center"
                 >
-                  Return to Ecosystem
+                  Return to Jobs
                 </button>
               </div>
             </form>

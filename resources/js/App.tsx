@@ -39,6 +39,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 
+
 // Services Public
 // Migrated to static imports to bypass extension hijacking
 // const Recruitment = lazy(() => import("./pages/services/Recruitment"));
@@ -155,6 +156,7 @@ const App = () => (
                           {/* Public Pages */}
                           <Route path="/" element={<Index />} />
                           <Route path="/about" element={<About />} />
+
                           <Route path="/contact" element={<Contact />} />
                           <Route path="/help" element={<HelpCenter />} />
                           <Route path="/privacy" element={<PrivacyPolicy />} />

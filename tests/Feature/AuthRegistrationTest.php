@@ -12,39 +12,70 @@ class AuthRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_can_register_with_otp_flow(): void
+    public function test_user_can_register_with_activation_link_flow(): void
     {
         \Illuminate\Support\Facades\Notification::fake();
 
-        // 1. Ensure a user exists so OTP is required
+        // 1. Ensure a user exists so registration isn't in first-user bypass mode
         User::factory()->create();
 
-        $email = 'test@example.com';
+        $email = 'activation@example.com';
 
-        // 2. Send OTP
+        // 2. Send activation OTP/link
         $response = $this->postJson('/api/register/send-otp', [
+            'name' => 'Activation User',
             'email' => $email,
+            'phone' => '+1234567890',
+            'password' => 'A27RegTestPassword123!',
+            'password_confirmation' => 'A27RegTestPassword123!',
+            'account_type' => 'individual',
         ]);
 
         $response->assertStatus(200)
-            ->assertJson(['message' => 'Verification code sent to your email.']);
+            ->assertJson(['message' => 'Verification link sent to your email.']);
 
-        $this->assertDatabaseHas('pending_registrations', [
+        $pending = PendingRegistration::where('email', $email)->first();
+        $this->assertNotNull($pending);
+        $token = $pending->otp;
+
+        // 3. Verify activation link / token
+        $response = $this->postJson('/api/register/verify-otp', [
             'email' => $email,
+            'otp' => $token,
         ]);
 
-        // 3. Get OTP from DB (since we can't read emails in test easily)
-        // Note: The OTP is hashed in the DB, so we'd need to mock the RNG or just check the record exists.
-        // However, the verifyOTP method uses Hash::check.
-        // For testing purposes, let's manually update the record with a known OTP if needed,
-        // or just mock the random generator.
+        $response->assertStatus(201)
+            ->assertJson(['message' => 'Registration successful'])
+            ->assertJsonStructure(['user', 'token', 'auto_logged_in']);
 
-        // Actually, let's just find the record and update the OTP to something known
-        $pending = PendingRegistration::where('email', $email)->first();
-        $otp = '123456';
-        $pending->update(['otp' => Hash::make($otp)]);
+        $this->assertDatabaseHas('users', [
+            'email' => $email,
+            'name' => 'Activation User',
+            'account_type' => 'individual',
+        ]);
 
-        // 4. Verify OTP
+        $this->assertDatabaseMissing('pending_registrations', [
+            'email' => $email,
+        ]);
+    }
+
+    public function test_user_can_register_with_legacy_token_flow(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+
+        User::factory()->create();
+
+        $email = 'legacy@example.com';
+        $otp = 'plain_hex_activation_token_12345';
+
+        // Manually create pending registration without registration_data (legacy flow)
+        PendingRegistration::create([
+            'email' => $email,
+            'otp' => $otp,
+            'expires_at' => now()->addMinutes(30),
+        ]);
+
+        // Verify OTP
         $response = $this->postJson('/api/register/verify-otp', [
             'email' => $email,
             'otp' => $otp,
@@ -55,9 +86,9 @@ class AuthRegistrationTest extends TestCase
 
         $registrationToken = $response->json('registration_token');
 
-        // 5. Register
+        // Complete registration using token
         $response = $this->postJson('/api/register', [
-            'name' => 'Test User',
+            'name' => 'Legacy User',
             'email' => $email,
             'password' => 'A27RegTestPassword123!',
             'password_confirmation' => 'A27RegTestPassword123!',
@@ -71,11 +102,7 @@ class AuthRegistrationTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => $email,
-            'name' => 'Test User',
-        ]);
-
-        $this->assertDatabaseMissing('pending_registrations', [
-            'email' => $email,
+            'name' => 'Legacy User',
         ]);
     }
 
@@ -87,8 +114,8 @@ class AuthRegistrationTest extends TestCase
         User::factory()->create();
 
         $response = $this->postJson('/api/register', [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            'name' => 'Unverified User',
+            'email' => 'unverified@example.com',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'account_type' => 'individual',
@@ -96,5 +123,59 @@ class AuthRegistrationTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['registration_token']);
+    }
+
+    public function test_company_registration_requires_company_name(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+
+        $response = $this->postJson('/api/register/send-otp', [
+            'name' => 'Company User',
+            'email' => 'company@example.com',
+            'phone' => '+1234567890',
+            'password' => 'A27RegTestPassword123!',
+            'password_confirmation' => 'A27RegTestPassword123!',
+            'account_type' => 'company',
+            // Missing company_name
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['company_name']);
+    }
+
+    public function test_registration_fails_with_weak_password(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+
+        $response = $this->postJson('/api/register/send-otp', [
+            'name' => 'Weak User',
+            'email' => 'weak@example.com',
+            'phone' => '+1234567890',
+            'password' => 'simple',
+            'password_confirmation' => 'simple',
+            'account_type' => 'individual',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['password']);
+    }
+
+    public function test_registration_fails_if_email_already_exists(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+
+        User::factory()->create(['email' => 'existing@example.com']);
+
+        $response = $this->postJson('/api/register/send-otp', [
+            'name' => 'Duplicate User',
+            'email' => 'existing@example.com',
+            'phone' => '+1234567890',
+            'password' => 'A27RegTestPassword123!',
+            'password_confirmation' => 'A27RegTestPassword123!',
+            'account_type' => 'individual',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
     }
 }

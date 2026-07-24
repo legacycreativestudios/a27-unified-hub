@@ -17,6 +17,11 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->string('title')->default('My Resume'); // e.g. "Frontend Dev Resume"
             $table->text('bio')->nullable(); // Professional summary
+            $table->string('phone')->nullable();
+            $table->string('city')->nullable();
+            $table->string('state')->nullable();
+            $table->json('preferred_locations')->nullable();
+            $table->boolean('willing_to_relocate')->default(false);
 
             // JSON fields for structured data
             $table->json('skills')->nullable(); // ["React", "Laravel"]

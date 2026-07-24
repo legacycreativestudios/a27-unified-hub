@@ -27,33 +27,48 @@ class VettingService
         $availableFrom = $params['available_from'] ?? null;
 
         // Fetch Weights dynamically
-        $wInd = $this->getWeight('vetting_weight_industry', 15); // New: Industry/Category
-        $wEdu = $this->getWeight('vetting_weight_education', 20);
-        $wSkill = $this->getWeight('vetting_weight_skills', 25);
-        $wExp = $this->getWeight('vetting_weight_experience', 20);
-        $wType = $this->getWeight('vetting_weight_job_type', 5);
-        $wLoc = $this->getWeight('vetting_weight_location', 5);
-        $wBudget = $this->getWeight('vetting_weight_budget', 10); // NEW: Binary/Warning based weight
+        $wRole   = $this->getWeight('vetting_weight_role_relevance', 30); // NEW: Core Role/Title Match
+        $wSkill  = $this->getWeight('vetting_weight_skills', 20);
+        $wExp    = $this->getWeight('vetting_weight_experience', 15);
+        $wInd    = $this->getWeight('vetting_weight_industry', 15);
+        $wEdu    = $this->getWeight('vetting_weight_education', 10);
+        $wType   = $this->getWeight('vetting_weight_job_type', 5);
+        $wLoc    = $this->getWeight('vetting_weight_location', 5);
+        $wBudget = $this->getWeight('vetting_weight_budget', 0); // Optional / warning based weight
 
-        // 0. Industry & Category Check
+        // 0. Role & Work History Relevance Check (NEW!)
+        $roleResult = $this->checkRoleRelevance($job, $resume);
+        $rolePoints = ($roleResult['percent'] / 100) * $wRole;
+        $score += $rolePoints;
+
+        if (!$roleResult['passed'] && !empty($roleResult['message'])) {
+            $flags[] = $roleResult['message'];
+        }
+
+        // 1. Industry & Category Check
         $indResult = $this->checkIndustryAndCategory($job, $resume);
-        if ($indResult['passed']) {
+        if ($indResult['status'] === 'match') {
             $score += $wInd;
+        } elseif ($indResult['status'] === 'skipped') {
+            // Partial neutral points (50%) for unspecified criteria instead of 100% free points
+            $score += ($wInd * 0.5);
         } else {
             $flags[] = $indResult['message'];
         }
 
-        // 1. Education Check
+        // 2. Education Check
         $eduResult = $this->checkEducation($job, $resume);
-        if ($eduResult['passed']) {
+        if ($eduResult['status'] === 'match') {
             $score += $wEdu;
+        } elseif ($eduResult['status'] === 'skipped') {
+            // Partial neutral points (50%) for unspecified criteria
+            $score += ($wEdu * 0.5);
         } else {
             $flags[] = $eduResult['message'];
         }
 
-        // 2. Skills Check
+        // 3. Skills Check
         $skillResult = $this->checkSkills($job, $resume);
-        // Scale skill percent (0-100) to Weight
         $skillPoints = ($skillResult['percent'] / 100) * $wSkill;
         $score += $skillPoints;
 
@@ -65,15 +80,17 @@ class VettingService
             }
         }
 
-        // 3. Experience & Tenure Check
+        // 4. Experience & Tenure Check
         $expResult = $this->checkExperience($job, $resume);
-        if ($expResult['passed']) {
+        if ($expResult['status'] === 'match') {
             $score += $wExp;
+        } elseif ($expResult['status'] === 'skipped') {
+            $score += ($wExp * 0.5);
         } else {
             $flags[] = $expResult['message'];
         }
 
-        // 4. Job Type Check
+        // 5. Job Type Check
         $typeResult = $this->checkJobType($job, $resume);
         if ($typeResult['passed']) {
             $score += $wType;
@@ -81,7 +98,7 @@ class VettingService
             $flags[] = $typeResult['message'];
         }
 
-        // 5. Location Check
+        // 6. Location Check
         $locResult = $this->checkLocation($job, $resume);
         if ($locResult['passed']) {
             $score += $wLoc;
@@ -89,48 +106,61 @@ class VettingService
             $flags[] = $locResult['message'];
         }
 
-        // 6. NEW: Salary/Budget Check
+        // 7. Salary/Budget Check
         $salaryResult = $this->checkSalaryAlignment($job, $expectedSalary);
-        if ($salaryResult['passed']) {
+        if ($salaryResult['passed'] && $salaryResult['status'] === 'match') {
             $score += $wBudget;
         } elseif ($salaryResult['status'] === 'warning') {
-            $score += ($wBudget * 0.5); // Half points for warnings
+            $score += ($wBudget * 0.5);
             $flags[] = $salaryResult['message'];
-        } else {
-            // No score for critical mismatch
+        } elseif ($salaryResult['status'] === 'gap') {
             $flags[] = $salaryResult['message'];
         }
 
-        // 7. NEW: Availability Check
+        // 8. Availability Check
         $avaResult = $this->checkAvailability($job, $availableFrom);
         if (!$avaResult['passed']) {
             $flags[] = $avaResult['message'];
         }
 
-        // 8. Generate Narrative Reasoning
-        $reasoningData = $this->generateReasoning($score, $skillResult, $eduResult, $expResult, $typeResult, $locResult, $salaryResult, $avaResult, $indResult);
+        // 9. Generate Narrative Reasoning
+        $reasoningData = $this->generateReasoning($score, $skillResult, $eduResult, $expResult, $typeResult, $locResult, $salaryResult, $avaResult, $indResult, $roleResult);
 
-        // 9. Calculate Confidence Score (Data completeness)
+        // 10. Calculate Confidence Score (Data completeness)
         $confData = $this->calculateConfidence($resume);
         $confidence = $confData['score'];
 
         // Normalize Score to 100%
-        $totalPossible = $wInd + $wEdu + $wSkill + $wExp + $wType + $wLoc + $wBudget;
+        $totalPossible = $wRole + $wInd + $wEdu + $wSkill + $wExp + $wType + $wLoc + $wBudget;
         $finalScore = ($totalPossible > 0) ? ($score / $totalPossible) * 100 : 0;
 
         return [
             'score' => min(100, round($finalScore)),
-            'flags' => $flags,
+            'flags' => array_values(array_unique($flags)),
             'reasoning' => $reasoningData,
             'confidence' => $confidence,
             'skill_match_percent' => $skillResult['percent'],
+            'role_match_percent' => $roleResult['percent'],
             'confidence_details' => [
                 'score' => $confidence,
                 'missing' => $confData['missing'] ?? [],
             ],
             'breakdown' => [
+                'role_relevance' => [
+                    'score' => round($rolePoints, 1),
+                    'max' => $wRole,
+                    'percent' => $roleResult['percent'],
+                    'passed' => $roleResult['passed'],
+                    'status' => $roleResult['status'],
+                    'message' => $roleResult['message'],
+                    'required' => $roleResult['required'] ?? $job->title,
+                    'provided' => $roleResult['provided'] ?? 'Not specified',
+                    'summary' => $roleResult['passed']
+                        ? 'Past work history aligns well with the target job role.'
+                        : ($roleResult['message'] ?: 'Candidate work history is in a different field.'),
+                ],
                 'education' => [
-                    'score' => $eduResult['passed'] ? $wEdu : 0,
+                    'score' => $eduResult['status'] === 'match' ? $wEdu : ($eduResult['status'] === 'skipped' ? round($wEdu * 0.5, 1) : 0),
                     'max' => $wEdu,
                     'passed' => $eduResult['passed'],
                     'status' => $eduResult['status'] ?? ($eduResult['passed'] ? 'match' : 'gap'),
@@ -163,7 +193,7 @@ class VettingService
                             : 'They match some of the requirements, but not all.'),
                 ],
                 'experience' => [
-                    'score' => $expResult['passed'] ? $wExp : 0,
+                    'score' => $expResult['status'] === 'match' ? $wExp : ($expResult['status'] === 'skipped' ? round($wExp * 0.5, 1) : 0),
                     'max' => $wExp,
                     'passed' => $expResult['passed'],
                     'status' => $expResult['status'] ?? ($expResult['passed'] ? 'match' : 'gap'),
@@ -197,7 +227,7 @@ class VettingService
                         ? 'Their preferred working style is a perfect fit for this job.'
                         : "There might be a conflict with their preferred way of working.",
                     'required' => $job->job_type,
-                    'provided' => $typeResult['status'] === 'skipped' ? 'Not Specified' : implode('/', array_map('ucfirst', array_map('trim', is_array($resume->preferred_job_type) ? $resume->preferred_job_type : explode(',', $resume->preferred_job_type)))),
+                    'provided' => ($typeResult['status'] ?? '') === 'skipped' ? 'Not Specified' : (is_array($resume->preferred_job_type) ? implode('/', array_map('ucfirst', array_map('trim', $resume->preferred_job_type))) : ucfirst(trim($resume->preferred_job_type ?? 'Flexible'))),
                 ],
                 'location' => [
                     'score' => $locResult['passed'] ? $wLoc : 0,
@@ -214,7 +244,7 @@ class VettingService
                     'provided' => $locResult['provided'] ?? 'Not Verified',
                 ],
                 'availability' => [
-                    'score' => $avaResult['passed'] ? (int)($wBudget * 0.2) : 0, // Minor weight if we had one
+                    'score' => $avaResult['passed'] ? 0 : 0,
                     'max' => 0, 
                     'passed' => $avaResult['passed'],
                     'status' => $avaResult['status'],
@@ -223,7 +253,7 @@ class VettingService
                     'summary' => $avaResult['message'] ?: 'Candidate is available for immediate hire or within 30 days.'
                 ],
                 'industry' => [
-                    'score' => $indResult['passed'] ? $wInd : 0,
+                    'score' => $indResult['status'] === 'match' ? $wInd : ($indResult['status'] === 'skipped' ? round($wInd * 0.5, 1) : 0),
                     'max' => $wInd,
                     'passed' => $indResult['passed'],
                     'status' => $indResult['status'] ?? ($indResult['passed'] ? 'match' : 'gap'),
@@ -241,7 +271,7 @@ class VettingService
         ];
     }
 
-    protected function generateReasoning($score, $skills, $edu, $exp, $type, $loc, $salary, $ava, $ind = null): array
+    protected function generateReasoning($score, $skills, $edu, $exp, $type, $loc, $salary, $ava, $ind = null, $role = null): array
     {
         $narrativeGroup = [];
         $strength = $score >= 80 ? 'Exceptional' : ($score >= 60 ? 'Strong' : (($score >= 40) ? 'Moderate' : 'Limited'));
@@ -259,6 +289,13 @@ class VettingService
         $strengths = [];
         $gaps = [];
         $fit = [];
+
+        // Analysis: Role Relevance
+        if ($role && ($role['status'] ?? '') === 'match') {
+            $strengths[] = "Role Relevance: Work history and background align directly with " . ($role['required'] ?? 'this role') . ".";
+        } elseif ($role && ($role['status'] ?? '') === 'gap') {
+            $gaps[] = "Different Field: Candidate's past experience (" . ($role['provided'] ?? 'different field') . ") does not match this role (" . ($role['required'] ?? 'target role') . ").";
+        }
 
         // Analysis: Industry
         if ($ind && ($ind['status'] ?? '') === 'match') {
@@ -325,6 +362,117 @@ class VettingService
         return [
             'narrative' => implode("\n", $narrativeGroup),
             'tiered' => implode("\n", $tiered)
+        ];
+    }
+
+    protected function checkRoleRelevance(JobListing $job, Resume $resume): array
+    {
+        // Target job role information
+        $jobTitle = strtolower(trim($job->title ?? ''));
+        $jobText = strtolower(trim(($job->title ?? '').' '.($job->description ?? '').' '.($job->requirements ?? '')));
+
+        // Candidate information
+        $resumeTitle = strtolower(trim($resume->title ?? ''));
+        $bio = strtolower(trim($resume->bio ?? ''));
+        $cvContent = strtolower(trim($resume->cv_content ?? ''));
+
+        // Collect all candidate past roles
+        $pastRoles = [];
+        $pastDescriptions = [];
+        if (is_array($resume->experience)) {
+            foreach ($resume->experience as $exp) {
+                if (!empty($exp['role'])) {
+                    $pastRoles[] = strtolower(trim($exp['role']));
+                }
+                if (!empty($exp['description'])) {
+                    $pastDescriptions[] = strtolower(trim($exp['description']));
+                }
+            }
+        }
+
+        // Combine all candidate role/history text
+        $candidateRoleText = implode(' ', array_merge([$resumeTitle], $pastRoles));
+        $candidateFullText = implode(' ', array_merge([$resumeTitle, $bio], $pastRoles, $pastDescriptions, [$cvContent]));
+
+        if (empty(trim($candidateFullText))) {
+            return [
+                'passed' => false,
+                'status' => 'gap',
+                'percent' => 0,
+                'provided' => 'No experience listed',
+                'required' => $job->title,
+                'message' => 'Different Field: Candidate has no recorded work history or CV details.',
+            ];
+        }
+
+        // Extract key domain words from target job title (excluding general stopwords)
+        $stopwords = ['and', 'or', 'the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'as', 'is', 'are', 'was', 'were', 'be', 'been', 'needed', 'wanted', 'urgent', 'urgently', 'hiring', 'looking', 'job', 'position', 'role', 'staff', 'member', 'personnel', 'officer', 'specialist', 'associate', 'junior', 'senior', 'lead', 'head', 'manager', 'executive', 'assistant'];
+        
+        $jobTitleWords = array_values(array_filter(
+            preg_split('/[\s,\/\-\_\(\)]+/', $jobTitle),
+            fn($w) => strlen($w) >= 3 && !in_array($w, $stopwords)
+        ));
+
+        if (empty($jobTitleWords)) {
+            $jobTitleWords = array_values(array_filter(
+                preg_split('/[\s,\/\-\_\(\)]+/', $jobTitle),
+                fn($w) => strlen($w) >= 3
+            ));
+        }
+
+        $matchedTitleWords = [];
+        foreach ($jobTitleWords as $word) {
+            if (str_contains($candidateRoleText, $word) || str_contains($candidateFullText, $word)) {
+                $matchedTitleWords[] = $word;
+            }
+        }
+
+        $titleMatchRatio = count($jobTitleWords) > 0 ? (count($matchedTitleWords) / count($jobTitleWords)) : 1.0;
+
+        // Check explicit role title match
+        $hasRoleTitleMatch = false;
+        foreach ($pastRoles as $role) {
+            if (empty($role)) continue;
+            foreach ($jobTitleWords as $word) {
+                if (str_contains($role, $word)) {
+                    $hasRoleTitleMatch = true;
+                    break 2;
+                }
+            }
+        }
+
+        if ($hasRoleTitleMatch && $titleMatchRatio >= 0.5) {
+            $percent = 100;
+        } elseif ($hasRoleTitleMatch || $titleMatchRatio >= 0.5) {
+            $percent = 80;
+        } elseif (count($matchedTitleWords) > 0) {
+            $percent = 50;
+        } else {
+            $percent = 0;
+        }
+
+        $pastRolesSummary = !empty($pastRoles) ? implode(', ', array_map('ucwords', array_slice($pastRoles, 0, 3))) : ($resume->title ?: 'Not specified');
+
+        if ($percent >= 50) {
+            return [
+                'passed' => true,
+                'status' => 'match',
+                'percent' => $percent,
+                'provided' => $pastRolesSummary,
+                'required' => $job->title,
+                'message' => '',
+            ];
+        }
+
+        $message = "Different Field: Candidate's past work history ({$pastRolesSummary}) does not match this role ({$job->title}).";
+
+        return [
+            'passed' => false,
+            'status' => 'gap',
+            'percent' => $percent,
+            'provided' => $pastRolesSummary,
+            'required' => $job->title,
+            'message' => $message,
         ];
     }
 
@@ -407,34 +555,103 @@ class VettingService
 
     protected function checkLocation(JobListing $job, Resume $resume): array
     {
-        // If job is remote, location doesn't matter
+        // 1. If job is remote, location passes automatically
         if (stripos($job->job_type, 'remote') !== false || stripos($job->location, 'remote') !== false) {
-            return ['passed' => true, 'status' => 'match', 'provided' => 'Remote Flexible', 'message' => ''];
-        }
-
-        // Get candidate location from profile
-        $user = $resume->user ?? \App\Models\User::find($resume->user_id);
-        $profile = $user?->profile;
-
-        if (! $profile || ! $profile->state) {
-            // Cannot verify
-            return ['passed' => true, 'status' => 'skipped', 'message' => 'Candidate location not verified'];
-        }
-
-        // Compare States (Simple check)
-        // If Job State is set and different from User State
-        if ($job->state && strcasecmp($job->state, $profile->state) !== 0) {
             return [
-                'passed' => false,
-                'status' => 'gap',
-                'provided' => $profile->state,
-                'message' => "Location Mismatch: Candidate in {$profile->state}, Job in {$job->state}",
+                'passed' => true,
+                'status' => 'match',
+                'provided' => 'Remote Flexible',
+                'required' => 'Remote',
+                'message' => '',
             ];
         }
 
-        // Optional: City check could go here but might be too strict
+        // Get candidate location details from resume or profile
+        $user = $resume->user ?? \App\Models\User::find($resume->user_id);
+        $profile = $user?->profile;
 
-        return ['passed' => true, 'status' => 'match', 'provided' => $profile->state, 'message' => ''];
+        $candState = $resume->state ?: ($profile?->state ?: null);
+        $candCity  = $resume->city ?: ($profile?->city ?: null);
+
+        $preferredLocations = is_array($resume->preferred_locations) ? $resume->preferred_locations : [];
+        $willingToRelocate = (bool) ($resume->willing_to_relocate ?? false);
+
+        $jobState = trim($job->state ?? '');
+        $jobCity  = trim($job->city ?? '');
+        $jobLocationStr = trim($job->location ?? '');
+
+        // Target location name
+        $targetLocationName = $jobState ?: ($jobLocationStr ?: 'Specified Location');
+
+        if (! $candState && empty($preferredLocations)) {
+            return [
+                'passed' => true,
+                'status' => 'skipped',
+                'provided' => 'Not Specified',
+                'required' => $targetLocationName,
+                'message' => 'Location Note: Candidate profile location not specified.',
+            ];
+        }
+
+        // Check if job state or city matches candidate current state/city
+        $isDirectStateMatch = $jobState && $candState && (strcasecmp($jobState, $candState) === 0);
+        $isDirectCityMatch  = $jobCity && $candCity && (strcasecmp($jobCity, $candCity) === 0);
+        $isLocationInText   = $jobLocationStr && $candState && (stripos($jobLocationStr, $candState) !== false);
+
+        // Check preferred locations list (case insensitive)
+        $isPreferredMatch = false;
+        if (! empty($preferredLocations) && $jobState) {
+            foreach ($preferredLocations as $pref) {
+                if (strcasecmp(trim($pref), $jobState) === 0 || stripos($jobLocationStr, trim($pref)) !== false) {
+                    $isPreferredMatch = true;
+                    break;
+                }
+            }
+        }
+
+        $providedSummary = implode(', ', array_filter([$candCity, $candState])) ?: ($candState ?: 'Verified');
+
+        // Case A: Exact Match or Preferred Location Match
+        if ($isDirectStateMatch || $isDirectCityMatch || $isLocationInText || $isPreferredMatch) {
+            return [
+                'passed' => true,
+                'status' => 'match',
+                'provided' => $providedSummary,
+                'required' => $targetLocationName,
+                'message' => '',
+            ];
+        }
+
+        // Case B: State Mismatch BUT Candidate is Willing to Relocate
+        if ($willingToRelocate) {
+            return [
+                'passed' => true,
+                'status' => 'match',
+                'provided' => "{$providedSummary} (Willing to Relocate)",
+                'required' => $targetLocationName,
+                'message' => "Relocation Flexible: Candidate is currently in {$providedSummary} but willing to relocate to {$targetLocationName}.",
+            ];
+        }
+
+        // Case C: Hybrid role with location variance
+        if (stripos($job->job_type, 'hybrid') !== false) {
+            return [
+                'passed' => true,
+                'status' => 'warning',
+                'provided' => $providedSummary,
+                'required' => "{$targetLocationName} (Hybrid)",
+                'message' => "Location Note: Job is Hybrid in {$targetLocationName}; candidate is based in {$providedSummary}.",
+            ];
+        }
+
+        // Case D: Strict On-site Location Mismatch
+        return [
+            'passed' => false,
+            'status' => 'gap',
+            'provided' => $providedSummary,
+            'required' => $targetLocationName,
+            'message' => "Location Mismatch: Job requires on-site presence in {$targetLocationName}; candidate is located in {$providedSummary}.",
+        ];
     }
 
     protected function checkExperience(JobListing $job, Resume $resume): array
@@ -560,6 +777,17 @@ class VettingService
             $mustHave = $criteria['skills'] ?? [];
         }
 
+        // Additional Fallback: If no skills specified in screening criteria, extract core domain words from job title
+        if (empty($mustHave) && empty($niceHave)) {
+            $jobTitle = strtolower($job->title ?? '');
+            $stopwords = ['and', 'or', 'the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'as', 'is', 'are', 'needed', 'wanted', 'urgent', 'hiring', 'looking', 'job', 'position', 'role', 'staff', 'supermarket'];
+            $extracted = array_filter(
+                preg_split('/[\s,\/\-\_\(\)]+/', $jobTitle),
+                fn($w) => strlen($w) >= 3 && !in_array($w, $stopwords)
+            );
+            $mustHave = array_values($extracted);
+        }
+
         // Normalize lists
         $mustHave = $this->normalizeList($mustHave);
         $niceHave = $this->normalizeList($niceHave);
@@ -567,7 +795,7 @@ class VettingService
         $totalSkills = count($mustHave) + count($niceHave);
 
         if ($totalSkills === 0) {
-            return ['score' => 50, 'percent' => 100, 'status' => 'skipped', 'missing' => []]; // No requirements
+            return ['score' => 25, 'percent' => 50, 'status' => 'skipped', 'missing' => []]; // Neutral score if no requirements
         }
 
         // User Skills

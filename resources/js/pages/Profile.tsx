@@ -101,6 +101,8 @@ const Profile = () => {
                 state: profile.state || "",
                 country: profile.country || "Nigeria",
                 bio: profile.bio || "",
+                preferred_locations: (user as any)?.resumes?.[0]?.preferred_locations || [],
+                willing_to_relocate: (user as any)?.resumes?.[0]?.willing_to_relocate ?? false,
                 company_name: user?.company_name || "",
                 company_registration: profile.company_registration || "",
                 company_size: profile.company_size || "",
@@ -435,7 +437,7 @@ const Profile = () => {
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label htmlFor="phone">Phone Number</Label>
+                                            <Label htmlFor="phone">Phone Number <span className="text-red-500">*</span></Label>
                                             <Input
                                                 id="phone"
                                                 type="tel"
@@ -443,6 +445,7 @@ const Profile = () => {
                                                 value={formData.phone || ""}
                                                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                                                 className="bg-secondary"
+                                                required={!isCompany}
                                             />
                                         </div>
 
@@ -593,6 +596,39 @@ const Profile = () => {
                                             </Select>
                                         </div>
                                     </div>
+
+                                    {!isCompany && (
+                                        <div className="mt-6 pt-4 border-t border-border space-y-4">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <Label htmlFor="relocate" className="font-semibold cursor-pointer">Willing to Relocate</Label>
+                                                    <p className="text-xs text-muted-foreground">Allows system to match you with on-site or hybrid jobs outside your current state.</p>
+                                                </div>
+                                                <input
+                                                    type="checkbox"
+                                                    id="relocate"
+                                                    checked={!!formData.willing_to_relocate}
+                                                    onChange={(e) => setFormData({ ...formData, willing_to_relocate: e.target.checked })}
+                                                    className="h-5 w-5 rounded border-border text-primary focus:ring-primary cursor-pointer"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                <Label htmlFor="preferred_locations">Preferred Work States (comma separated)</Label>
+                                                <Input
+                                                    id="preferred_locations"
+                                                    placeholder="e.g. Lagos, Abuja, Rivers"
+                                                    value={Array.isArray(formData.preferred_locations) ? formData.preferred_locations.join(", ") : (formData.preferred_locations || "")}
+                                                    onChange={(e) => setFormData({
+                                                        ...formData,
+                                                        preferred_locations: e.target.value.split(",").map(s => s.trim()).filter(Boolean)
+                                                    })}
+                                                    className="bg-secondary"
+                                                />
+                                                <p className="text-xs text-muted-foreground">List states you are willing to work in for on-site/hybrid positions.</p>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {isCompany && (

@@ -16,11 +16,8 @@ class CheckMaintenanceMode
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // 1. Check if maintenance mode is enabled in the database (Cached for 60s to reduce socket usage)
         $isEnabled = \Illuminate\Support\Facades\Cache::remember('maintenance_mode', 60, function () {
-            $maintenance = Setting::where('key', 'maintenance_mode')->first();
-
-            return $maintenance ? (bool) $maintenance->value : false;
+            return (bool) Setting::getValue('maintenance_mode', false);
         });
 
         if ($isEnabled) {

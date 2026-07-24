@@ -12,6 +12,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         // Truncate notifications as the primary key type change is complex with existing data
         // and these are ephemeral system notifications.
         DB::table('notifications')->truncate();

@@ -42,9 +42,7 @@ class PublicSettingController extends Controller
     public function maintenanceStatus(): JsonResponse
     {
         $maintenanceMode = \Illuminate\Support\Facades\Cache::remember('maintenance_mode', 60, function () {
-            $setting = Setting::where('key', 'maintenance_mode')->first();
-
-            return $setting ? (bool) $setting->value : false;
+            return (bool) Setting::getValue('maintenance_mode', false);
         });
 
         return response()->json([

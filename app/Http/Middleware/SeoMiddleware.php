@@ -39,9 +39,7 @@ class SeoMiddleware
 
         // GA4 measurement ID
         $gaId = Cache::remember('ga_measurement_id', 3600, function () {
-            $setting = Setting::where('key', 'ga_measurement_id')->first();
-
-            return $setting?->value ?: '';
+            return Setting::getValue('ga_measurement_id', '');
         });
         view()->share('ga_measurement_id', $gaId);
 

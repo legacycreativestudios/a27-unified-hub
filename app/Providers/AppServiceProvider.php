@@ -75,11 +75,13 @@ class AppServiceProvider extends ServiceProvider
 
                     // 2. Populate the 'brevo' mailer config
                     if ($driver === 'brevo') {
-                        if (! empty($dbConfig['brevo_api_key'])) {
-                            config(['mail.mailers.brevo.key' => $dbConfig['brevo_api_key']]);
+                        $brevoKey = $dbConfig['brevo_api_key'] ?? env('BREVO_API_KEY');
+                        if (! empty($brevoKey)) {
+                            config(['mail.mailers.brevo.key' => $brevoKey]);
+                            config(['mail.default' => 'brevo']);
+                        } else {
+                            config(['mail.default' => env('MAIL_MAILER', 'log')]);
                         }
-
-                        config(['mail.default' => 'brevo']);
                     } else {
                         config(['mail.default' => $driver]);
                     }

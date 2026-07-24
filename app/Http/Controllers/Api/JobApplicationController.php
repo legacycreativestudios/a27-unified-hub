@@ -188,21 +188,78 @@ class JobApplicationController extends Controller
         $validated = $request->validate([
             'cover_letter' => ['nullable', 'string', 'max:5000'],
             'resume_id' => ['nullable', 'exists:resumes,id'],
+            'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $resumeId = $validated['resume_id'] ?? $user->resumes()->where('is_primary', true)->value('id');
-
-        if (! $resumeId) {
-            return response()->json(['message' => 'Please complete your digital CV before applying.', 'action' => 'upload_cv'], 422);
+        // If candidate submitted phone number, update candidate profile
+        if (!empty($validated['phone'])) {
+            $profile = $user->profile ?? new \App\Models\UserProfile(['user_id' => $user->id]);
+            $profile->phone = $validated['phone'];
+            $profile->save();
         }
 
-        $resume = \App\Models\Resume::find($resumeId);
+        $profile = $user->profile;
+        $resumeId = $validated['resume_id'] ?? $user->resumes()->where('is_primary', true)->value('id');
+        $resume = $resumeId ? \App\Models\Resume::find($resumeId) : ($user->resumes()->first());
+
+        // Validate complete profile & CV fields
+        $missingFields = [];
+
+        $candPhone = $validated['phone'] ?? ($profile?->phone ?: $resume?->phone);
+        if (empty($candPhone)) {
+            $missingFields[] = 'Contact Phone Number';
+        }
+
+        $candCity = $profile?->city ?: $resume?->city;
+        $candState = $profile?->state ?: $resume?->state;
+        if (empty($candCity) || empty($candState)) {
+            $missingFields[] = 'City & State Location';
+        }
+
+        if (empty($profile?->bio) && empty($resume?->bio)) {
+            $missingFields[] = 'Professional Summary';
+        }
+
+        if (empty($resume?->title)) {
+            $missingFields[] = 'CV Professional Headline';
+        }
+
+        if (! $resume || ! is_array($resume->skills) || count($resume->skills) === 0) {
+            $missingFields[] = 'Key Skills (at least 1 skill)';
+        }
+
+        if (! $resume || ! is_array($resume->experience) || count($resume->experience) === 0) {
+            $missingFields[] = 'Work Experience (at least 1 entry)';
+        }
+
+        if (! $resume || ! is_array($resume->education) || count($resume->education) === 0) {
+            $missingFields[] = 'Education Background (at least 1 entry)';
+        }
+
+        if (! empty($missingFields)) {
+            $missingStr = implode(', ', $missingFields);
+            return response()->json([
+                'message' => "To apply for this position, please complete your profile and digital CV first. Missing: {$missingStr}.",
+                'code' => 'INCOMPLETE_CANDIDATE_PROFILE',
+                'missing_fields' => $missingFields,
+                'action' => 'complete_profile',
+            ], 422);
+        }
+
+        if ($resume && !empty($validated['phone'])) {
+            $resume->update(['phone' => $validated['phone']]);
+        }
+
+        $resumeArray = $resume ? $resume->toArray() : [];
+        if (!empty($validated['phone'])) {
+            $resumeArray['phone'] = $validated['phone'];
+        }
 
         $application = $job->applications()->updateOrCreate(
             ['applicant_id' => $user->id],
             [
                 'resume_id' => $resumeId,
-                'resume_snapshot' => $resume ? $resume->toArray() : null,
+                'resume_snapshot' => $resumeArray,
                 'cover_letter' => $validated['cover_letter'] ?? null,
                 'status' => 'pending',
                 'screening_answers' => $request->input('screening_answers'),

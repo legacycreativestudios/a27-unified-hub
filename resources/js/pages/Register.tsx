@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Eye, EyeOff, ArrowRight, Building2, User, Lock, Mail, ChevronLeft, RefreshCw } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, Building2, User, Lock, Mail, ChevronLeft, RefreshCw, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,6 +42,7 @@ const Register = () => {
     lastName: "",
     companyName: "",
     email: "",
+    phone: "",
     password: "",
     confirmPassword: "",
   });
@@ -128,6 +129,7 @@ const Register = () => {
         lastName: pendingData.lastName || "",
         companyName: pendingData.companyName || "",
         email: pendingData.email || "",
+        phone: pendingData.phone || "",
         password: pendingData.password || "",
         confirmPassword: pendingData.confirmPassword || "",
       });
@@ -168,6 +170,7 @@ const Register = () => {
       const result = await register({
         name: accountType === "company" ? formData.companyName : `${formData.firstName} ${formData.lastName}`.trim(),
         email: formData.email,
+        phone: formData.phone,
         password: formData.password,
         password_confirmation: formData.confirmPassword,
         account_type: accountType,
@@ -192,6 +195,7 @@ const Register = () => {
       lastName: formData.lastName,
       companyName: formData.companyName,
       email: formData.email,
+      phone: formData.phone,
       password: formData.password,
       confirmPassword: formData.confirmPassword,
       accountType
@@ -201,6 +205,7 @@ const Register = () => {
     const result = await sendRegistrationOTP({
       name: accountType === "company" ? formData.companyName : `${formData.firstName} ${formData.lastName}`.trim(),
       email: formData.email,
+      phone: formData.phone,
       password: formData.password,
       password_confirmation: formData.confirmPassword,
       account_type: accountType,
@@ -221,6 +226,7 @@ const Register = () => {
     const result = await sendRegistrationOTP({
       name: accountType === "company" ? formData.companyName : `${formData.firstName} ${formData.lastName}`.trim(),
       email: formData.email,
+      phone: formData.phone,
       password: formData.password,
       password_confirmation: formData.confirmPassword,
       account_type: accountType,
@@ -390,17 +396,29 @@ const Register = () => {
                 )}
               </div>
 
-              {/* Email Input */}
-              <AuthInput
-                id="email"
-                label="Email"
-                type="email"
-                placeholder="account@a27.co"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                required
-                icon={<Mail size={16} />}
-              />
+              {/* Email & Phone Inputs */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                <AuthInput
+                  id="email"
+                  label="Email"
+                  type="email"
+                  placeholder="account@a27.co"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  required
+                  icon={<Mail size={16} />}
+                />
+                <AuthInput
+                  id="phone"
+                  label="Phone Number"
+                  type="tel"
+                  placeholder="08012345678"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  required
+                  icon={<Phone size={16} />}
+                />
+              </div>
 
               {/* Password Section - Two Columns */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">

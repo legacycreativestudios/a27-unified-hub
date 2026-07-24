@@ -14,6 +14,11 @@ class Resume extends Model
         'job_category_ids',
         'title',
         'bio',
+        'phone',
+        'city',
+        'state',
+        'preferred_locations',
+        'willing_to_relocate',
         'skills',
         'experience',
         'education',
@@ -33,6 +38,8 @@ class Resume extends Model
         'preferred_job_type' => 'array',
         'education_level' => 'array',
         'job_category_ids' => 'array',
+        'preferred_locations' => 'array',
+        'willing_to_relocate' => 'boolean',
     ];
 
     public function user(): BelongsTo

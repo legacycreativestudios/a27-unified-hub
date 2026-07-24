@@ -93,6 +93,7 @@ interface AuthContextType {
 interface RegisterData {
     name: string;
     email: string;
+    phone?: string;
     password: string;
     password_confirmation: string;
     account_type: 'individual' | 'company';

@@ -8,7 +8,7 @@ import axios from "axios";
 import {
     MapPin, Clock, Banknote, Building2,
     ArrowLeft, Share2, Loader2, CheckCircle2, Flag, ShieldAlert,
-    Briefcase, GraduationCap, Award, CheckCircle
+    Briefcase, GraduationCap, Award, CheckCircle, AlertTriangle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -114,7 +114,9 @@ const JobDetails = () => {
     // Application Form State
     const [coverLetter, setCoverLetter] = useState("");
     const [expectedSalary, setExpectedSalary] = useState("");
+    const [phone, setPhone] = useState((user as any)?.profile?.phone || (resume as any)?.phone || "");
     const [screeningAnswers, setScreeningAnswers] = useState<Record<number, any>>({});
+    const [missingFields, setMissingFields] = useState<string[]>([]);
 
     // Moderation State
     const [reportDialogOpen, setReportDialogOpen] = useState(false);
@@ -203,24 +205,27 @@ const JobDetails = () => {
             type: q.type
         }));
 
-        setApplying(true);
-        const result = await applyForJob(job.id, {
-            cover_letter: coverLetter,
-            expected_salary: expectedSalary ? parseFloat(expectedSalary) : undefined,
-            screening_answers: formattedAnswers
-        });
+        try {
+            setApplying(true);
+            setMissingFields([]);
+            await applyForJob(job.id, {
+                cover_letter: coverLetter,
+                phone: phone,
+                expected_salary: expectedSalary ? parseFloat(expectedSalary) : undefined,
+                screening_answers: formattedAnswers
+            });
 
-        setApplying(false);
-
-        if (result.success) {
+            setApplying(false);
             toast.success("Application submitted successfully!");
             setSuccess(true);
-        } else {
-            if (result.action === 'upload_cv') {
-                toast.error("Please upload your CV explicitly before applying.");
-                // Redirect to profile?
+        } catch (err: any) {
+            setApplying(false);
+            const data = err?.response?.data;
+            if (data?.missing_fields && Array.isArray(data.missing_fields)) {
+                setMissingFields(data.missing_fields);
+                toast.error("Please complete your required profile & CV fields before applying.");
             } else {
-                toast.error(result.error || "Failed to submit application");
+                toast.error(data?.message || "Failed to submit application");
             }
         }
     };
@@ -501,7 +506,35 @@ const JobDetails = () => {
                                                 // Form View
                                                 <>
                                                     <div className="space-y-4 py-4">
-                                                        <div className="text-xs bg-blue-50 text-blue-700 p-3 rounded border border-blue-100">
+                                                        {missingFields.length > 0 && (
+                                                            <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl space-y-3">
+                                                                <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-sm">
+                                                                    <AlertTriangle size={18} />
+                                                                    Complete Profile & CV Required to Apply
+                                                                </div>
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    Employers require complete candidate details to evaluate applications. Please complete the following missing sections before submitting:
+                                                                </p>
+                                                                <ul className="text-xs text-foreground space-y-1 font-medium list-disc list-inside">
+                                                                    {missingFields.map((field, idx) => (
+                                                                        <li key={idx} className="text-amber-700 dark:text-amber-300">{field}</li>
+                                                                    ))}
+                                                                </ul>
+                                                                <div className="pt-2">
+                                                                    <Button
+                                                                        asChild
+                                                                        size="sm"
+                                                                        className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold"
+                                                                    >
+                                                                        <Link to={`/dashboard/profile?redirect=${encodeURIComponent(window.location.pathname + '?action=apply')}`}>
+                                                                            Complete My Profile & CV Now →
+                                                                        </Link>
+                                                                    </Button>
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        <div className="text-xs bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 p-3 rounded border border-blue-100 dark:border-blue-900">
                                                             <span className="font-bold">Notice:</span> A 50% commission on your first month's salary applies upon successful placement.
                                                         </div>
                                                         {/* Screening Questions Render */}
@@ -563,6 +596,18 @@ const JobDetails = () => {
                                                                     Edit CV
                                                                 </Link>
                                                             </div>
+                                                        </div>
+
+                                                        <div className="space-y-2">
+                                                            <Label htmlFor="applicant_phone">Contact Phone Number <span className="text-red-500">*</span></Label>
+                                                            <Input
+                                                                id="applicant_phone"
+                                                                type="tel"
+                                                                placeholder="e.g. +234 801 234 5678"
+                                                                value={phone}
+                                                                onChange={(e) => setPhone(e.target.value)}
+                                                                required
+                                                            />
                                                         </div>
 
                                                         <div className="space-y-2">

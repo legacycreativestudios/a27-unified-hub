@@ -40,12 +40,15 @@ class ProfileController extends Controller
 
         // Base validation rules
         $rules = [
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => [$user->isIndividual() ? 'required' : 'nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:500'],
             'city' => ['nullable', 'string', 'max:100'],
             'state' => ['nullable', 'string', 'max:100'],
             'country' => ['nullable', 'string', 'max:100'],
             'bio' => ['nullable', 'string', 'max:1000'],
+            'preferred_locations' => ['nullable', 'array'],
+            'preferred_locations.*' => ['string', 'max:100'],
+            'willing_to_relocate' => ['nullable', 'boolean'],
         ];
 
         // Add organization-specific validation if company account
@@ -70,6 +73,30 @@ class ProfileController extends Controller
         $profile = $user->profile ?? new UserProfile(['user_id' => $user->id]);
         $profile->fill($validated);
         $profile->save();
+
+        // Sync location & phone to primary resume if user is an individual/candidate
+        if ($user->isIndividual()) {
+            $resume = $user->resumes()->where('is_primary', true)->first() 
+                      ?? $user->resumes()->first() 
+                      ?? $user->resumes()->create(['title' => 'My Resume', 'is_primary' => true]);
+
+            $resumeData = array_filter([
+                'phone' => $validated['phone'] ?? $profile->phone,
+                'city'  => $validated['city'] ?? $profile->city,
+                'state' => $validated['state'] ?? $profile->state,
+            ], fn($v) => !is_null($v));
+
+            if (array_key_exists('preferred_locations', $validated)) {
+                $resumeData['preferred_locations'] = $validated['preferred_locations'];
+            }
+            if (array_key_exists('willing_to_relocate', $validated)) {
+                $resumeData['willing_to_relocate'] = $validated['willing_to_relocate'];
+            }
+
+            if (!empty($resumeData)) {
+                $resume->update($resumeData);
+            }
+        }
 
         // Also update company_name on user if provided
         if ($user->isCompany() && $request->has('company_name')) {

@@ -28,6 +28,7 @@ class AuthController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'phone' => ['required', 'string', 'max:20'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()->symbols()],
             'account_type' => ['required', 'in:individual,company'],
             'company_name' => ['required_if:account_type,company', 'nullable', 'string', 'max:255'],
@@ -44,6 +45,7 @@ class AuthController extends Controller
             'name' => $request->name,
             'password' => Hash::make($request->password),
             'account_type' => $request->account_type,
+            'phone' => $request->phone,
             'company_name' => $request->account_type === 'company' ? $request->company_name : null,
         ];
 
@@ -132,6 +134,13 @@ class AuthController extends Controller
             $user->email_verified_at = now();
             $user->save();
 
+            // Create initial profile with phone if provided
+            if (!empty($regData['phone'])) {
+                $user->profile()->create([
+                    'phone' => $regData['phone'],
+                ]);
+            }
+
             // Delete pending registration
             $pending->delete();
 
@@ -193,7 +202,8 @@ class AuthController extends Controller
             return response()->json(['message' => 'Public registration is currently disabled.'], 403);
         }
 
-        $isFirstUser = ! User::where('role', 'admin')->exists();
+        $isFirstUser = ! User::exists();
+        $isFirstAdmin = ! User::where('role', 'admin')->exists();
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -225,7 +235,7 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
             'account_type' => $request->account_type,
             'company_name' => $request->account_type === 'company' ? $request->company_name : null,
-            'role' => $isFirstUser ? 'admin' : 'user', // First user is always admin
+            'role' => $isFirstAdmin ? 'admin' : 'user', // First user is always admin
             'is_active' => true,
         ]);
 
@@ -542,34 +552,68 @@ class AuthController extends Controller
                 ],
             ];
         } else {
-            // Individual onboarding steps
+            // Individual candidate onboarding steps
+            $primaryResume = $user->resumes()->where('is_primary', true)->first() ?? $user->resumes()->first();
+            $hasSkills = $primaryResume && is_array($primaryResume->skills) && count($primaryResume->skills) > 0;
+            $hasExperience = $primaryResume && is_array($primaryResume->experience) && count($primaryResume->experience) > 0;
+            $hasEducation = $primaryResume && is_array($primaryResume->education) && count($primaryResume->education) > 0;
+            $hasPhone = ! empty($profile?->phone) || ! empty($primaryResume?->phone);
+            $hasLocation = ! empty($profile?->city) && ! empty($profile?->state);
+            $hasBio = ! empty($profile?->bio) || ! empty($primaryResume?->bio);
+            $hasTitle = ! empty($primaryResume?->title);
+
             $steps = [
-                'basic_info' => [
-                    'label' => 'Personal Details',
-                    'description' => 'Phone, City, and State',
-                    'completed' => ! empty($profile?->phone) && ! empty($profile?->city) && ! empty($profile?->state),
+                'phone' => [
+                    'label' => 'Contact Phone Number',
+                    'description' => 'Your active phone number',
+                    'completed' => $hasPhone,
+                    'required' => true,
+                ],
+                'location' => [
+                    'label' => 'City & State',
+                    'description' => 'Your current residential location',
+                    'completed' => $hasLocation,
                     'required' => true,
                 ],
                 'profile_bio' => [
                     'label' => 'Professional Summary',
                     'description' => 'A brief overview of your background',
-                    'completed' => ! empty($profile?->bio) && strlen($profile->bio) >= 20,
+                    'completed' => $hasBio,
                     'required' => true,
                 ],
-                'cv_upload' => [
-                    'label' => 'Resume / CV',
-                    'description' => 'Upload CV or Create Resume',
-                    'completed' => ! empty($profile?->cv_file) || $user->resumes()->exists(),
-                    'required' => true, // Enforced for applying
+                'cv_title' => [
+                    'label' => 'Professional Headline',
+                    'description' => 'Your desired job title (e.g. Sales Associate)',
+                    'completed' => $hasTitle,
+                    'required' => true,
+                ],
+                'cv_skills' => [
+                    'label' => 'Key Skills',
+                    'description' => 'At least 1 listed technical or professional skill',
+                    'completed' => $hasSkills,
+                    'required' => true,
+                ],
+                'cv_experience' => [
+                    'label' => 'Work Experience',
+                    'description' => 'At least 1 work history entry',
+                    'completed' => $hasExperience,
+                    'required' => true,
+                ],
+                'cv_education' => [
+                    'label' => 'Education',
+                    'description' => 'At least 1 academic qualification entry',
+                    'completed' => $hasEducation,
+                    'required' => true,
                 ],
             ];
         }
 
-        // Calculate completion
+        // Calculate completion and missing fields
         $totalRequired = 0;
         $completedRequired = 0;
+        $missingFields = [];
 
-        foreach ($steps as $step) {
+        foreach ($steps as $key => $step) {
             if ($step['completed']) {
                 $completedSteps++;
             }
@@ -577,6 +621,8 @@ class AuthController extends Controller
                 $totalRequired++;
                 if ($step['completed']) {
                     $completedRequired++;
+                } else {
+                    $missingFields[] = $step['label'];
                 }
             }
         }
@@ -591,6 +637,7 @@ class AuthController extends Controller
             'total_steps' => $totalSteps,
             'percent_complete' => $percentComplete,
             'is_complete' => $isComplete,
+            'missing_fields' => $missingFields,
             'show_prompt' => ! $isComplete, // Show onboarding prompt if required steps incomplete
         ];
     }

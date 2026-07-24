@@ -55,14 +55,8 @@ class RegistrationOTPNotification extends Notification implements ShouldQueue
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $frontendUrl = config('app.frontend_url');
-        if (empty($frontendUrl) || str_contains($frontendUrl, 'localhost') || str_contains($frontendUrl, '127.0.0.1')) {
-            $appUrl = config('app.url');
-            if ($appUrl && !str_contains($appUrl, 'localhost') && !str_contains($appUrl, '127.0.0.1')) {
-                $frontendUrl = $appUrl;
-            }
-        }
-        $frontendUrl = rtrim($frontendUrl ?: 'http://localhost:5173', '/');
+        $frontendUrl = config('app.frontend_url') ?: config('app.url') ?: 'http://localhost:8085';
+        $frontendUrl = rtrim($frontendUrl, '/');
         $activationUrl = $frontendUrl.'/register/verify?token='.$this->token.'&email='.urlencode($this->email);
 
         return (new MailMessage)

@@ -176,7 +176,7 @@ const AdminApplicationDetails = () => {
             const response = await axios.get(`/recruitment/pdf/applications/${application.id}/export`, {
                 responseType: 'blob',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
                 },
                 onDownloadProgress: (progressEvent) => {
                     if (progressEvent.total) {

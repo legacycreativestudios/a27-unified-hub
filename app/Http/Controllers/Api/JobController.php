@@ -277,14 +277,11 @@ class JobController extends Controller
         // Apply a broad initial filter to narrow down the pool without killing the DB
         if (!empty($jobKeywords)) {
             $keywordsForSql = array_slice($jobKeywords, 0, 15);
-            $query->where(function ($q) use ($keywordsForSql, $jobExp, $job) {
+            $query->where(function ($q) use ($keywordsForSql) {
                 foreach ($keywordsForSql as $keyword) {
                     $q->orWhereJsonContains('skills', $keyword)
                       ->orWhere('resumes.title', 'like', "%{$keyword}%");
                 }
-                
-                if ($jobExp) $q->orWhere('experience_level', $jobExp);
-                if ($job->job_type) $q->orWhereJsonContains('preferred_job_type', $job->job_type);
             });
         }
 
@@ -305,6 +302,7 @@ class JobController extends Controller
                     'score' => $analysis['score'],
                     'skill_match_percent' => $analysis['skill_match_percent'] ?? 0,
                     'flags' => $analysis['flags'] ?? [],
+                    'role_relevance_passed' => $analysis['breakdown']['role_relevance']['passed'] ?? false,
                 ];
             } catch (\Exception $e) {
                 \Illuminate\Support\Facades\Log::warning("Vetting failed for resume {$resume->id}: " . $e->getMessage());
@@ -312,7 +310,7 @@ class JobController extends Controller
             }
         })
         ->filter() // Remove failed ones
-        ->filter(fn ($match) => $match['score'] >= $minScore)
+        ->filter(fn ($match) => $match['role_relevance_passed'] && $match['score'] >= $minScore)
         ->sortByDesc('score')
         ->values();
 
@@ -666,7 +664,7 @@ class JobController extends Controller
                 // Add words from experience descriptions
                 if (! empty($resume->experience)) {
                     foreach ($resume->experience as $exp) {
-                        $context = ($exp['role'] ?? '').' '.($exp['description'] ?? '');
+                        $context = ($exp['role'] ?? $exp['title'] ?? '').' '.($exp['description'] ?? '');
                         $expWords = explode(' ', str_replace(['/', '&', '-', ','], ' ', $context));
                         foreach ($expWords as $word) {
                             $word = trim($word);

@@ -608,10 +608,97 @@
                 @if(!empty($reasoningText))
                     <div class="assessment-box">
                         <div class="assessment-label">Our Assessment</div>
-                        <div class="assessment-text">"{{ $reasoningText }}"</div>
+                        <div class="assessment-text font-light">"{{ $reasoningText }}"</div>
+                    </div>
+                @endif
+
+                @if(!empty($application->vetting_notes) && count($application->vetting_notes) > 0)
+                    <div style="margin-top: 20px; padding: 15px; background-color: #fff1f2; border: 1px solid #ffe4e6; border-radius: 8px;">
+                        <div style="font-weight: bold; color: #991b1b; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">Vetting Warning Flags</div>
+                        <ul style="margin: 0; padding-left: 15px; color: #b91c1c; font-size: 11.5px; line-height: 1.5;">
+                            @foreach($application->vetting_notes as $flag)
+                                <li>{{ $flag }}</li>
+                            @endforeach
+                        </ul>
                     </div>
                 @endif
             </div>
+
+            <!-- Detailed Vetting Analysis Breakdown -->
+            @if(!empty($application->match_breakdown))
+                <div class="section-title" style="margin-top: 25px;">Vetting Analysis Breakdown</div>
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 25px; font-size: 11px;">
+                    <thead>
+                        <tr style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+                            <th style="padding: 10px; text-align: left; font-weight: 700; color: #475569; width: 25%;">Criteria</th>
+                            <th style="padding: 10px; text-align: left; font-weight: 700; color: #475569; width: 20%;">Requirement / Standard</th>
+                            <th style="padding: 10px; text-align: left; font-weight: 700; color: #475569; width: 20%;">Provided / Candidate</th>
+                            <th style="padding: 10px; text-align: center; font-weight: 700; color: #475569; width: 15%;">Status</th>
+                            <th style="padding: 10px; text-align: right; font-weight: 700; color: #475569; width: 20%;">Points / Weight</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @php
+                            $breakdown = $application->match_breakdown;
+                            $categories = [
+                                'role_relevance' => 'Role Relevance',
+                                'skills'         => 'Technical Skills',
+                                'experience'     => 'Work Experience',
+                                'education'      => 'Education',
+                                'industry'       => 'Industry Fit',
+                                'job_type'       => 'Job Type Preferred',
+                                'location'       => 'Location Alignment',
+                                'budget'         => 'Salary Target',
+                                'availability'   => 'Availability'
+                            ];
+                        @endphp
+                        @foreach($categories as $key => $name)
+                            @if(isset($breakdown[$key]))
+                                @php
+                                    $item = $breakdown[$key];
+                                    $status = $item['status'] ?? ($item['passed'] ? 'match' : 'gap');
+                                    $statusColor = '#10b981'; // Green for match
+                                    $statusText = 'Match';
+                                    if ($status === 'gap') {
+                                        $statusColor = '#ef4444'; // Red for gap
+                                        $statusText = 'Gap';
+                                    } elseif ($status === 'warning') {
+                                        $statusColor = '#f59e0b'; // Yellow for warning
+                                        $statusText = 'Warning';
+                                    } elseif ($status === 'skipped') {
+                                        $statusColor = '#64748b'; // Gray for skipped
+                                        $statusText = 'N/A';
+                                    }
+                                @endphp
+                                <tr style="border-bottom: 1px solid #e2e8f0;">
+                                    <td style="padding: 10px; font-weight: 600; color: #0f172a; vertical-align: top;">
+                                        {{ $name }}
+                                        @if(!empty($item['summary']) || !empty($item['message']))
+                                            <div style="font-size: 9.5px; font-weight: normal; color: #64748b; margin-top: 3px; line-height: 1.3;">
+                                                {{ $item['summary'] ?: $item['message'] }}
+                                            </div>
+                                        @endif
+                                    </td>
+                                    <td style="padding: 10px; color: #475569; vertical-align: top;">
+                                        {{ $item['required'] ?? 'None specified' }}
+                                    </td>
+                                    <td style="padding: 10px; color: #475569; vertical-align: top;">
+                                        {{ $item['provided'] ?? 'Not specified' }}
+                                    </td>
+                                    <td style="padding: 10px; vertical-align: top; text-align: center;">
+                                        <span style="display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: bold; color: #ffffff; background-color: {{ $statusColor }}; text-transform: uppercase;">
+                                            {{ $statusText }}
+                                        </span>
+                                    </td>
+                                    <td style="padding: 10px; text-align: right; font-weight: 600; color: #334155; vertical-align: top;">
+                                        {{ $item['score'] ?? 0 }} / {{ $item['max'] ?? 0 }}
+                                    </td>
+                                </tr>
+                            @endif
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
         @endif
 
         <!-- Cover Letter -->

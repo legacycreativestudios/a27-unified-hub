@@ -381,8 +381,9 @@ class VettingService
         $pastDescriptions = [];
         if (is_array($resume->experience)) {
             foreach ($resume->experience as $exp) {
-                if (!empty($exp['role'])) {
-                    $pastRoles[] = strtolower(trim($exp['role']));
+                $roleName = $exp['role'] ?? $exp['title'] ?? null;
+                if (!empty($roleName)) {
+                    $pastRoles[] = strtolower(trim($roleName));
                 }
                 if (!empty($exp['description'])) {
                     $pastDescriptions[] = strtolower(trim($exp['description']));
@@ -406,7 +407,7 @@ class VettingService
         }
 
         // Extract key domain words from target job title (excluding general stopwords)
-        $stopwords = ['and', 'or', 'the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'as', 'is', 'are', 'was', 'were', 'be', 'been', 'needed', 'wanted', 'urgent', 'urgently', 'hiring', 'looking', 'job', 'position', 'role', 'staff', 'member', 'personnel', 'officer', 'specialist', 'associate', 'junior', 'senior', 'lead', 'head', 'manager', 'executive', 'assistant'];
+        $stopwords = ['and', 'or', 'the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'as', 'is', 'are', 'was', 'were', 'be', 'been', 'needed', 'wanted', 'urgent', 'urgently', 'hiring', 'looking', 'job', 'position', 'role', 'staff', 'member', 'personnel', 'officer', 'specialist', 'associate', 'junior', 'senior', 'lead', 'head', 'chief', 'manager', 'executive', 'assistant', 'female', 'male', 'man', 'woman', 'lady', 'boy', 'girl'];
         
         $jobTitleWords = array_values(array_filter(
             preg_split('/[\s,\/\-\_\(\)]+/', $jobTitle),
@@ -420,9 +421,20 @@ class VettingService
             ));
         }
 
+        // Split candidate texts into lists of words for comparisons
+        $candidateRoleWords = array_filter(preg_split('/[\s,\/\-\_\(\)\.\:]+/', $candidateRoleText));
+
         $matchedTitleWords = [];
         foreach ($jobTitleWords as $word) {
-            if (str_contains($candidateRoleText, $word) || str_contains($candidateFullText, $word)) {
+            $foundInRole = false;
+            foreach ($candidateRoleWords as $cWord) {
+                if ($this->areWordsSimilar($word, $cWord)) {
+                    $foundInRole = true;
+                    break;
+                }
+            }
+            
+            if ($foundInRole) {
                 $matchedTitleWords[] = $word;
             }
         }
@@ -433,10 +445,13 @@ class VettingService
         $hasRoleTitleMatch = false;
         foreach ($pastRoles as $role) {
             if (empty($role)) continue;
-            foreach ($jobTitleWords as $word) {
-                if (str_contains($role, $word)) {
-                    $hasRoleTitleMatch = true;
-                    break 2;
+            $roleWords = array_filter(preg_split('/[\s,\/\-\_\(\)\.\:]+/', $role));
+            foreach ($roleWords as $rWord) {
+                foreach ($jobTitleWords as $word) {
+                    if ($this->areWordsSimilar($word, $rWord)) {
+                        $hasRoleTitleMatch = true;
+                        break 3;
+                    }
                 }
             }
         }
@@ -474,6 +489,71 @@ class VettingService
             'required' => $job->title,
             'message' => $message,
         ];
+    }
+
+    /**
+     * Check if two words are phonetically or root-stem similar (e.g. "marketer" vs "marketing")
+     */
+    protected function areWordsSimilar(string $word1, string $word2): bool
+    {
+        $word1 = strtolower(trim($word1));
+        $word2 = strtolower(trim($word2));
+        
+        // Explicit block: 'chef' and 'chief' have completely different meanings (culinary vs leadership)
+        if (($word1 === 'chef' && $word2 === 'chief') || ($word1 === 'chief' && $word2 === 'chef')) {
+            return false;
+        }
+
+        // Explicit block: generic verb 'wait' should not match professional roles 'waiter'/'waitress'
+        if (($word1 === 'wait' && in_array($word2, ['waiter', 'waitress'])) || ($word2 === 'wait' && in_array($word1, ['waiter', 'waitress']))) {
+            return false;
+        }
+
+        // Gender-equivalent role synonyms
+        $synonyms = [
+            'waiter' => 'waitress',
+            'waitress' => 'waiter',
+            'host' => 'hostess',
+            'hostess' => 'host',
+            'actor' => 'actress',
+            'actress' => 'actor',
+        ];
+        if (isset($synonyms[$word1]) && $synonyms[$word1] === $word2) {
+            return true;
+        }
+
+        if ($word1 === $word2) {
+            return true;
+        }
+
+        // 1. Prefix root matching (stemming)
+        $len1 = strlen($word1);
+        $len2 = strlen($word2);
+        $minLen = min($len1, $len2);
+        
+        if ($minLen >= 4) {
+            $prefixLen = $minLen >= 5 ? 5 : 4;
+            if (substr($word1, 0, $prefixLen) === substr($word2, 0, $prefixLen)) {
+                return true;
+            }
+        }
+        
+        // 2. Levenshtein edit distance (very robust for spelling variations without visual collisions)
+        $maxDist = 0;
+        if ($minLen >= 8) {
+            $maxDist = 2;
+        } elseif ($minLen >= 5) {
+            $maxDist = 1;
+        }
+        
+        if ($maxDist > 0) {
+            $dist = levenshtein($word1, $word2);
+            if ($dist <= $maxDist) {
+                return true;
+            }
+        }
+        
+        return false;
     }
 
     protected function calculateConfidence($resume): array
@@ -780,7 +860,7 @@ class VettingService
         // Additional Fallback: If no skills specified in screening criteria, extract core domain words from job title
         if (empty($mustHave) && empty($niceHave)) {
             $jobTitle = strtolower($job->title ?? '');
-            $stopwords = ['and', 'or', 'the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'as', 'is', 'are', 'needed', 'wanted', 'urgent', 'hiring', 'looking', 'job', 'position', 'role', 'staff', 'supermarket'];
+            $stopwords = ['and', 'or', 'the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'as', 'is', 'are', 'needed', 'wanted', 'urgent', 'hiring', 'looking', 'job', 'position', 'role', 'staff', 'supermarket', 'chief', 'head'];
             $extracted = array_filter(
                 preg_split('/[\s,\/\-\_\(\)]+/', $jobTitle),
                 fn($w) => strlen($w) >= 3 && !in_array($w, $stopwords)

@@ -79,7 +79,7 @@ const MinimalTemplate = ({ data }: { data: ResumeData }) => {
                                             {exp.current ? ' - Present' : exp.end_date ? ` - ${format(new Date(exp.end_date), 'MMM yyyy')}` : ''}
                                         </span>
                                     </div>
-                                    <div className="text-gray-700 font-medium italic mb-2">{exp.position}</div>
+                                    <div className="text-gray-700 font-medium italic mb-2">{exp.title || exp.position}</div>
                                     <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">{exp.description}</p>
                                 </div>
                             ))}

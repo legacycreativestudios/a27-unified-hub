@@ -231,7 +231,7 @@ const AdminJobDetails = () => {
                 <div className="px-4 md:px-6 py-6 border-b border-muted/10">
                     <div className="space-y-6">
                         <div className="flex items-center gap-2">
-                            <Button variant="ghost" size="sm" className="h-6 px-0 hover:bg-transparent text-muted-foreground hover:text-primary transition-colors text-xs font-bold" onClick={() => navigate("/dashboard/admin/recruitment")}>
+                            <Button variant="ghost" size="sm" className="h-6 px-0 hover:bg-transparent text-muted-foreground hover:text-primary transition-colors text-xs font-bold" onClick={() => navigate("/dashboard/admin/jobs")}>
                                 <ArrowLeft size={14} className="mr-2" />
                                 Go back
                             </Button>

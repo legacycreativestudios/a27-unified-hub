@@ -591,7 +591,7 @@ const AdminUserDetails = () => {
                                     const response = await axios.get(`/recruitment/pdf/cv/${user.id}?template=modern`, {
                                         responseType: 'blob',
                                         headers: {
-                                            'Authorization': `Bearer ${localStorage.getItem('token')}` // Ensure we pass the token
+                                            'Authorization': `Bearer ${localStorage.getItem('auth_token')}` // Ensure we pass the token
                                         }
                                     });
                                     const url = window.URL.createObjectURL(new Blob([response.data]));

@@ -109,7 +109,7 @@ const ModernTemplate = ({ data }: { data: ResumeData }) => {
                                 {data.experience.map((exp: any, i: number) => (
                                     <div key={i} className="space-y-2">
                                         <div className="flex justify-between items-baseline border-b border-gray-50 pb-1 mb-2">
-                                            <h4 className="font-bold text-sm text-slate-900 uppercase tracking-wide">{exp.position}</h4>
+                                            <h4 className="font-bold text-sm text-slate-900 uppercase tracking-wide">{exp.title || exp.position}</h4>
                                             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                                                 {exp.start_date && format(new Date(exp.start_date), 'MMM yyyy').toUpperCase()}
                                                 {exp.current ? ' - PRESENT' : exp.end_date ? ` - ${format(new Date(exp.end_date), 'MMM yyyy').toUpperCase()}` : ''}

@@ -112,4 +112,36 @@ class RemediationVerificationTest extends TestCase
         $user->profile->delete();
         $user->forceDelete();
     }
+
+    #[Test]
+    public function test_recalculate_scores_is_restricted_to_admin()
+    {
+        $admin = User::firstWhere('role', 'admin');
+        if (! $admin) {
+            $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        }
+
+        $staff = User::factory()->create(['role' => 'staff', 'is_active' => true]);
+        $user = User::factory()->create(['role' => 'user', 'is_active' => true]);
+
+        // 1. Admin should succeed (200 OK)
+        $response = $this->actingAs($admin)
+            ->postJson('/api/admin/recruitment/recalculate-scores');
+        $response->assertStatus(200);
+        $response->assertJsonFragment(['message' => 'Vetting scores recalculation started in the background. Vetting metrics will update shortly.']);
+
+        // 2. Staff should be blocked (403 Forbidden)
+        $response = $this->actingAs($staff)
+            ->postJson('/api/admin/recruitment/recalculate-scores');
+        $response->assertStatus(403);
+
+        // 3. Normal user should be blocked (403 Forbidden)
+        $response = $this->actingAs($user)
+            ->postJson('/api/admin/recruitment/recalculate-scores');
+        $response->assertStatus(403);
+
+        // Cleanup
+        $staff->forceDelete();
+        $user->forceDelete();
+    }
 }

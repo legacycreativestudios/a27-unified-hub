@@ -93,6 +93,7 @@ const AdminJobsPage = () => {
     const [jobType] = useState("all");
     const [currentPage, setCurrentPage] = useState(1);
     const [perPage] = useState(20);
+    const [recalculating, setRecalculating] = useState(false);
 
     const fetchData = async (forceQueue?: string) => {
         try {
@@ -227,6 +228,20 @@ const AdminJobsPage = () => {
             toast.error(`Operation failed`);
         } finally {
             setExecuting(prev => prev.filter(id => !ids.includes(id)));
+        }
+    };
+
+    const handleRecalculateScores = async () => {
+        setRecalculating(true);
+        try {
+            const response = await axios.post("/admin/recruitment/recalculate-scores");
+            toast.success(response?.data?.message || "Recalculation started");
+            fetchData();
+        } catch (error: any) {
+            const errorMsg = error.response?.data?.message || "Failed to start recalculation";
+            toast.error(errorMsg);
+        } finally {
+            setRecalculating(false);
         }
     };
 
@@ -414,6 +429,27 @@ const AdminJobsPage = () => {
                                     <SelectItem value="rejected" className="text-xs">Rejected</SelectItem>
                                 </SelectContent>
                             </Select>
+                        )}
+                        {isAdmin && (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={handleRecalculateScores}
+                                disabled={recalculating}
+                                className="h-9 rounded-full px-4 text-xs font-semibold border-amber-200 bg-amber-50 hover:bg-amber-100 hover:text-amber-800 text-amber-700 gap-1.5 transition-all shadow-sm hover:shadow"
+                            >
+                                {recalculating ? (
+                                    <>
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        Recalculating...
+                                    </>
+                                ) : (
+                                    <>
+                                        <RotateCcw className="w-3.5 h-3.5" />
+                                        Recalculate Scores
+                                    </>
+                                )}
+                            </Button>
                         )}
                     </div>
                 </div>

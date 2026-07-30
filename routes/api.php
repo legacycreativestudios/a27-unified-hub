@@ -337,6 +337,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Recruitment Settings (Legacy support or redirected)
         Route::get('/recruitment/settings', [App\Http\Controllers\Api\SettingController::class, 'index']); // Can filter by ?group=vetting etc
         Route::put('/recruitment/settings', [App\Http\Controllers\Api\SettingController::class, 'update']);
+        Route::post('/recruitment/recalculate-scores', [AdminController::class, 'recalculateVettingScores']);
         // Route moved to admin_or_staff group above
 
         // Announcements (Admin)

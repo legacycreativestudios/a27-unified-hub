@@ -28,7 +28,7 @@ class UserProfileTest extends TestCase
             'country' => 'Nigeria',
             'company_name' => 'Test Corp Updated',
             'company_registration' => 'RC123456',
-            'industry' => 'Technology',
+            'industry' => 'technology',
             'company_size' => '11-50',
             'company_description' => 'A test company description.',
         ];
@@ -65,7 +65,7 @@ class UserProfileTest extends TestCase
         $upgradeData = [
             'company_name' => 'Requested Company Ltd',
             'company_registration' => 'RC999888',
-            'industry' => 'Finance',
+            'industry' => 'finance',
             'company_description' => 'Upgrading...',
         ];
 

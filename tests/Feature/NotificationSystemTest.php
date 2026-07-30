@@ -92,7 +92,7 @@ class NotificationSystemTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertTrue((bool) $notification->fresh()->is_read);
+        $this->assertNotNull($notification->fresh()->read_at);
     }
 
     public function test_user_can_mark_all_as_read(): void
@@ -109,6 +109,6 @@ class NotificationSystemTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertEquals(0, $user->notifications()->where('is_read', false)->count());
+        $this->assertEquals(0, $user->unreadNotifications()->count());
     }
 }

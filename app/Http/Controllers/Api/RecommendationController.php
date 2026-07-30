@@ -142,7 +142,7 @@ class RecommendationController extends Controller
         // Add experience context
         if (! empty($resume->experience)) {
             foreach ($resume->experience as $exp) {
-                $textToScan .= ' '.($exp['role'] ?? '').' '.($exp['description'] ?? '');
+                $textToScan .= ' '.($exp['role'] ?? $exp['title'] ?? '').' '.($exp['description'] ?? '');
             }
         }
 

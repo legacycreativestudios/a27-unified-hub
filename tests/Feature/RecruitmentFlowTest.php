@@ -192,4 +192,245 @@ class RecruitmentFlowTest extends TestCase
         $this->assertEquals('hired', $application->fresh()->status);
         $this->assertNotNull($application->fresh()->accepted_at);
     }
+
+    /** @test */
+    public function candidate_with_similar_role_title_passes_vetting()
+    {
+        // 1. Create a job listing for "Marketing Manager"
+        $job = JobListing::factory()->create([
+            'employer_id' => $this->completeCompany->id,
+            'status' => 'active',
+            'title' => 'Marketing Manager',
+        ]);
+
+        // 2. Setup candidate with "Restaurant Marketer" experience
+        $candidate = User::factory()->create(['account_type' => 'individual']);
+        $resume = new \App\Models\Resume([
+            'is_primary' => true,
+            'title' => 'Marketer Resume',
+            'bio' => 'Professional restaurant marketer and campaign coordinator.',
+            'phone' => '08098765431',
+            'city' => 'Lagos',
+            'state' => 'Lagos',
+            'skills' => ['Marketing', 'Branding', 'SEO'],
+            'experience' => [
+                [
+                    'title' => 'Restaurant Marketer',
+                    'company' => 'Gourmet Foods',
+                    'start_date' => '2022-01',
+                    'end_date' => '2024-01',
+                    'description' => 'Managed marketing campaigns for local restaurants.'
+                ]
+            ],
+            'education' => [
+                [
+                    'institution' => 'University of Lagos',
+                    'degree' => 'B.Sc. Business Administration',
+                    'start_date' => '2017-09',
+                    'end_date' => '2021-06'
+                ]
+            ],
+            'job_category_ids' => [$this->category->id],
+            'preferred_job_type' => ['full-time'],
+            'experience_level' => '1-2-years',
+            'education_level' => ['bachelors-degree'],
+        ]);
+        $resume->user_id = $candidate->id;
+        $resume->save();
+
+        // 3. Candidate applies
+        $response = $this->actingAs($candidate)
+            ->postJson("/api/jobs/{$job->id}/apply", [
+                'cover_letter' => 'I am an experienced marketer.',
+            ]);
+
+        $response->assertStatus(201);
+        
+        $application = JobApplication::where('applicant_id', $candidate->id)
+            ->where('job_id', $job->id)
+            ->first();
+
+        // 4. Verify match score is passing (percent >= 50) and no "Different Field" flag is generated
+        $this->assertGreaterThanOrEqual(50, $application->match_score);
+        $this->assertStringNotContainsString('Different Field', json_encode($application->vetting_notes));
+    }
+
+    /** @test */
+    public function candidate_with_driver_experience_fails_vetting_for_marketing_job()
+    {
+        // 1. Create a job listing for "Marketing Manager"
+        $job = JobListing::factory()->create([
+            'employer_id' => $this->completeCompany->id,
+            'status' => 'active',
+            'title' => 'Marketing Manager',
+        ]);
+
+        // 2. Setup candidate with "Professional Driver" experience (unrelated field)
+        $candidate = User::factory()->create(['account_type' => 'individual']);
+        $resume = new \App\Models\Resume([
+            'is_primary' => true,
+            'title' => 'Driver Resume',
+            'bio' => 'Experienced commercial vehicle driver and delivery agent.',
+            'phone' => '08098765430',
+            'city' => 'Lagos',
+            'state' => 'Lagos',
+            'skills' => ['Driving', 'Navigation', 'Logistics'],
+            'experience' => [
+                [
+                    'title' => 'Delivery Driver',
+                    'company' => 'DHL Logistics',
+                    'start_date' => '2022-01',
+                    'end_date' => '2024-01',
+                    'description' => 'Drove delivery vans across Lagos state.'
+                ]
+            ],
+            'education' => [
+                [
+                    'institution' => 'High School',
+                    'degree' => 'SSCE Certificate',
+                    'start_date' => '2015-09',
+                    'end_date' => '2018-06'
+                ]
+            ],
+            'job_category_ids' => [99], // Unrelated category id
+            'preferred_job_type' => ['full-time'],
+            'experience_level' => '1-2-years',
+            'education_level' => ['high-school'],
+        ]);
+        $resume->user_id = $candidate->id;
+        $resume->save();
+
+        // 3. Call vetting service checkRoleRelevance directly to assert it returns a gap (passed = false)
+        $vettingService = app(\App\Services\VettingService::class);
+        
+        // Use reflection to access protected checkRoleRelevance method
+        $reflection = new \ReflectionClass(\App\Services\VettingService::class);
+        $method = $reflection->getMethod('checkRoleRelevance');
+        $method->setAccessible(true);
+        
+        $result = $method->invoke($vettingService, $job, $resume);
+
+        // 4. Verify role relevance check failed with "Different Field" message
+        $this->assertFalse($result['passed']);
+        $this->assertEquals(0, $result['percent']);
+        $this->assertStringContainsString('Different Field', $result['message']);
+    }
+
+    /** @test */
+    public function chief_accountant_fails_vetting_for_chef_job()
+    {
+        // 1. Create a job listing for "Head Chef"
+        $job = JobListing::factory()->create([
+            'employer_id' => $this->completeCompany->id,
+            'status' => 'active',
+            'title' => 'Head Chef',
+        ]);
+
+        // 2. Setup candidate with "Chief Accountant" experience
+        $candidate = User::factory()->create(['account_type' => 'individual']);
+        $resume = new \App\Models\Resume([
+            'is_primary' => true,
+            'title' => 'Corporate Resume',
+            'bio' => 'Experienced financial leader and chief auditor.',
+            'phone' => '08098765431',
+            'city' => 'Lagos',
+            'state' => 'Lagos',
+            'skills' => ['Accounting', 'Financial Reporting', 'Auditing'],
+            'experience' => [
+                [
+                    'title' => 'Chief Accountant',
+                    'company' => 'Audit Firms Corp',
+                    'start_date' => '2022-01',
+                    'end_date' => '2024-01',
+                    'description' => 'Served as chief liaison and lead finance head.'
+                ]
+            ],
+            'education' => [
+                [
+                    'institution' => 'University of Lagos',
+                    'degree' => 'B.Sc. Accounting',
+                    'start_date' => '2015-09',
+                    'end_date' => '2018-06'
+                ]
+            ],
+            'job_category_ids' => [22], // hospitality & tourism
+            'preferred_job_type' => ['full-time'],
+            'experience_level' => '1-2-years',
+            'education_level' => ['bachelors-degree'],
+        ]);
+        $resume->user_id = $candidate->id;
+        $resume->save();
+
+        $vettingService = app(\App\Services\VettingService::class);
+        
+        $reflection = new \ReflectionClass(\App\Services\VettingService::class);
+        $method = $reflection->getMethod('checkRoleRelevance');
+        $method->setAccessible(true);
+        
+        $result = $method->invoke($vettingService, $job, $resume);
+
+        // Verify role relevance check failed despite phonetic similarities between Chef and Chief
+        $this->assertFalse($result['passed']);
+        $this->assertEquals(0, $result['percent']);
+        $this->assertStringContainsString('Different Field', $result['message']);
+    }
+
+    /** @test */
+    public function wait_description_word_fails_vetting_for_waitress_job()
+    {
+        // 1. Create a job listing for "Waitress"
+        $job = JobListing::factory()->create([
+            'employer_id' => $this->completeCompany->id,
+            'status' => 'active',
+            'title' => 'Waitress',
+        ]);
+
+        // 2. Setup candidate with experience description having the word "wait"
+        $candidate = User::factory()->create(['account_type' => 'individual']);
+        $resume = new \App\Models\Resume([
+            'is_primary' => true,
+            'title' => 'Support Resume',
+            'bio' => 'General customer service representative.',
+            'phone' => '08098765432',
+            'city' => 'Lagos',
+            'state' => 'Lagos',
+            'skills' => ['Customer Support', 'Filing'],
+            'experience' => [
+                [
+                    'title' => 'Office Assistant',
+                    'company' => 'Zylos Corp',
+                    'start_date' => '2022-01',
+                    'end_date' => '2024-01',
+                    'description' => 'Organized customer wait times and managed calls.'
+                ]
+            ],
+            'education' => [
+                [
+                    'institution' => 'High School',
+                    'degree' => 'SSCE',
+                    'start_date' => '2015-09',
+                    'end_date' => '2018-06'
+                ]
+            ],
+            'job_category_ids' => [22],
+            'preferred_job_type' => ['full-time'],
+            'experience_level' => '1-2-years',
+            'education_level' => ['high-school'],
+        ]);
+        $resume->user_id = $candidate->id;
+        $resume->save();
+
+        $vettingService = app(\App\Services\VettingService::class);
+        
+        $reflection = new \ReflectionClass(\App\Services\VettingService::class);
+        $method = $reflection->getMethod('checkRoleRelevance');
+        $method->setAccessible(true);
+        
+        $result = $method->invoke($vettingService, $job, $resume);
+
+        // Verify role relevance fails despite the description containing the prefix "wait"
+        $this->assertFalse($result['passed']);
+        $this->assertEquals(0, $result['percent']);
+        $this->assertStringContainsString('Different Field', $result['message']);
+    }
 }

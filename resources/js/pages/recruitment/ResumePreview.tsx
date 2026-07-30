@@ -80,7 +80,7 @@ const ResumePreview = () => {
             const response = await axios.get(`/recruitment/pdf/cv?template=${template}`, {
                 responseType: 'blob',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
                 }
             });
             const url = window.URL.createObjectURL(new Blob([response.data]));

@@ -53,12 +53,16 @@ class RecruitmentAuditSeeder extends Seeder
                 'is_active' => true,
             ]
         );
-        $complete->profile()->firstOrCreate([
+        $completeProfile = $complete->profile()->firstOrNew();
+        $completeProfile->fill([
             'phone' => '08012345678',
             'state' => 'Lagos',
             'city' => 'Lagos',
             'address' => '123 Audit Way',
-        ]);
+            'industry' => 'technology',
+            'company_size' => '11-50',
+            'company_description' => 'Audit complete company profile description.',
+        ])->save();
 
         // 4. Create a Candidate
         $candidate = User::firstOrCreate(
@@ -70,6 +74,39 @@ class RecruitmentAuditSeeder extends Seeder
                 'account_type' => 'individual',
                 'email_verified_at' => now(),
                 'is_active' => true,
+            ]
+        );
+
+        \App\Models\Resume::updateOrCreate(
+            ['user_id' => $candidate->id, 'is_primary' => true],
+            [
+                'title' => 'Software Engineer',
+                'bio' => 'Experienced software engineer specializing in Laravel, React, and databases.',
+                'phone' => '08098765432',
+                'city' => 'Lagos',
+                'state' => 'Lagos',
+                'skills' => ['PHP', 'Laravel', 'React', 'MySQL'],
+                'experience' => [
+                    [
+                        'title' => 'Junior Developer',
+                        'company' => 'Tech Corp',
+                        'start_date' => '2023-01',
+                        'end_date' => '2024-01',
+                        'description' => 'Developed cool features.'
+                    ]
+                ],
+                'education' => [
+                    [
+                        'institution' => 'University of Tech',
+                        'degree' => 'B.Sc. Computer Science',
+                        'start_date' => '2019-09',
+                        'end_date' => '2023-06'
+                    ]
+                ],
+                'job_category_ids' => [1],
+                'preferred_job_type' => ['full-time'],
+                'experience_level' => '1-2-years',
+                'education_level' => ['bachelors-degree'],
             ]
         );
 

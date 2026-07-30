@@ -22,6 +22,7 @@ return new class extends Migration
         Schema::dropIfExists('design_projects');
         Schema::dropIfExists('property_inquiries');
         Schema::dropIfExists('property_viewings');
+        Schema::dropIfExists('saved_properties');
         Schema::dropIfExists('properties');
         Schema::enableForeignKeyConstraints();
     }

@@ -1013,4 +1013,25 @@ class AdminController extends Controller
             'frequency' => $validated['frequency'],
         ]);
     }
+
+    /**
+     * Recalculate all vetting scores (Admin only)
+     */
+    public function recalculateVettingScores(Request $request): JsonResponse
+    {
+        if (! $request->user()->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized. Only admins can recalculate vetting scores.'], 403);
+        }
+
+        try {
+            // Queue the vetting analysis Artisan command
+            \Illuminate\Support\Facades\Artisan::queue('vetting:analyze-all', ['--force' => true]);
+
+            return response()->json([
+                'message' => 'Vetting scores recalculation started in the background. Vetting metrics will update shortly.',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Failed to start calculation: '.$e->getMessage()], 500);
+        }
+    }
 }

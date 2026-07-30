@@ -6,6 +6,10 @@ import {
     Wallet,
     Info,
     Clock,
+    CheckCircle2,
+    AlertCircle,
+    Compass,
+    AlertTriangle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +20,139 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
+
+interface TieredSection {
+    title: string;
+    items: string[];
+    type: 'strengths' | 'gaps' | 'fit' | 'unknown';
+}
+
+const parseTieredText = (text: string): TieredSection[] => {
+    if (!text) return [];
+
+    const sectionRegex = /\*\*\[([A-Z\s]+)\]\*\*/g;
+    const sections: TieredSection[] = [];
+    
+    let match;
+    const indices: { title: string; index: number }[] = [];
+    
+    while ((match = sectionRegex.exec(text)) !== null) {
+        indices.push({
+            title: match[1].trim(),
+            index: match.index
+        });
+    }
+
+    if (indices.length === 0) {
+        return [{ title: 'Evaluation', items: [text], type: 'unknown' }];
+    }
+
+    for (let i = 0; i < indices.length; i++) {
+        const current = indices[i];
+        const next = indices[i + 1];
+        
+        const headerLength = current.title.length + 8;
+        const start = current.index + headerLength;
+        const end = next ? next.index : text.length;
+        
+        let sectionText = text.substring(start, end).trim();
+        sectionText = sectionText.replace(/^[-\s:]+/, '');
+        
+        const items = sectionText
+            .split(/\s+-\s+/)
+            .map(item => item.trim())
+            .filter(item => item.length > 0);
+
+        let type: 'strengths' | 'gaps' | 'fit' | 'unknown' = 'unknown';
+        const titleLower = current.title.toLowerCase();
+        if (titleLower.includes('strength')) {
+            type = 'strengths';
+        } else if (titleLower.includes('gap')) {
+            type = 'gaps';
+        } else if (titleLower.includes('fit') || titleLower.includes('location')) {
+            type = 'fit';
+        }
+
+        sections.push({
+            title: current.title,
+            items,
+            type
+        });
+    }
+
+    return sections;
+};
+
+const TieredEvaluation = ({ text }: { text: string }) => {
+    const sections = parseTieredText(text);
+
+    if (sections.length === 0) return null;
+
+    return (
+        <div className="space-y-5 mt-3 max-w-4xl">
+            {sections.map((section, idx) => {
+                const isStrengths = section.type === 'strengths';
+                const isGaps = section.type === 'gaps';
+                const isFit = section.type === 'fit';
+
+                return (
+                    <div key={idx} className="space-y-1.5">
+                        <div className="flex items-center gap-2">
+                            <div className={cn(
+                                "shrink-0",
+                                isStrengths && "text-emerald-500",
+                                isGaps && "text-rose-500",
+                                isFit && "text-blue-500",
+                                !isStrengths && !isGaps && !isFit && "text-muted-foreground"
+                            )}>
+                                {isStrengths && <CheckCircle2 size={15} />}
+                                {isGaps && <AlertCircle size={15} />}
+                                {isFit && <Compass size={15} />}
+                                {!isStrengths && !isGaps && !isFit && <Info size={15} />}
+                            </div>
+                            <h4 className={cn(
+                                "text-[11px] font-bold tracking-wider uppercase",
+                                isStrengths && "text-emerald-500 dark:text-emerald-400",
+                                isGaps && "text-rose-500 dark:text-rose-400",
+                                isFit && "text-blue-500 dark:text-blue-400",
+                                !isStrengths && !isGaps && !isFit && "text-foreground"
+                            )}>
+                                {section.title}
+                            </h4>
+                        </div>
+                        <ul className="space-y-1.5 pl-6">
+                            {section.items.map((item, itemIdx) => {
+                                const colonIndex = item.indexOf(':');
+                                let label = '';
+                                let detail = item;
+                                if (colonIndex !== -1 && colonIndex < 35) {
+                                    label = item.substring(0, colonIndex + 1);
+                                    detail = item.substring(colonIndex + 1).trim();
+                                }
+
+                                return (
+                                    <li key={itemIdx} className="flex items-start gap-2 text-xs text-foreground/80 leading-relaxed">
+                                        <span className={cn(
+                                            "mt-1.5 h-1 w-1 rounded-full shrink-0",
+                                            isStrengths && "bg-emerald-500",
+                                            isGaps && "bg-rose-500",
+                                            isFit && "bg-blue-500",
+                                            !isStrengths && !isGaps && !isFit && "bg-muted-foreground"
+                                        )} />
+                                        <span>
+                                            {label && <strong className="font-semibold text-foreground/90 mr-1">{label}</strong>}
+                                            {detail}
+                                        </span>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                );
+            })}
+        </div>
+    );
+};
 
 interface MatchIntelligenceProps {
     data: {
@@ -523,8 +660,8 @@ export const MatchIntelligence = ({
                     {typeof data.reasoning === 'object' && data.reasoning.tiered && (
                         <div className="space-y-2">
                             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Strengths & Gaps Details</p>
-                            <div className="text-sm leading-relaxed text-muted-foreground font-normal pl-4">
-                                {data.reasoning.tiered}
+                            <div className="pl-4">
+                                <TieredEvaluation text={data.reasoning.tiered} />
                             </div>
                         </div>
                     )}

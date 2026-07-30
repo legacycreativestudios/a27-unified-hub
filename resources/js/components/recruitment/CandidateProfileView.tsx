@@ -136,7 +136,7 @@ export const CandidateProfileView = ({
                                 {user.name.substring(0, 2)}
                             </AvatarFallback>
                         </Avatar>
-                        <h1 className="text-xl md:text-3xl font-black tracking-tight font-heading uppercase">
+                        <h1 className="text-xl md:text-3xl font-extrabold tracking-tight font-heading text-foreground">
                             {user.name}
                         </h1>
                     </div>
@@ -263,23 +263,23 @@ export const CandidateProfileView = ({
                 <div className="space-y-16">
                     <div className="space-y-8">
                         <div className="flex items-baseline gap-4">
-                            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-muted-foreground font-heading italic">Professional Experience</h3>
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 font-heading">Professional Experience</h3>
                             <div className="h-px flex-1 bg-border/40" />
                         </div>
-                        <div className="relative pl-8 space-y-12 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-border/60">
+                        <div className="relative pl-8 space-y-10 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-border/60">
                             {primaryResume?.experience?.map((exp: any, i: number) => (
                                 <div key={i} className="relative group">
-                                    <div className="absolute -left-[35px] top-1 h-5 w-5 rounded-full bg-background border-4 border-primary group-hover:scale-125 transition-transform shadow-sm" />
-                                    <div className="space-y-3">
-                                        <div className="flex flex-col gap-1.5">
-                                            <h4 className="text-xl md:text-2xl font-black uppercase tracking-tight group-hover:text-primary transition-colors font-heading leading-tight">{exp.position}</h4>
-                                            <div className="flex items-center gap-2 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">
-                                                <Clock size={12} className="opacity-50" />
-                                                {exp.start_date ? format(new Date(exp.start_date), 'MMM yyyy') : ''} — {exp.current ? ' Present' : exp.end_date ? format(new Date(exp.end_date), 'MMM yyyy') : ''}
+                                    <div className="absolute -left-[35px] top-1.5 h-5 w-5 rounded-full bg-background border-4 border-primary/80 group-hover:scale-110 transition-transform shadow-sm" />
+                                    <div className="space-y-2">
+                                        <div className="flex flex-col gap-1">
+                                            <h4 className="text-lg md:text-xl font-bold tracking-tight text-foreground/90 group-hover:text-primary transition-colors font-heading leading-tight">{exp.title || exp.position}</h4>
+                                            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground/60">
+                                                <Clock size={13} className="opacity-75" />
+                                                {exp.start_date ? format(new Date(exp.start_date), 'MMM yyyy') : ''} — {exp.current ? 'Present' : exp.end_date ? format(new Date(exp.end_date), 'MMM yyyy') : ''}
                                             </div>
                                         </div>
-                                        <p className="text-base md:text-lg font-bold text-muted-foreground/70">{exp.company}</p>
-                                        <p className="text-sm md:text-base text-muted-foreground/60 leading-relaxed whitespace-pre-wrap max-w-3xl">{exp.description}</p>
+                                        <p className="text-sm font-semibold text-muted-foreground/80">{exp.company}</p>
+                                        <p className="text-sm text-muted-foreground/60 leading-relaxed whitespace-pre-wrap max-w-3xl">{exp.description}</p>
                                     </div>
                                 </div>
                             ))}
@@ -289,15 +289,15 @@ export const CandidateProfileView = ({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-12 pt-6">
                         <div className="space-y-8">
                             <div className="flex items-baseline gap-4">
-                                <h3 className="text-sm font-black uppercase tracking-[0.2em] text-muted-foreground font-heading italic">Education</h3>
+                                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 font-heading">Education</h3>
                                 <div className="h-px flex-1 bg-border/40" />
                             </div>
                             <div className="space-y-6">
                                 {primaryResume?.education?.map((edu: any, i: number) => (
                                     <div key={i} className="p-5 md:p-6 rounded-3xl bg-muted/20 border border-border/50 hover:bg-muted/30 transition-all">
-                                        <h4 className="text-sm md:text-base font-black uppercase tracking-tight mb-2 font-heading">{edu.institution}</h4>
-                                        <p className="text-xs md:text-sm font-bold text-muted-foreground/90">{edu.degree}</p>
-                                        <p className="text-[10px] md:text-xs font-medium text-muted-foreground/60">{edu.field_of_study}</p>
+                                        <h4 className="text-sm md:text-base font-bold tracking-tight mb-2 font-heading text-foreground/90">{edu.institution}</h4>
+                                        <p className="text-xs md:text-sm font-semibold text-muted-foreground/80">{edu.degree}</p>
+                                        <p className="text-[10px] md:text-xs font-medium text-muted-foreground/50">{edu.field_of_study}</p>
                                     </div>
                                 ))}
                             </div>
@@ -305,12 +305,12 @@ export const CandidateProfileView = ({
 
                         <div className="space-y-8">
                             <div className="flex items-baseline gap-4">
-                                <h3 className="text-sm font-black uppercase tracking-[0.2em] text-muted-foreground font-heading italic">Skills</h3>
+                                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 font-heading">Skills</h3>
                                 <div className="h-px flex-1 bg-border/40" />
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 {primaryResume?.skills?.map((skill: string, i: number) => (
-                                    <Badge key={i} variant="secondary" className="px-4 py-2 rounded-xl bg-background border border-border/50 text-foreground font-bold text-[10px] uppercase tracking-wider">
+                                    <Badge key={i} variant="secondary" className="px-3.5 py-1.5 rounded-xl bg-muted/40 border border-border/45 text-foreground/80 font-medium text-xs tracking-normal">
                                         {skill}
                                     </Badge>
                                 ))}

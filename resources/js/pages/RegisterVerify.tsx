@@ -27,6 +27,15 @@ const RegisterVerify = () => {
                 // Verify activation token (hits /api/register/verify-otp)
                 const { data } = await axios.post("/register/verify-otp", { email, otp: token });
 
+                if (data.already_active) {
+                    setStatus("success");
+                    setMessage("Account is already active! Redirecting to login...");
+                    setTimeout(() => {
+                        navigate("/login");
+                    }, 2500);
+                    return;
+                }
+
                 if (data.auto_logged_in) {
                     localStorage.setItem("auth_token", data.token);
                     axios.defaults.headers.common["Authorization"] = `Bearer ${data.token}`;

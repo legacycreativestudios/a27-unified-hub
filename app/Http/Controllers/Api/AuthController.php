@@ -109,6 +109,12 @@ class AuthController extends Controller
         }
 
         if (! $isValid) {
+            if (User::where('email', $request->email)->exists()) {
+                return response()->json([
+                    'message' => 'Account is already active. Redirecting to login...',
+                    'already_active' => true
+                ], 200);
+            }
             return response()->json(['message' => 'Invalid or expired activation link.'], 422);
         }
 

@@ -59,6 +59,29 @@ class AuthRegistrationTest extends TestCase
         ]);
     }
 
+    public function test_already_registered_user_returns_already_active_response(): void
+    {
+        // 1. Create a user representing an already completed registration
+        $email = 'already@example.com';
+        User::factory()->create([
+            'email' => $email,
+            'is_active' => true,
+        ]);
+
+        // 2. Verify with the same email and a token
+        $response = $this->postJson('/api/register/verify-otp', [
+            'email' => $email,
+            'otp' => 'some_used_or_expired_token',
+        ]);
+
+        // 3. Assert response is 200 OK and indicates the account is already active
+        $response->assertStatus(200)
+            ->assertJson([
+                'already_active' => true,
+                'message' => 'Account is already active. Redirecting to login...',
+            ]);
+    }
+
     public function test_user_can_register_with_legacy_token_flow(): void
     {
         \Illuminate\Support\Facades\Notification::fake();

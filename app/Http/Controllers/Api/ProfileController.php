@@ -131,8 +131,24 @@ class ProfileController extends Controller
         }
 
         // Store new avatar
-        $path = $request->file('avatar')->store('avatars', 'public');
+        $file = $request->file('avatar');
+        $originalName = $file->getClientOriginalName();
+        $filename = uniqid() . '_' . $originalName;
+        $path = $file->storeAs('avatars', $filename, 'public');
 
+        // Create media entry under 'avatars' collection
+        $media = Media::create([
+            'user_id' => $user->id,
+            'filename' => $filename,
+            'original_name' => $originalName,
+            'path' => $path,
+            'disk' => 'public',
+            'mime_type' => $file->getMimeType(),
+            'size' => $file->getSize(),
+            'collection' => 'avatars',
+        ]);
+
+        $user->syncMedia([$media->id], 'avatar');
         $user->update(['avatar' => $path]);
 
         return response()->json([

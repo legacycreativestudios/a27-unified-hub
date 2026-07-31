@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Image, Grid3X3, List, Search, Plus, Link2 } from 'lucide-react';
+import { Image, Grid3X3, List, Search, Plus, Link2, Folder, FolderHeart, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -37,7 +37,7 @@ export default function MediaManager({
     forceMine = false
 }: MediaManagerProps) {
     const [media, setMedia] = useState<MediaItem[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [typeFilter, setTypeFilter] = useState('all');
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -47,43 +47,54 @@ export default function MediaManager({
     const [externalTitle, setExternalTitle] = useState('');
     const [isLinking, setIsLinking] = useState(false);
     const [selectedId, setSelectedId] = useState<number | null>(initialSelection || null);
+    const [currentFolder, setCurrentFolder] = useState<'default' | 'avatars' | null>(null);
+    const [page, setPage] = useState(1);
     const [pagination, setPagination] = useState({
         current_page: 1,
         last_page: 1,
         total: 0,
     });
 
-    const fetchMedia = async (page = 1) => {
+    const fetchMedia = async (targetPage = page) => {
+        // If we are at the root level and not searching, show the folders view instead of fetching
+        if (currentFolder === null && !searchQuery) {
+            setMedia([]);
+            setIsLoading(false);
+            return;
+        }
+
         setIsLoading(true);
         try {
-            const params: Record<string, any> = { page, per_page: 24 };
+            const params: Record<string, any> = { page: targetPage, per_page: 24 };
             if (searchQuery) params.search = searchQuery;
             if (typeFilter !== 'all') params.type = typeFilter;
             if (forceMine) params.mine = true;
+            if (currentFolder) params.collection = currentFolder;
 
             const response = await axios.get('/media', { params });
-            setMedia(response.data.data);
+            setMedia(response.data.data || []);
             setPagination({
-                current_page: response.data.current_page,
-                last_page: response.data.last_page,
-                total: response.data.total,
+                current_page: response.data.current_page || 1,
+                last_page: response.data.last_page || 1,
+                total: response.data.total || 0,
             });
         } catch (error) {
             console.error('Failed to fetch media:', error);
         } finally {
             setIsLoading(false);
-            // If we are in selection mode, ensure the selected item is preserved if it was passed in props
             if (initialSelection) setSelectedId(initialSelection);
         }
     };
 
     useEffect(() => {
-        fetchMedia();
-    }, [typeFilter]);
+        setPage(1);
+        fetchMedia(1);
+    }, [typeFilter, currentFolder]);
 
     useEffect(() => {
         const debounce = setTimeout(() => {
-            fetchMedia();
+            setPage(1);
+            fetchMedia(1);
         }, 300);
         return () => clearTimeout(debounce);
     }, [searchQuery]);
@@ -110,6 +121,11 @@ export default function MediaManager({
     const handleDelete = (id: number) => {
         setMedia((prev) => prev.filter((m) => m.id !== id));
         setPagination((prev) => ({ ...prev, total: prev.total - 1 }));
+    };
+
+    const handlePageChange = (newPage: number) => {
+        setPage(newPage);
+        fetchMedia(newPage);
     };
 
     const handleUpdate = (updatedMedia: MediaItem) => {
@@ -148,7 +164,19 @@ export default function MediaManager({
     };
 
     return (
-        <div className="space-y-6 h-full flex flex-col">
+        <div className="space-y-6">
+            {/* Folder Navigation Breadcrumbs */}
+            {currentFolder && !searchQuery && (
+                <div className="flex items-center gap-2 mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <button onClick={() => setCurrentFolder(null)} className="hover:text-primary transition-colors flex items-center gap-1.5">
+                        <ArrowLeft size={13} />
+                        Folders
+                    </button>
+                    <span>/</span>
+                    <span className="text-foreground">{currentFolder === 'default' ? 'General Library' : 'Profile Pictures'}</span>
+                </div>
+            )}
+
             {/* Header Controls */}
             <div className="flex flex-col sm:flex-row gap-4 shrink-0">
                 <div className="relative flex-1">
@@ -202,9 +230,28 @@ export default function MediaManager({
                 </div>
             </div>
 
-            {/* Content Area - Scrollable */}
-            <div className="flex-1 overflow-y-auto min-h-[300px] pr-2">
-                {isLoading ? (
+            {/* Content Area */}
+            <div className="min-h-[300px]">
+                {currentFolder === null && !searchQuery ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6">
+                        <button
+                            onClick={() => setCurrentFolder('default')}
+                            className="flex flex-col items-center justify-center p-10 border-2 border-dashed rounded-3xl bg-muted/10 hover:bg-muted/20 hover:border-primary/40 transition-all group"
+                        >
+                            <Folder size={64} className="text-muted-foreground group-hover:text-primary transition-colors mb-4" />
+                            <h3 className="text-lg font-bold text-foreground">General Library</h3>
+                            <p className="text-xs text-muted-foreground mt-1">Images, documents, and other general assets</p>
+                        </button>
+                        <button
+                            onClick={() => setCurrentFolder('avatars')}
+                            className="flex flex-col items-center justify-center p-10 border-2 border-dashed rounded-3xl bg-muted/10 hover:bg-muted/20 hover:border-primary/40 transition-all group"
+                        >
+                            <FolderHeart size={64} className="text-muted-foreground group-hover:text-primary transition-colors mb-4" />
+                            <h3 className="text-lg font-bold text-foreground">Profile Pictures</h3>
+                            <p className="text-xs text-muted-foreground mt-1">User avatars and profile images</p>
+                        </button>
+                    </div>
+                ) : isLoading ? (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                         {Array.from({ length: 12 }).map((_, i) => (
                             <div key={i} className="aspect-square bg-muted animate-pulse rounded-xl" />
@@ -252,7 +299,7 @@ export default function MediaManager({
                 <div className="flex justify-center gap-2 pt-2 border-t border-border/50 shrink-0">
                     <Button
                         variant="outline"
-                        onClick={() => fetchMedia(pagination.current_page - 1)}
+                        onClick={() => handlePageChange(pagination.current_page - 1)}
                         disabled={pagination.current_page === 1}
                         size="sm"
                     >
@@ -263,7 +310,7 @@ export default function MediaManager({
                     </span>
                     <Button
                         variant="outline"
-                        onClick={() => fetchMedia(pagination.current_page + 1)}
+                        onClick={() => handlePageChange(pagination.current_page + 1)}
                         disabled={pagination.current_page === pagination.last_page}
                         size="sm"
                     >
@@ -281,6 +328,7 @@ export default function MediaManager({
                     <MediaUploader
                         onUploadComplete={handleUploadComplete}
                         onAllUploadsComplete={handleAllUploadsComplete}
+                        collection={currentFolder || 'default'}
                     />
                 </DialogContent>
             </Dialog>

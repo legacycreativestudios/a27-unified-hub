@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Folder, FolderHeart, ArrowLeft } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,6 +41,7 @@ export default function MediaPickerModal({
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
     const [activeTab, setActiveTab] = useState<'library' | 'upload'>('library');
+    const [currentFolder, setCurrentFolder] = useState<'default' | 'avatars' | null>(null);
     const [page, setPage] = useState(1);
 
     // Debounce search query
@@ -50,12 +51,17 @@ export default function MediaPickerModal({
     }, [searchQuery]);
 
     const { data: mediaResponse, isLoading } = useQuery<{ data: MediaItem[], last_page: number }>({
-        queryKey: ['media', { search: debouncedSearch, type: accept, mine: showOnlyMine, page }],
+        queryKey: ['media', { search: debouncedSearch, type: accept, mine: showOnlyMine, folder: currentFolder, page }],
         queryFn: async () => {
+            if (currentFolder === null && !debouncedSearch) {
+                return { data: [], last_page: 1 };
+            }
+
             const params: Record<string, any> = { per_page: 30, page };
             if (debouncedSearch) params.search = debouncedSearch;
             if (accept !== 'all') params.type = accept;
             if (showOnlyMine) params.mine = true;
+            if (currentFolder) params.collection = currentFolder;
 
             const response = await axios.get('/media', { params });
             return response.data;
@@ -64,10 +70,10 @@ export default function MediaPickerModal({
         staleTime: 5 * 60 * 1000, // Cache for 5 minutes
     });
 
-    // Reset page when search changes
+    // Reset page when search or folder changes
     useEffect(() => {
         setPage(1);
-    }, [debouncedSearch, accept, showOnlyMine]);
+    }, [debouncedSearch, accept, showOnlyMine, currentFolder]);
 
     const media = useMemo(() => mediaResponse?.data || [], [mediaResponse]);
 
@@ -75,6 +81,7 @@ export default function MediaPickerModal({
         if (open) {
             setSelectedIds(new Set());
             setActiveTab('library');
+            setCurrentFolder(null);
             setPage(1);
         }
     }, [open]);
@@ -146,6 +153,18 @@ export default function MediaPickerModal({
                     </TabsList>
 
                     <TabsContent value="library" className="flex-1 flex flex-col min-h-0 mt-4">
+                        {/* Folder Navigation Breadcrumbs */}
+                        {currentFolder && !searchQuery && (
+                            <div className="flex items-center gap-2 mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground font-heading">
+                                <button onClick={() => setCurrentFolder(null)} className="hover:text-primary transition-colors flex items-center gap-1.5">
+                                    <ArrowLeft size={12} />
+                                    Folders
+                                </button>
+                                <span>/</span>
+                                <span className="text-foreground">{currentFolder === 'default' ? 'General Library' : 'Profile Pictures'}</span>
+                            </div>
+                        )}
+
                         {/* Search */}
                         <div className="relative mb-4 shrink-0">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -159,7 +178,26 @@ export default function MediaPickerModal({
 
                         {/* Media Grid */}
                         <div className="flex-1 overflow-y-auto min-h-0">
-                            {isLoading ? (
+                            {currentFolder === null && !searchQuery ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4">
+                                    <button
+                                        onClick={() => setCurrentFolder('default')}
+                                        className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-2xl bg-muted/10 hover:bg-muted/20 hover:border-primary/45 transition-all group"
+                                    >
+                                        <Folder size={48} className="text-muted-foreground group-hover:text-primary transition-colors mb-2" />
+                                        <h4 className="text-sm font-bold text-foreground">General Library</h4>
+                                        <p className="text-[10px] text-muted-foreground mt-0.5">General media uploads</p>
+                                    </button>
+                                    <button
+                                        onClick={() => setCurrentFolder('avatars')}
+                                        className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-2xl bg-muted/10 hover:bg-muted/20 hover:border-primary/45 transition-all group"
+                                    >
+                                        <FolderHeart size={48} className="text-muted-foreground group-hover:text-primary transition-colors mb-2" />
+                                        <h4 className="text-sm font-bold text-foreground">Profile Pictures</h4>
+                                        <p className="text-[10px] text-muted-foreground mt-0.5">User profile pictures</p>
+                                    </button>
+                                </div>
+                            ) : isLoading ? (
                                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
                                     {Array.from({ length: 12 }).map((_, i) => (
                                         <div key={i} className="aspect-square bg-muted animate-pulse rounded-lg" />
@@ -212,7 +250,7 @@ export default function MediaPickerModal({
 
                     <TabsContent value="upload" className="flex-1 mt-4">
                         <MediaUploader
-                            collection={collection}
+                            collection={currentFolder || collection}
                             onUploadComplete={handleUploadComplete}
                             onAllUploadsComplete={handleAllUploadsComplete}
                         />

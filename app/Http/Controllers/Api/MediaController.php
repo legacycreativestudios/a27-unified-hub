@@ -66,6 +66,17 @@ class MediaController extends Controller
             });
         }
 
+        if ($request->boolean('no_pagination') || $request->has('all')) {
+            $media = $query->get();
+            return response()->json([
+                'data' => $media,
+                'current_page' => 1,
+                'last_page' => 1,
+                'total' => $media->count(),
+                'per_page' => $media->count(),
+            ]);
+        }
+
         $media = $query->paginate($request->per_page ?? 24);
 
         return response()->json($media);

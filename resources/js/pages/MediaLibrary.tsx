@@ -7,9 +7,9 @@ export default function MediaLibrary() {
 
     return (
         
-            <div className="px-4 md:px-6 py-6 h-[calc(100vh-4rem)] flex flex-col max-w-7xl mx-auto">
-                <div className="mb-6 shrink-0">
-                    <h1 className="text-2xl font-bold tracking-tight">
+            <div className="space-y-6 max-w-7xl mx-auto">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">
                         {(isAdmin || isStaff) ? 'Media Library' : 'My Media'}
                     </h1>
                     <p className="text-muted-foreground">
@@ -17,9 +17,7 @@ export default function MediaLibrary() {
                     </p>
                 </div>
 
-                <div className="flex-1 bg-card border border-border/50 rounded-xl p-4 overflow-hidden shadow-sm">
-                    <MediaManager forceMine={!isAdmin && !isStaff} />
-                </div>
+                <MediaManager forceMine={!isAdmin && !isStaff} />
             </div>
         
     );

@@ -236,7 +236,7 @@ const AdminGeneralSettings = () => {
                     </DialogHeader>
                     <div className="flex-1 overflow-hidden p-6 bg-secondary/10">
                         {/* Pass key prop to force re-mount if needed, or handle initialSelection inside MediaManager */}
-                        <div className="h-full bg-background border border-border/50 rounded-xl overflow-hidden">
+                        <div className="h-full bg-background border border-border/50 rounded-xl overflow-hidden flex flex-col">
                             <MediaManager
                                 selectionMode={true}
                                 onSelect={handleMediaSelect}

@@ -296,6 +296,10 @@ class JobController extends Controller
         $matches = $potentialCandidates->map(function ($resume) use ($job, $vettingService) {
             try {
                 $analysis = $vettingService->analyzeApplication($job, $resume);
+                $existingInvitation = \App\Models\JobInvitation::where('candidate_id', $resume->user_id)
+                    ->where('job_id', $job->id)
+                    ->first();
+
                 return [
                     'user' => $resume->user,
                     'resume_id' => $resume->id,
@@ -303,6 +307,8 @@ class JobController extends Controller
                     'skill_match_percent' => $analysis['skill_match_percent'] ?? 0,
                     'flags' => $analysis['flags'] ?? [],
                     'role_relevance_passed' => $analysis['breakdown']['role_relevance']['passed'] ?? false,
+                    'has_invited' => !empty($existingInvitation),
+                    'invitation_status' => $existingInvitation ? $existingInvitation->status : null,
                 ];
             } catch (\Exception $e) {
                 \Illuminate\Support\Facades\Log::warning("Vetting failed for resume {$resume->id}: " . $e->getMessage());

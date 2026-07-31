@@ -137,6 +137,7 @@ export interface JobInvitation {
     candidate_id: number;
     status: 'pending' | 'accepted' | 'rejected' | 'expired';
     message?: string;
+    has_applied?: boolean;
     created_at: string;
     job?: Job;
     employer?: {
@@ -405,10 +406,10 @@ export function useJobs(options: {
             return data;
         },
         applyForJob: (jobId: number, application: any) => applyMutation.mutateAsync({ jobId, application }),
-        fetchMyApplications: async (p = 1) => {
+        fetchMyApplications: useCallback(async (p = 1) => {
             const { data } = await axios.get(`/applications/my-applications?page=${p}`);
             return data;
-        },
+        }, []),
         fetchJobApplications: async (jobId: number, status?: string, p = 1) => {
             const params = new URLSearchParams();
             if (status && status !== 'all') params.append('status', status);

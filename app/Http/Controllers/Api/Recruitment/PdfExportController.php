@@ -95,10 +95,10 @@ class PdfExportController extends Controller
                 'phone' => $applicant->profile?->phone ?? ($resumeSnapshot['phone'] ?? ($application->resume?->phone ?? ($seekerSettings['phone'] ?? null))),
                 'avatar' => $applicant->avatar_url ?? null,
             ],
-            'title' => $seekerSettings['job_title'] ?? ($application->resume?->title ?? 'Professional'),
-            'bio' => $applicant->profile?->bio ?? ($application->resume?->bio ?? ($seekerSettings['bio'] ?? null)),
+            'title' => $resumeSnapshot['title'] ?? ($seekerSettings['job_title'] ?? ($application->resume?->title ?? 'Professional')),
+            'bio' => $resumeSnapshot['bio'] ?? ($resumeSnapshot['summary'] ?? ($applicant->profile?->bio ?? ($application->resume?->bio ?? ($seekerSettings['bio'] ?? null)))),
             'location' => implode(', ', array_filter([$applicant->profile?->city ?? $application->resume?->city, $applicant->profile?->state ?? $application->resume?->state])) ?: ($seekerSettings['location'] ?? 'Global'),
-            'skills' => $seekerSettings['skills'] ?? [],
+            'skills' => $resumeSnapshot['skills'] ?? ($seekerSettings['skills'] ?? []),
             'experience' => $resumeSnapshot['experience'] ?? ($seekerSettings['experience'] ?? []),
             'education' => $resumeSnapshot['education'] ?? ($seekerSettings['education'] ?? []),
         ];

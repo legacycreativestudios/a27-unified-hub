@@ -266,6 +266,12 @@ class JobApplicationController extends Controller
             ]
         );
 
+        // Automatically accept any pending invitation for this candidate and job
+        \App\Models\JobInvitation::where('candidate_id', $user->id)
+            ->where('job_id', $job->id)
+            ->where('status', \App\Models\JobInvitation::STATUS_PENDING)
+            ->update(['status' => \App\Models\JobInvitation::STATUS_ACCEPTED]);
+
         $job->incrementApplications();
 
         if ($resumeId) {
@@ -476,7 +482,8 @@ class JobApplicationController extends Controller
             'score' => $score ?? 0,
             'confidence' => $confidence ?? 0,
             'reasoning' => $reasoning ?? null,
-            'has_invited' => $jobId ? \App\Models\JobInvitation::where('candidate_id', $user->id)->where('job_id', $jobId)->where('employer_id', $employer->id)->exists() : false,
+            'has_invited' => $jobId ? \App\Models\JobInvitation::where('candidate_id', $user->id)->where('job_id', $jobId)->exists() : false,
+            'invitation_status' => $jobId ? \App\Models\JobInvitation::where('candidate_id', $user->id)->where('job_id', $jobId)->value('status') : null,
             'is_job_owner' => $isJobOwner,
             'can_invite' => $canInvite,
         ]);

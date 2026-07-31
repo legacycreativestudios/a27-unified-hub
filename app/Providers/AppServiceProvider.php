@@ -71,7 +71,7 @@ class AppServiceProvider extends ServiceProvider
 
                 if (! empty($dbConfig)) {
                     // 1. Determine which mailer/driver to use
-                    $driver = $dbConfig['mail_driver'] ?? 'brevo';
+                    $driver = app()->environment('local') ? 'log' : ($dbConfig['mail_driver'] ?? 'brevo');
 
                     // 2. Populate the 'brevo' mailer config
                     if ($driver === 'brevo') {

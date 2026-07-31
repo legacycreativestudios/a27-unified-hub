@@ -108,8 +108,9 @@ const AdminJobDetails = () => {
         if (id && user) fetchData();
     }, [id, navigate, user]);
 
-    const fetchMatches = async () => {
-        if (!id || matches.length > 0) return;
+    const fetchMatches = async (force = false) => {
+        if (!id) return;
+        if (!force && matches.length > 0) return;
         setMatchesLoading(true);
         try {
             const { data } = await axios.get(`/jobs/${id}/matches`);
@@ -413,7 +414,7 @@ const AdminJobDetails = () => {
                                 <Button 
                                     variant="ghost" 
                                     size="sm" 
-                                    onClick={() => { setMatches([]); fetchMatches(); }} 
+                                    onClick={() => fetchMatches(true)} 
                                     disabled={matchesLoading} 
                                     className="h-10 md:h-8 px-4 md:px-0 font-medium text-[11px] text-muted-foreground/50 hover:text-primary hover:bg-transparent transition-all animate-in fade-in slide-in-from-right-2 w-full md:w-auto justify-start md:justify-end rounded-none"
                                 >

@@ -47,6 +47,7 @@ export const CandidateProfileView = ({
     const [loading, setLoading] = useState(!initialData);
     const [inviting, setInviting] = useState(false);
     const [hasInvited, setHasInvited] = useState(false);
+    const [invitationStatus, setInvitationStatus] = useState<string | null>(null);
 
     const isAdminOrStaff = currentUser?.role === 'admin' || currentUser?.role === 'staff';
     const canInvite = !!jobId && data?.can_invite;
@@ -61,6 +62,7 @@ export const CandidateProfileView = ({
                 setData(response.data);
                 if (response.data.has_invited) {
                     setHasInvited(true);
+                    setInvitationStatus(response.data.invitation_status);
                 }
             } catch (error: any) {
                 const message = error.response?.data?.message || "Failed to fetch candidate profile";
@@ -76,6 +78,7 @@ export const CandidateProfileView = ({
     useEffect(() => {
         if (data?.has_invited) {
             setHasInvited(true);
+            setInvitationStatus(data.invitation_status);
         }
     }, [data]);
 
@@ -87,6 +90,7 @@ export const CandidateProfileView = ({
             await axios.post(`/invitations`, { job_id: jobId, candidate_id: candidateId });
             toast.success("Invitation sent successfully!");
             setHasInvited(true);
+            setInvitationStatus('pending');
         } catch (error: any) {
             toast.error(error.response?.data?.message || "Failed to send invitation");
         } finally {
@@ -192,13 +196,24 @@ export const CandidateProfileView = ({
                                                 variant={hasInvited ? "outline" : "default"}
                                                 className={cn(
                                                     "rounded-full px-8 h-12 font-black text-xs uppercase tracking-widest shadow-lg shadow-primary/10 transition-all w-full sm:w-auto",
-                                                    hasInvited && "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100 italic"
+                                                    hasInvited && invitationStatus === 'pending' && "bg-amber-50 text-amber-600 border-amber-200 hover:bg-amber-100/50 italic dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/50",
+                                                    hasInvited && invitationStatus === 'accepted' && "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100 italic dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/50",
+                                                    hasInvited && invitationStatus === 'rejected' && "bg-rose-50 text-rose-600 border-rose-100 hover:bg-rose-100 italic dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/50",
+                                                    hasInvited && invitationStatus === 'expired' && "bg-slate-50 text-slate-600 border-slate-100 hover:bg-slate-100 italic dark:bg-slate-950/20 dark:text-slate-400 dark:border-slate-900/50",
+                                                    hasInvited && !invitationStatus && "bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100 italic"
                                                 )}
                                                 onClick={handleInvite}
                                                 disabled={inviting || hasInvited || !canInvite}
                                             >
                                                 {hasInvited ? (
-                                                    <span className="flex items-center gap-2"><CheckCircle2 size={16} /> Already Invited</span>
+                                                    <span className="flex items-center gap-2">
+                                                        <CheckCircle2 size={16} />
+                                                        {invitationStatus === 'pending' ? 'Invitation Pending' :
+                                                         invitationStatus === 'accepted' ? 'Invitation Accepted' :
+                                                         invitationStatus === 'rejected' ? 'Invitation Declined' :
+                                                         invitationStatus === 'expired' ? 'Invitation Expired' :
+                                                         'Already Invited'}
+                                                    </span>
                                                 ) : inviting ? (
                                                     <span className="flex items-center gap-2 animate-pulse"><Loader2 size={16} className="animate-spin" /> Sending...</span>
                                                 ) : !canInvite ? (

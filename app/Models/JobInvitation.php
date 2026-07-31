@@ -18,6 +18,18 @@ class JobInvitation extends Model
         'message',
     ];
 
+    protected $appends = ['has_applied'];
+
+    /**
+     * Check if the candidate has applied to the job listing.
+     */
+    public function getHasAppliedAttribute(): bool
+    {
+        return \App\Models\JobApplication::where('job_id', $this->job_id)
+            ->where('applicant_id', $this->candidate_id)
+            ->exists();
+    }
+
     /**
      * Statuses
      */

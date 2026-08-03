@@ -35,7 +35,7 @@ class JobApplicationController extends Controller
         try {
             $this->authorize('view', $application);
 
-            $application->load(['job.employer', 'applicant', 'interview.feedback', 'resume']);
+            $application->load(['job.employer', 'applicant.profile', 'interview.feedback', 'resume']);
 
             // Match Breakdown Logic
             $matchBreakdown = null;
@@ -90,6 +90,10 @@ class JobApplicationController extends Controller
                 if ($application->applicant) {
                     $application->applicant->email = '[Hidden until Shortlist]';
                     $application->applicant->phone = '[Hidden until Shortlist]';
+                    if ($application->applicant->profile) {
+                        $application->applicant->profile->phone = '[Hidden until Shortlist]';
+                        $application->applicant->profile->contact_phone = '[Hidden until Shortlist]';
+                    }
                 }
                 $application->cv_file = null;
                 $application->resume = null;
@@ -127,7 +131,7 @@ class JobApplicationController extends Controller
     {
         $this->authorize('viewAny', [JobApplication::class, $job]);
 
-        $query = $job->applications()->with(['applicant', 'resume', 'interview'])->latest();
+        $query = $job->applications()->with(['applicant.profile', 'resume', 'interview'])->latest();
 
         if ($request->has('status') && $request->query('status') !== 'all') {
             $query->where('status', $request->query('status'));
@@ -142,6 +146,10 @@ class JobApplicationController extends Controller
                     if ($app->applicant) {
                         $app->applicant->email = '[Hidden until Shortlist]';
                         $app->applicant->phone = '[Hidden until Shortlist]';
+                        if ($app->applicant->profile) {
+                            $app->applicant->profile->phone = '[Hidden until Shortlist]';
+                            $app->applicant->profile->contact_phone = '[Hidden until Shortlist]';
+                        }
                     }
                     $app->cv_file = null;
                     $app->resume = null;
@@ -541,7 +549,7 @@ class JobApplicationController extends Controller
     {
         $user = $request->user();
         if (! $user->isCompany() && ! $user->isAdmin()) return response()->json(['message' => 'Only employers can view applications'], 403);
-        $query = JobApplication::with(['applicant', 'resume', 'interview', 'job', 'job.employer'])->latest();
+        $query = JobApplication::with(['applicant.profile', 'resume', 'interview', 'job', 'job.employer'])->latest();
         if (! $user->isAdmin()) {
             $jobIds = JobListing::where('employer_id', $user->id)->pluck('id');
             $query->whereIn('job_id', $jobIds);
@@ -556,6 +564,10 @@ class JobApplicationController extends Controller
                     if ($app->applicant) {
                         $app->applicant->email = '[Hidden until Shortlist]';
                         $app->applicant->phone = '[Hidden until Shortlist]';
+                        if ($app->applicant->profile) {
+                            $app->applicant->profile->phone = '[Hidden until Shortlist]';
+                            $app->applicant->profile->contact_phone = '[Hidden until Shortlist]';
+                        }
                     }
                     $app->cv_file = null;
                     $app->resume = null;

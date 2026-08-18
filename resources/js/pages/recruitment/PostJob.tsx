@@ -1143,7 +1143,7 @@ const PostJob = () => {
                                             company_name: (user as any)?.employer?.company_name || user?.name || 'A27 Global Services',
                                             logo_url: (user as any)?.employer?.logo_url || user?.avatar || '',
                                             email: user?.email || 'careers@a27.ng',
-                                            phone: (user as any)?.employer?.phone || '+234 800 A27 JOBS'
+                                            phone: (user as any)?.employer?.phone || (user as any)?.profile?.phone || ''
                                         }
                                     }}
                                 />

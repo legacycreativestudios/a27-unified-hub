@@ -238,11 +238,14 @@ function humanize(str?: string): string {
 
 export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const { getSetting } = useSettings("general");
+    const { settings, getSetting } = useSettings();
+    const footerConfigRaw = getSetting("footer_config") || settings?.find((s: any) => s.key === "footer_config")?.value;
+    const parsedFooter = footerConfigRaw ? (typeof footerConfigRaw === "string" ? JSON.parse(footerConfigRaw) : footerConfigRaw) : null;
+
     const siteLogo = getSetting("site_logo_light") || getSetting("site_logo_dark");
     const siteName = getSetting("site_name", "A27 Global Services");
-    const sitePhone = getSetting("support_phone") || getSetting("site_phone") || getSetting("contact_phone") || "+234 800 A27 JOBS";
-    const siteEmail = getSetting("support_email") || "careers@a27.ng";
+    const sitePhone = parsedFooter?.phone || getSetting("support_phone") || getSetting("site_phone") || getSetting("contact_phone") || "09037857849, 09064048223";
+    const siteEmail = parsedFooter?.email || getSetting("support_email") || getSetting("site_email") || "Support@a27globalservices.com";
 
     // Flier Configuration State (2 Core Brand Presets)
     const [theme, setTheme] = useState<FlierTheme>("a27-banner");
@@ -702,6 +705,7 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
             const leftColW = hasPhoto ? contentW * 0.54 : contentW;
             const rightColW = contentW - leftColW - 24;
 
+            const isShortContent1 = !isStory && (parsedReqLines.length <= 5) && (!customSubtitle || customSubtitle.length < 220);
             let curY = midY;
             const titleFontSize = customTitle.length > 25 ? 38 : 46;
             ctx.fillStyle = "#5E0033";
@@ -712,10 +716,11 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
 
             if (showSalary && customSalary) {
                 ctx.fillStyle = "#047857";
-                ctx.font = "800 28px 'Outfit', 'Open Sans', sans-serif";
+                const salFontSize = isStory ? 28 : (customSalary.length > 28 ? 24 : 27);
+                ctx.font = `800 ${salFontSize}px 'Outfit', 'Open Sans', sans-serif`;
                 ctx.textBaseline = "top";
-                ctx.fillText(customSalary, headerX, curY);
-                curY += 36;
+                curY = wrapText(ctx, customSalary, headerX, curY, leftColW - 15, salFontSize * 1.18, 2);
+                curY += isShortContent1 ? 26 : 18;
             } else {
                 curY += 8;
             }
@@ -739,7 +744,6 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
             ) + 6;
 
             // 4. Description / Intro text (Black, 18px / 16px, capped safely on square)
-            const isShortContent1 = !isStory && (parsedReqLines.length <= 5) && (!customSubtitle || customSubtitle.length < 220);
             if (customSubtitle) {
                 ctx.fillStyle = "#000000";
                 ctx.font = isStory ? "italic 600 18px 'Open Sans', sans-serif" : (isShortContent1 ? "italic 600 17px 'Open Sans', sans-serif" : "italic 600 16px 'Open Sans', sans-serif");
@@ -881,12 +885,12 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
 
             const rightX = hasPhoto ? photoX + photoW + 35 : sideW + 60;
             const rightW = width - rightX - 50;
-            let curY = isStory ? 80 : 55;
+            let curY = isStory ? 80 : 50;
             const isShortContent2 = !isStory && (parsedReqLines.length <= 5) && (!customSubtitle || customSubtitle.length < 220);
-            const gapTitle = isShortContent2 ? 14 : 8;
-            const gapSalary = isShortContent2 ? 40 : 32;
-            const gapPills = isShortContent2 ? 16 : 8;
-            const gapSubtitle = isShortContent2 ? 24 : 14;
+            const gapTitle = isShortContent2 ? 16 : 10;
+            const gapSalary = isShortContent2 ? 26 : 18;
+            const gapPills = isShortContent2 ? 18 : 12;
+            const gapSubtitle = isShortContent2 ? 26 : 18;
             const gapReqHeader = isShortContent2 ? 34 : 26;
 
             // 1. Top Header: Standalone Logo Alone
@@ -900,13 +904,14 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
             curY = wrapText(ctx, customTitle, rightX, curY, rightW, titleFontSize * 1.15, 2);
             curY += gapTitle;
 
-            // 3. Salary (Big & bold text directly under Job Title)
+            // 3. Salary (Big & bold text directly under Job Title, auto-wrapped to prevent spilling)
             if (showSalary && customSalary) {
                 ctx.fillStyle = "#047857";
-                ctx.font = isShortContent2 ? "800 30px 'Outfit', 'Open Sans', sans-serif" : "800 28px 'Outfit', 'Open Sans', sans-serif";
+                const salFontSize = isStory ? 28 : (customSalary.length > 28 ? 23 : (isShortContent2 ? 29 : 26));
+                ctx.font = `800 ${salFontSize}px 'Outfit', 'Open Sans', sans-serif`;
                 ctx.textAlign = "left";
                 ctx.textBaseline = "top";
-                ctx.fillText(customSalary, rightX, curY);
+                curY = wrapText(ctx, customSalary, rightX, curY, rightW - 10, salFontSize * 1.18, 2);
                 curY += gapSalary;
             } else {
                 curY += 6;
@@ -930,11 +935,11 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
                 "rgba(77, 0, 43, 0.2)"
             ) + gapPills;
 
-            // 5. Full Subtitle / Intro (Black, 16px/18px, smooth proportioned lines)
+            // 5. Full Subtitle / Intro (Black, 16.5px/18px, smooth proportioned lines)
             if (customSubtitle) {
                 ctx.fillStyle = "#000000";
-                ctx.font = isStory ? "600 18px 'Open Sans', sans-serif" : (isShortContent2 ? "600 17px 'Open Sans', sans-serif" : "600 16px 'Open Sans', sans-serif");
-                curY = wrapText(ctx, customSubtitle, rightX, curY, rightW, isStory ? 24 : (isShortContent2 ? 24 : 22), isStory ? 6 : 4);
+                ctx.font = isStory ? "600 18px 'Open Sans', sans-serif" : (isShortContent2 ? "600 17.5px 'Open Sans', sans-serif" : "600 16.5px 'Open Sans', sans-serif");
+                curY = wrapText(ctx, customSubtitle, rightX, curY, rightW, isStory ? 25 : (isShortContent2 ? 25 : 23), isStory ? 6 : 4);
                 curY += gapSubtitle;
             }
 
@@ -954,10 +959,9 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
             const reqItems2 = parsedReqLines.slice(0, maxReqs2);
             const remainingSpace2 = maxContentY - curY;
             const reqCount2 = reqItems2.length || 1;
-            const isTight2 = remainingSpace2 < reqCount2 * 36;
-            const reqFontSize2 = isStory ? (reqCount2 >= 5 ? 18 : 20) : (isShortContent2 ? 17.5 : (isTight2 ? 15 : 16.5));
-            const reqLineH2 = isStory ? (reqCount2 >= 5 ? 23 : 26) : (isShortContent2 ? 25 : (isTight2 ? 20 : 23));
-            const itemSlotH2 = Math.min(isStory ? 52 : (isShortContent2 ? 62 : 46), Math.max(30, Math.floor(remainingSpace2 / reqCount2)));
+            const reqFontSize2 = isStory ? (reqCount2 >= 5 ? 18 : 20) : (isShortContent2 ? 18 : 17.2);
+            const reqLineH2 = isStory ? (reqCount2 >= 5 ? 24 : 26) : (isShortContent2 ? 25 : 23.5);
+            const itemSlotH2 = Math.min(isStory ? 54 : (isShortContent2 ? 65 : 54), Math.max(34, Math.floor(remainingSpace2 / reqCount2)));
 
             for (let i = 0; i < reqItems2.length; i++) {
                 const req = reqItems2[i];

@@ -45,17 +45,12 @@ jobs:
           mv release.zip deploy/release.zip
           cp public/unzip.php deploy/unzip.php 2>/dev/null || true
 
-      - name: Upload via LFTP
+      - name: Upload via FTP
         run: |
-          which lftp || (sudo apt-get update -o Acquire::http::Timeout="15" && sudo apt-get install -y --no-install-recommends lftp)
-          # Using Heredoc to pass credentials directly to lftp (avoids shell character issues)
-          lftp -d <<EOF
-          set net:timeout 30
-          set net:max-retries 3
-          set ftp:ssl-allow yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate no
-          open -u "${{ secrets.FTP_USERNAME }}","${{ secrets.FTP_PASSWORD }}" -p 21 "${{ secrets.FTP_SERVER }}"
-          mput -O public_html deploy/*
-          bye
-          EOF
+          echo "Uploading release.zip..."
+          curl --ftp-create-dirs -T deploy/release.zip --ftp-ssl --insecure -u "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}" "ftp://${{ secrets.FTP_SERVER }}:21/public_html/release.zip" --connect-timeout 30 --max-time 300
+          if [ -f deploy/unzip.php ]; then
+            echo "Uploading unzip.php..."
+            curl --ftp-create-dirs -T deploy/unzip.php --ftp-ssl --insecure -u "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}" "ftp://${{ secrets.FTP_SERVER }}:21/public_html/unzip.php" --connect-timeout 30 --max-time 60
+          fi
+          echo "Deployment files uploaded successfully!"

@@ -739,30 +739,31 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
             ) + 6;
 
             // 4. Description / Intro text (Black, 18px / 16px, capped safely on square)
+            const isShortContent1 = !isStory && (parsedReqLines.length <= 5) && (!customSubtitle || customSubtitle.length < 220);
             if (customSubtitle) {
                 ctx.fillStyle = "#000000";
-                ctx.font = isStory ? "italic 600 18px 'Open Sans', sans-serif" : "italic 600 16px 'Open Sans', sans-serif";
-                curY = wrapText(ctx, `"${customSubtitle}"`, headerX, curY, leftColW - 20, isStory ? 25 : 22, isStory ? 6 : 3);
-                curY += isStory ? 20 : 12;
+                ctx.font = isStory ? "italic 600 18px 'Open Sans', sans-serif" : (isShortContent1 ? "italic 600 17px 'Open Sans', sans-serif" : "italic 600 16px 'Open Sans', sans-serif");
+                curY = wrapText(ctx, `"${customSubtitle}"`, headerX, curY, leftColW - 20, isStory ? 25 : (isShortContent1 ? 24 : 22), isStory ? 6 : 4);
+                curY += isStory ? 20 : (isShortContent1 ? 22 : 14);
             }
 
             // 5. Section Header
-            const headerFontSize = isStory ? 24 : 20;
+            const headerFontSize = isStory ? 24 : (isShortContent1 ? 23 : 20);
             ctx.fillStyle = "#5E0033";
             ctx.font = `900 ${headerFontSize}px 'Outfit', 'Open Sans', sans-serif`;
             ctx.textBaseline = "top";
             ctx.fillText("Key Requirements & Qualifications:", headerX, curY);
 
-            curY += isStory ? 34 : 26;
+            curY += isStory ? 34 : (isShortContent1 ? 34 : 26);
             const maxReqs = 7;
             const reqItems = parsedReqLines.slice(0, maxReqs);
             const maxContentY = footerY - 14;
             const remainingSpace = maxContentY - curY;
             const reqCount = reqItems.length || 1;
-            const isTight = !isStory && remainingSpace < reqCount * 36;
-            const reqFontSize = isStory ? (reqCount >= 5 ? 17 : 20) : (isTight ? 14 : 16);
-            const reqLineH = isStory ? (reqCount >= 5 ? 22 : 26) : (isTight ? 18 : 21);
-            const itemSlotH = Math.min(isStory ? 48 : 34, Math.max(22, Math.floor(remainingSpace / reqCount)));
+            const isTight = remainingSpace < reqCount * 36;
+            const reqFontSize = isStory ? (reqCount >= 5 ? 17 : 20) : (isShortContent1 ? 17.5 : (isTight ? 14 : 16));
+            const reqLineH = isStory ? (reqCount >= 5 ? 22 : 26) : (isShortContent1 ? 25 : (isTight ? 18 : 21));
+            const itemSlotH = Math.min(isStory ? 52 : (isShortContent1 ? 62 : 46), Math.max(26, Math.floor(remainingSpace / reqCount)));
 
             for (let i = 0; i < reqItems.length; i++) {
                 const req = reqItems[i];
@@ -871,8 +872,8 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
             const hasPhoto = featuredImg && showFeaturedImage;
             const photoX = 65;
             const photoW = isStory ? 430 : 410;
-            const photoH = isStory ? 1160 : 680;
-            const photoY = isStory ? 380 : 200;
+            const photoH = isStory ? 1160 : 660;
+            const photoY = isStory ? 380 : 180;
 
             if (hasPhoto) {
                 drawRectPhoto(photoX, photoY, photoW, photoH, 20, "#FFFFFF");
@@ -880,29 +881,35 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
 
             const rightX = hasPhoto ? photoX + photoW + 35 : sideW + 60;
             const rightW = width - rightX - 50;
-            let curY = isStory ? 80 : 45;
+            let curY = isStory ? 80 : 55;
+            const isShortContent2 = !isStory && (parsedReqLines.length <= 5) && (!customSubtitle || customSubtitle.length < 220);
+            const gapTitle = isShortContent2 ? 14 : 8;
+            const gapSalary = isShortContent2 ? 40 : 32;
+            const gapPills = isShortContent2 ? 16 : 8;
+            const gapSubtitle = isShortContent2 ? 24 : 14;
+            const gapReqHeader = isShortContent2 ? 34 : 26;
 
             // 1. Top Header: Standalone Logo Alone
-            const logoDim = drawStandaloneLogo(rightX, curY, 360, isStory ? 100 : 70, "left");
-            curY += Math.max(logoDim.height, isStory ? 70 : 45) + (isStory ? 16 : 8);
+            const logoDim = drawStandaloneLogo(rightX, curY, 360, isStory ? 100 : (isShortContent2 ? 85 : 75), "left");
+            curY += Math.max(logoDim.height, isStory ? 70 : (isShortContent2 ? 54 : 48)) + (isStory ? 16 : (isShortContent2 ? 14 : 10));
 
             // 2. Big Job Title Headline
-            const titleFontSize = isStory ? (customTitle.length > 25 ? 40 : 48) : (customTitle.length > 25 ? 32 : 38);
+            const titleFontSize = isStory ? (customTitle.length > 25 ? 40 : 48) : (isShortContent2 ? (customTitle.length > 20 ? 38 : 44) : (customTitle.length > 25 ? 34 : 40));
             ctx.fillStyle = "#4D002B";
             ctx.font = `900 ${titleFontSize}px 'Outfit', 'Open Sans', sans-serif`;
             curY = wrapText(ctx, customTitle, rightX, curY, rightW, titleFontSize * 1.15, 2);
-            curY += 8;
+            curY += gapTitle;
 
             // 3. Salary (Big & bold text directly under Job Title)
             if (showSalary && customSalary) {
                 ctx.fillStyle = "#047857";
-                ctx.font = "800 26px 'Outfit', 'Open Sans', sans-serif";
+                ctx.font = isShortContent2 ? "800 30px 'Outfit', 'Open Sans', sans-serif" : "800 28px 'Outfit', 'Open Sans', sans-serif";
                 ctx.textAlign = "left";
                 ctx.textBaseline = "top";
                 ctx.fillText(customSalary, rightX, curY);
-                curY += 32;
+                curY += gapSalary;
             } else {
-                curY += 4;
+                curY += 6;
             }
 
             // 4. Pills Row with automatic wrapping (Location, Job Type, Experience, Benefits)
@@ -921,36 +928,36 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
                 "rgba(77, 0, 43, 0.08)",
                 "#4D002B",
                 "rgba(77, 0, 43, 0.2)"
-            ) + 6;
+            ) + gapPills;
 
-            // 5. Full Subtitle / Intro (Black, 16px/18px, capped to max 3 lines on square)
+            // 5. Full Subtitle / Intro (Black, 16px/18px, smooth proportioned lines)
             if (customSubtitle) {
                 ctx.fillStyle = "#000000";
-                ctx.font = isStory ? "600 18px 'Open Sans', sans-serif" : "600 16px 'Open Sans', sans-serif";
-                curY = wrapText(ctx, customSubtitle, rightX, curY, rightW, isStory ? 24 : 21, isStory ? 6 : 3);
-                curY += isStory ? 18 : 10;
+                ctx.font = isStory ? "600 18px 'Open Sans', sans-serif" : (isShortContent2 ? "600 17px 'Open Sans', sans-serif" : "600 16px 'Open Sans', sans-serif");
+                curY = wrapText(ctx, customSubtitle, rightX, curY, rightW, isStory ? 24 : (isShortContent2 ? 24 : 22), isStory ? 6 : 4);
+                curY += gapSubtitle;
             }
 
-            const bottomAreaH = isStory ? 210 : 165;
+            const bottomAreaH = isStory ? 210 : 175;
             const bottomY = height - bottomAreaH;
-            const maxContentY = bottomY - 14;
+            const maxContentY = isStory ? (bottomY - 14) : (bottomY - 10);
 
-            // 6. Requirements Header (Bold, 20px / 24px)
-            const reqHeaderSize = isStory ? 24 : 20;
+            // 6. Requirements Header (Bold, 22px / 24px)
+            const reqHeaderSize = isStory ? 24 : (isShortContent2 ? 24 : 22);
             ctx.fillStyle = "#4D002B";
             ctx.font = `900 ${reqHeaderSize}px 'Outfit', 'Open Sans', sans-serif`;
             ctx.textBaseline = "top";
             ctx.fillText("Requirements & Qualifications:", rightX, curY);
 
-            curY += isStory ? 32 : 24;
+            curY += gapReqHeader;
             const maxReqs2 = 7;
             const reqItems2 = parsedReqLines.slice(0, maxReqs2);
             const remainingSpace2 = maxContentY - curY;
             const reqCount2 = reqItems2.length || 1;
-            const isTight2 = !isStory && remainingSpace2 < reqCount2 * 36;
-            const reqFontSize2 = isStory ? (reqCount2 >= 5 ? 17 : 20) : (isTight2 ? 14 : 16);
-            const reqLineH2 = isStory ? (reqCount2 >= 5 ? 22 : 26) : (isTight2 ? 18 : 21);
-            const itemSlotH2 = Math.min(isStory ? 48 : 34, Math.max(22, Math.floor(remainingSpace2 / reqCount2)));
+            const isTight2 = remainingSpace2 < reqCount2 * 36;
+            const reqFontSize2 = isStory ? (reqCount2 >= 5 ? 18 : 20) : (isShortContent2 ? 17.5 : (isTight2 ? 15 : 16.5));
+            const reqLineH2 = isStory ? (reqCount2 >= 5 ? 23 : 26) : (isShortContent2 ? 25 : (isTight2 ? 20 : 23));
+            const itemSlotH2 = Math.min(isStory ? 52 : (isShortContent2 ? 62 : 46), Math.max(30, Math.floor(remainingSpace2 / reqCount2)));
 
             for (let i = 0; i < reqItems2.length; i++) {
                 const req = reqItems2[i];
@@ -963,15 +970,17 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
 
                 ctx.fillStyle = "#000000";
                 ctx.font = `600 ${reqFontSize2}px 'Open Sans', sans-serif`;
-                const nextY = wrapText(ctx, req, rightX + 22, curY, rightW - 25, reqLineH2, isTight2 ? 1 : 2);
+                const nextY = wrapText(ctx, req, rightX + 24, curY, rightW - 25, reqLineH2, 2);
                 curY = Math.max(nextY, curY + itemSlotH2);
             }
 
-            // 7. Action & Contact Section (Anchored cleanly at the bottom)
+            // 7. Action & Contact Section (Safely placed on cream area after purple sidebar)
+            const actionLeftX = isStory ? rightX : (sideW + 35);
+
             // Big QR Code (Right aligned at the bottom)
             const qrSize2 = isStory ? 160 : 140;
             const qrX2 = width - 50 - qrSize2;
-            const qrY2 = bottomY;
+            const qrY2 = bottomY - 6;
 
             if (showQrCode && qrImage) {
                 ctx.fillStyle = "#FFFFFF";
@@ -998,14 +1007,14 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
             const btnH = 44;
             ctx.fillStyle = "#4D002B";
             ctx.beginPath();
-            ctx.roundRect(rightX, bottomY, btnW, btnH, 22);
+            ctx.roundRect(actionLeftX, bottomY, btnW, btnH, 22);
             ctx.fill();
 
             ctx.fillStyle = "#FFFFFF";
             ctx.font = "bold 16px 'Outfit', 'Open Sans', sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText("Join Now!", rightX + btnW / 2, bottomY + btnH / 2 + 1);
+            ctx.fillText("Join Now!", actionLeftX + btnW / 2, bottomY + btnH / 2 + 1);
 
             // Contact Information (Email & Phone Number)
             const contactY = bottomY + btnH + 12;
@@ -1013,14 +1022,14 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
             ctx.font = "600 12px 'Open Sans', sans-serif";
             ctx.textAlign = "left";
             ctx.textBaseline = "top";
-            ctx.fillText("Send Your Resume / Contact:", rightX, contactY);
+            ctx.fillText("Send Your Resume / Contact:", actionLeftX, contactY);
 
             ctx.fillStyle = "#4D002B";
             ctx.font = "bold 14px 'Open Sans', sans-serif";
             const contactLine = customContactPhone
                 ? `📧 ${customContactEmail}   📞 ${customContactPhone}`
                 : `📧 ${customContactEmail}`;
-            ctx.fillText(contactLine, rightX, contactY + 18);
+            ctx.fillText(contactLine, actionLeftX, contactY + 18);
         }
     };
 
@@ -1079,25 +1088,14 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
         }
     };
 
-    const handleCopyImage = async () => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-
+    const handleCopyLink = async () => {
         try {
-            canvas.toBlob(async (blob) => {
-                if (!blob) {
-                    toast.error("Failed to generate image data");
-                    return;
-                }
-                await navigator.clipboard.write([
-                    new ClipboardItem({ "image/png": blob }),
-                ]);
-                setIsCopied(true);
-                toast.success("Flier copied to clipboard!");
-                setTimeout(() => setIsCopied(false), 2500);
-            });
-        } catch (err) {
-            toast.error("Direct clipboard copy unsupported by browser.");
+            await navigator.clipboard.writeText(jobUrl);
+            setIsCopied(true);
+            toast.success("Job link copied to clipboard!");
+            setTimeout(() => setIsCopied(false), 2500);
+        } catch (e) {
+            toast.error("Could not copy link to clipboard.");
         }
     };
 
@@ -1343,11 +1341,11 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={handleCopyImage}
+                            onClick={handleCopyLink}
                             className="border-slate-800 hover:bg-slate-800 text-slate-200 text-xs font-bold h-10 rounded-xl"
                         >
                             {isCopied ? <Check size={14} className="mr-1.5 text-emerald-400" /> : <Copy size={14} className="mr-1.5" />}
-                            Copy Flier Image
+                            {isCopied ? "Link Copied!" : "Copy Job Link"}
                         </Button>
                         <Button
                             type="button"

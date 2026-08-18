@@ -32,6 +32,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSEO, structuredData } from "@/hooks/useSEO";
+import { JobFlierDialog } from "@/components/recruitment/JobFlierDialog";
 
 const JobDetails = () => {
     const { identifier } = useParams<{ identifier: string }>();
@@ -63,6 +64,7 @@ const JobDetails = () => {
     const loading = jobLoading || resumeLoading;
     const [applying, setApplying] = useState(false);
     const [applyDialogOpen, setApplyDialogOpen] = useState(false);
+    const [isFlierOpen, setIsFlierOpen] = useState(false);
     const [success, setSuccess] = useState(false);
     const [searchParams] = useSearchParams();
     const [showSticky, setShowSticky] = useState(false);
@@ -232,21 +234,33 @@ const JobDetails = () => {
 
     const handleShare = async () => {
         if (!job) return;
+
+        // If logged in as admin / staff / employer, open the high-res marketing flier generator dialog with attached link
+        const isPrivileged = user?.role === 'admin' || user?.role === 'staff' || user?.role === 'super-admin' || user?.account_type === 'company' || user?.id === job.employer?.id;
+        if (isPrivileged) {
+            setIsFlierOpen(true);
+            return;
+        }
+
+        const shareUrl = window.location.href;
         const shareData = {
             title: job.title,
-            text: `Check out this ${job.title} position at ${job.employer?.company_name}`,
-            url: window.location.href,
+            text: `Check out this ${job.title} position at ${job.employer?.company_name || 'A27'}`,
+            url: shareUrl,
         };
 
         try {
-            if (navigator.share) {
+            if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
                 await navigator.share(shareData);
             } else {
-                await navigator.clipboard.writeText(window.location.href);
+                await navigator.clipboard.writeText(shareUrl);
                 toast.success("Job link copied to clipboard!");
             }
-        } catch (err) {
-            console.error("Error sharing:", err);
+        } catch (err: any) {
+            if (err?.name !== 'AbortError') {
+                await navigator.clipboard.writeText(shareUrl);
+                toast.success("Job link copied to clipboard!");
+            }
         }
     };
 
@@ -840,7 +854,10 @@ const JobDetails = () => {
                                         {job.employer?.company_name} • {formatSalary(job.salary_min, job.salary_max)}
                                     </p>
                                 </div>
-                                <div className="flex-1 md:flex-none">
+                                <div className="flex-1 md:flex-none flex items-center gap-2">
+                                    <Button variant="outline" className="h-11 w-11 p-0 flex-shrink-0" onClick={handleShare} title="Share job flier">
+                                        <Share2 className="h-4 w-4" />
+                                    </Button>
                                     {renderApplyButton('lg', 'w-full md:min-w-[200px] shadow-lg shadow-primary/20')}
                                 </div>
                             </div>
@@ -848,6 +865,9 @@ const JobDetails = () => {
                     )}
                 </AnimatePresence>
             )}
+
+            {/* Admin / Employer Marketing Flier Dialog */}
+            <JobFlierDialog open={isFlierOpen} onOpenChange={setIsFlierOpen} job={job as any} />
 
             <Footer />
         </BoxedLayout>

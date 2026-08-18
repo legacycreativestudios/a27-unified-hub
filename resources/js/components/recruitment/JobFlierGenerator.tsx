@@ -38,6 +38,7 @@ export interface JobFlierJobData {
     responsibilities?: string;
     description?: string;
     skills?: string | string[] | Array<{ name?: string; title?: string }>;
+    must_have_skills?: string | string[];
     benefits?: string[] | Array<{ id?: string | number; name?: string; title?: string }>;
     featured_image_url?: string;
     employer?: {
@@ -70,6 +71,8 @@ function cleanHtmlText(text: string): string {
         .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "")
         .replace(/<br\s*[\/]?>/gi, "\n")
         .replace(/<\/p>/gi, "\n")
+        .replace(/<\/h[1-6]>/gi, "\n")
+        .replace(/<\/div>/gi, "\n")
         .replace(/<\/li>/gi, "\n")
         .replace(/<li>/gi, "\n* ")
         .replace(/<[^>]+>/g, " ")
@@ -78,7 +81,8 @@ function cleanHtmlText(text: string): string {
         .replace(/&gt;/g, ">")
         .replace(/&quot;/g, '"')
         .replace(/&#39;/g, "'")
-        .replace(/&nbsp;/g, " ");
+        .replace(/&nbsp;/g, " ")
+        .replace(/\u00a0/g, " ");
 }
 
 // Section-aware parser that extracts Job Description, Requirements, and cleans away metadata headers
@@ -137,17 +141,10 @@ export function parseJobDescriptionSections(rawHtmlOrText: string) {
             continue;
         }
 
-        // Section header detection
-        if (/^Job Description\s*:?/i.test(line)) {
-            currentSection = "summary";
-            const inline = line.replace(/^Job Description\s*:?/i, "").trim();
-            if (inline) summaryLines.push(inline);
-            continue;
-        }
-
-        if (/^(Requirements|Qualifications)\s*:?/i.test(line)) {
+        // 1. Requirements Section Detection (Broad coverage for all header styles)
+        if (/^(key\s+|core\s+|job\s+|candidate\s+|minimum\s+|essential\s+)?(requirements(\s*(&|and|\/)\s*qualifications)?|qualifications|required\s+skills|what\s+we('?re|\s+are)?\s+looking\s+for|eligibility(\s+criteria)?)/i.test(line)) {
             currentSection = "requirements";
-            const inline = line.replace(/^(Requirements|Qualifications)\s*:?/i, "").trim();
+            const inline = line.replace(/^(key\s+|core\s+|job\s+|candidate\s+|minimum\s+|essential\s+)?(requirements(\s*(&|and|\/)\s*qualifications)?|qualifications|required\s+skills|what\s+we('?re|\s+are)?\s+looking\s+for|eligibility(\s+criteria)?)\s*:?/i, "").trim();
             if (inline) {
                 const cleanItem = inline.replace(/^[\*•\-\–\d\.]+\s*/, "").trim();
                 if (cleanItem) requirements.push(cleanItem);
@@ -155,13 +152,22 @@ export function parseJobDescriptionSections(rawHtmlOrText: string) {
             continue;
         }
 
-        if (/^(Responsibilities|What you will do|Duties)\s*:?/i.test(line)) {
+        // 2. Responsibilities Section Detection (Broad coverage)
+        if (/^(key\s+|core\s+|job\s+|primary\s+|main\s+|role\s+)?(responsibilities|duties|what\s+you('?ll|\s+will)?\s+do|tasks|accountabilities|role\s+overview)/i.test(line)) {
             currentSection = "responsibilities";
-            const inline = line.replace(/^(Responsibilities|What you will do|Duties)\s*:?/i, "").trim();
+            const inline = line.replace(/^(key\s+|core\s+|job\s+|primary\s+|main\s+|role\s+)?(responsibilities|duties|what\s+you('?ll|\s+will)?\s+do|tasks|accountabilities|role\s+overview)\s*:?/i, "").trim();
             if (inline) {
                 const cleanItem = inline.replace(/^[\*•\-\–\d\.]+\s*/, "").trim();
                 if (cleanItem) responsibilities.push(cleanItem);
             }
+            continue;
+        }
+
+        // 3. Summary / Description Section Detection
+        if (/^(job\s+description|job\s+summary|about\s+the\s+(role|job|company)|role\s+summary|overview|position\s+overview|who\s+we\s+are)/i.test(line)) {
+            currentSection = "summary";
+            const inline = line.replace(/^(job\s+description|job\s+summary|about\s+the\s+(role|job|company)|role\s+summary|overview|position\s+overview|who\s+we\s+are)\s*:?/i, "").trim();
+            if (inline) summaryLines.push(inline);
             continue;
         }
 
@@ -260,9 +266,27 @@ export const JobFlierGenerator: React.FC<JobFlierGeneratorProps> = ({ job }) => 
 
     // Parse the input text directly
     const parsedData = useMemo(() => {
-        const raw = job.description || job.requirements || "";
-        return parseJobDescriptionSections(raw);
-    }, [job.description, job.requirements]);
+        const raw = job.description || "";
+        const parsed = parseJobDescriptionSections(raw);
+
+        if (job.requirements && job.requirements !== job.description) {
+            const parsedReq = parseJobDescriptionSections(job.requirements);
+            if (parsedReq.requirements.length > 0) {
+                parsed.requirements = parsedReq.requirements;
+            }
+        }
+
+        if ((!parsed.requirements || parsed.requirements.length === 0) && job.must_have_skills) {
+            const skills = (typeof job.must_have_skills === "string" ? job.must_have_skills.split(",") : job.must_have_skills)
+                .map((s: string) => s.trim())
+                .filter(Boolean);
+            if (skills.length > 0) {
+                parsed.requirements = skills;
+            }
+        }
+
+        return parsed;
+    }, [job.description, job.requirements, job.must_have_skills]);
 
     const initialCompanyName =
         job.employer?.user_profile?.organization_name ||

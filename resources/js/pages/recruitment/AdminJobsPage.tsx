@@ -335,7 +335,10 @@ const AdminJobsPage = () => {
                             placeholder="Search jobs or candidates..."
                             className="h-12 pl-12 pr-4 border-none rounded-full bg-card shadow-sm hover:shadow-md focus-visible:shadow-md focus-visible:ring-1 focus-visible:ring-primary/20 transition-all font-normal text-sm"
                             value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onChange={(e) => {
+                                setSearchTerm(e.target.value);
+                                setCurrentPage(1);
+                            }}
                         />
                     </div>
                     <div className="flex items-center gap-4 w-full lg:w-auto lg:ml-auto">

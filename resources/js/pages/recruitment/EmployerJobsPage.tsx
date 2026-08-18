@@ -1,10 +1,5 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { motion } from "framer-motion";
-
-import DashboardBanner from "@/components/dashboard/DashboardBanner";
-import TimeGreeting from "@/components/dashboard/TimeGreeting";
-import AdminStatsGrid from "@/components/dashboard/AdminStatsGrid";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -107,7 +102,15 @@ const EmployerJobsPage = () => {
                 return newParams;
             }, { replace: true });
         }
-    }, [activeTab, jobStatus, appStatus, searchTerm]);
+    }, [activeTab, jobStatus, appStatus]);
+
+    // Debounced search
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            fetchData();
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
 
     const handleTabChange = (value: string) => {
         setActiveTab(value);

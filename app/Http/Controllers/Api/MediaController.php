@@ -53,7 +53,22 @@ class MediaController extends Controller
 
         // Filter by collection
         if ($request->has('collection')) {
-            $query->byCollection($request->collection);
+            $collection = $request->collection;
+            if ($collection === 'avatars' || $collection === 'avatar') {
+                $query->where(function ($q) {
+                    $q->whereIn('collection', ['avatars', 'avatar'])
+                        ->orWhere('path', 'like', 'avatars/%');
+                });
+            } elseif ($collection === 'default') {
+                $query->where('collection', 'default')
+                    ->whereNotIn('collection', ['avatars', 'avatar'])
+                    ->where(function ($q) {
+                        $q->whereNull('path')
+                            ->orWhere('path', 'not like', 'avatars/%');
+                    });
+            } else {
+                $query->byCollection($collection);
+            }
         }
 
         // Search by filename

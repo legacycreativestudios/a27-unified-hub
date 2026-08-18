@@ -97,7 +97,7 @@ class Media extends Model
      */
     public function getIsImageAttribute(): bool
     {
-        return str_starts_with($this->mime_type, 'image/');
+        return str_starts_with($this->mime_type ?? '', 'image/');
     }
 
     /**

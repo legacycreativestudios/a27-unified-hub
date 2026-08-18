@@ -193,6 +193,7 @@ class ProfileController extends Controller
         }
 
         $user->syncMedia([$media->id], 'avatar');
+        $media->update(['collection' => 'avatars']);
 
         $path = $media->is_external ? $media->external_url : $media->path;
         $user->update(['avatar' => $path]);

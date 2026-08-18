@@ -746,6 +746,7 @@ const Profile = () => {
                 onOpenChange={setIsMediaPickerOpen}
                 onSelect={handleMediaSelect}
                 multiple={pickerConfig.multiple}
+                collection={pickerConfig.type === "avatar" ? "avatars" : "default"}
                 accept="images"
             />
 

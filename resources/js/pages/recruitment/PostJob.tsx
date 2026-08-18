@@ -1112,23 +1112,38 @@ const PostJob = () => {
                                 </div>
                             )}
 
-                            {loadedJob && (
+                            {currentStep === 4 && (
                                 <JobFlierGenerator
+                                    key={`flier-gen-${form.getValues("title")}-${(form.getValues("description") || '').length}-${(form.getValues("excerpt") || '').length}`}
                                     job={{
-                                        id: loadedJob.id || 'temp',
-                                        title: loadedJob.title || form.getValues("title"),
-                                        location: loadedJob.location || form.getValues("location"),
-                                        job_type: loadedJob.job_type || form.getValues("job_type"),
-                                        salary_min: loadedJob.salary_min || form.getValues("salary_min"),
-                                        salary_max: loadedJob.salary_max || form.getValues("salary_max"),
-                                        requirements: loadedJob.description || form.getValues("description"),
-                                        featured_image_url: loadedJob.featured_image_url || loadedJob.featured_image || selectedMedia?.url || '',
-                                        identifier: loadedJob.slug || loadedJob.id,
+                                        id: loadedJob?.id || 'temp',
+                                        title: form.getValues("title") || loadedJob?.title || "Job Opportunity",
+                                        excerpt: form.getValues("excerpt") || loadedJob?.excerpt || "",
+                                        location: form.getValues("location") || (form.getValues("city") ? `${form.getValues("city")}${form.getValues("state") ? `, ${form.getValues("state")}` : ''}` : '') || loadedJob?.location || "Remote / Hybrid",
+                                        city: form.getValues("city") || loadedJob?.city,
+                                        state: form.getValues("state") || loadedJob?.state,
+                                        job_type: form.getValues("job_type") || loadedJob?.job_type || "Full Time",
+                                        experience_level: form.getValues("experience_level") || loadedJob?.experience_level || "Experienced",
+                                        salary_min: form.getValues("salary_min") || loadedJob?.salary_min,
+                                        salary_max: form.getValues("salary_max") || loadedJob?.salary_max,
+                                        salary_negotiable: loadedJob?.salary_negotiable,
+                                        benefits: (form.getValues("benefit_ids") || [])
+                                            .map((id: string) => masterData?.['benefits']?.find((b: any) => b.id.toString() === id.toString())?.name)
+                                            .filter(Boolean).length > 0
+                                            ? (form.getValues("benefit_ids") || [])
+                                                .map((id: string) => masterData?.['benefits']?.find((b: any) => b.id.toString() === id.toString())?.name)
+                                                .filter(Boolean)
+                                            : loadedJob?.benefits?.map((b: any) => b.name) || [],
+                                        description: form.getValues("description") || loadedJob?.description || "",
+                                        requirements: form.getValues("description") || loadedJob?.description || "",
+                                        skills: form.getValues("must_have_skills") || loadedJob?.must_have_skills || "",
+                                        featured_image_url: selectedMedia?.url || loadedJob?.featured_image_url || loadedJob?.featured_image || '',
+                                        identifier: loadedJob?.slug || loadedJob?.id || 'temp',
                                         employer: {
                                             company_name: (user as any)?.employer?.company_name || user?.name || 'A27 Global Services',
                                             logo_url: (user as any)?.employer?.logo_url || user?.avatar || '',
-                                            email: user?.email || '',
-                                            phone: (user as any)?.employer?.phone || ''
+                                            email: user?.email || 'careers@a27.ng',
+                                            phone: (user as any)?.employer?.phone || '+234 800 A27 JOBS'
                                         }
                                     }}
                                 />
@@ -1142,7 +1157,7 @@ const PostJob = () => {
                             </div>
                             
                             <div className="flex flex-wrap md:flex-nowrap items-center justify-center md:justify-end gap-3 w-full md:w-auto">
-                                {currentStep > 1 && currentStep < 4 && (
+                                {currentStep > 1 && (
                                     <Button
                                         variant="outline"
                                         size="lg"
@@ -1150,7 +1165,7 @@ const PostJob = () => {
                                         onClick={handlePrevStep}
                                         disabled={isLoading || isSavingDraft}
                                     >
-                                        <ArrowLeft className="mr-2 h-4 w-4" /> Back
+                                        <ArrowLeft className="mr-2 h-4 w-4" /> Previous
                                     </Button>
                                 )}
                                 

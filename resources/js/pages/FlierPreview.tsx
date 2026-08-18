@@ -5,19 +5,23 @@ import { Palette, ArrowRight } from "lucide-react";
 
 const mockJob = {
     id: 1,
-    title: "Senior Full Stack React & Laravel Engineer",
-    location: "Lagos (Hybrid)",
-    job_type: "Full-time",
-    salary_min: 1500000,
-    salary_max: 2500000,
-    identifier: "senior-full-stack-engineer",
-    requirements: "5+ years of production React and Laravel experience\nDeep knowledge of REST APIs and system design\nExcellent communication and team leadership skills",
-    featured_image_url: "https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&w=600&q=80",
+    title: "Head of Growth & Digital Product Marketing",
+    location: "Victoria Island, Lagos",
+    city: "Lagos",
+    state: "Lagos State",
+    job_type: "full-time",
+    experience_level: "executive",
+    salary_min: 1800000,
+    salary_max: 3200000,
+    identifier: "head-of-growth-digital-product",
+    slug: "head-of-growth-digital-product",
+    requirements: "• 6+ years of proven growth engineering and B2B SaaS marketing leadership\n• Deep expertise in digital acquisition funnels, conversion optimization, and analytics\n• Proven track record leading cross-functional creative and marketing teams\n• Strong communication, presentation, and data-driven execution capabilities",
+    featured_image_url: "https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&w=800&q=80",
     employer: {
-        company_name: "Creative Tech Studios",
-        logo_url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=150&q=80",
-        email: "careers@creativetech.ng",
-        phone: "+234 901 234 5678"
+        company_name: "Apex Global Technology",
+        logo_url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=180&q=80",
+        email: "careers@apextechnology.ng",
+        phone: "+234 810 555 9021"
     }
 };
 

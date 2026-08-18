@@ -81,10 +81,10 @@ export default function MediaPickerModal({
         if (open) {
             setSelectedIds(new Set());
             setActiveTab('library');
-            setCurrentFolder(null);
+            setCurrentFolder(collection === 'avatars' ? 'avatars' : null);
             setPage(1);
         }
-    }, [open]);
+    }, [open, collection]);
 
     const handleSelect = (item: MediaItem) => {
         if (multiple) {

@@ -11,8 +11,9 @@ import {
     ShieldAlert,
     Loader2, Clock, Star,
     RotateCcw, CheckCircle, XCircle,
-    ChevronRight, Search, Plus
+    ChevronRight, Search, Plus, Palette
 } from "lucide-react";
+import { JobFlierDialog } from "@/components/recruitment/JobFlierDialog";
 import DataTablePagination from "@/components/dashboard/DataTablePagination";
 import { Input } from "@/components/ui/input";
 import {
@@ -94,6 +95,7 @@ const AdminJobsPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [perPage] = useState(20);
     const [recalculating, setRecalculating] = useState(false);
+    const [flierJob, setFlierJob] = useState<any>(null);
 
     const fetchData = async (forceQueue?: string) => {
         try {
@@ -522,6 +524,15 @@ const AdminJobsPage = () => {
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
+                                                    title="Generate Marketing Flier"
+                                                    className="h-8 w-8 md:h-10 md:w-10 rounded-full transition-all bg-muted/20 text-muted-foreground/50 hover:text-primary hover:bg-primary/10"
+                                                    onClick={() => setFlierJob(job)}
+                                                >
+                                                    <Palette className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
                                                     className={cn("h-8 w-8 md:h-10 md:w-10 rounded-full transition-all bg-muted/20", job.is_featured ? "text-orange-500 bg-orange-500/10 shadow-sm" : "text-muted-foreground/30 hover:text-orange-500 hover:bg-orange-500/5")}
                                                     onClick={() => handleAction('feature', [job.id], 'Priority Update', 'feature')}
                                                     disabled={executing.includes(job.id)}
@@ -865,6 +876,14 @@ const AdminJobsPage = () => {
                         </Button>
                     </div>
                 </div>
+            )}
+
+            {flierJob && (
+                <JobFlierDialog
+                    open={!!flierJob}
+                    onOpenChange={(open) => !open && setFlierJob(null)}
+                    job={flierJob}
+                />
             )}
         </div>
     );

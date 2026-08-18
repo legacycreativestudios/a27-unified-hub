@@ -9,6 +9,8 @@ interface ProfileUpdateData {
     state?: string;
     country?: string;
     bio?: string;
+    preferred_locations?: string[];
+    willing_to_relocate?: boolean;
     // Organization fields
     company_name?: string;
     company_registration?: string;

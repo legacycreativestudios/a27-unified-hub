@@ -47,9 +47,11 @@ jobs:
 
       - name: Upload via LFTP
         run: |
-          sudo apt-get update && sudo apt-get install -y lftp
+          which lftp || (sudo apt-get update -o Acquire::http::Timeout="15" && sudo apt-get install -y --no-install-recommends lftp)
           # Using Heredoc to pass credentials directly to lftp (avoids shell character issues)
           lftp -d <<EOF
+          set net:timeout 30
+          set net:max-retries 3
           set ftp:ssl-allow yes
           set ftp:ssl-protect-data yes
           set ssl:verify-certificate no

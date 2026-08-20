@@ -213,18 +213,7 @@ class AdminRecruitmentController extends Controller
         return JobListing::with('employer:id,name,company_name,role')
             ->where('status', 'pending')
             ->when($request?->query('search'), function ($q, $search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('title', 'LIKE', "%{$search}%")
-                        ->orWhere('description', 'LIKE', "%{$search}%")
-                        ->orWhere('location', 'LIKE', "%{$search}%")
-                        ->orWhere('city', 'LIKE', "%{$search}%")
-                        ->orWhere('state', 'LIKE', "%{$search}%")
-                        ->orWhereHas('employer', function ($e) use ($search) {
-                            $e->where('company_name', 'LIKE', "%{$search}%")
-                                ->orWhere('name', 'LIKE', "%{$search}%")
-                                ->orWhere('email', 'LIKE', "%{$search}%");
-                        });
-                });
+                $q->where('title', 'LIKE', "%{$search}%");
             })
             ->latest()
             ->get()
@@ -288,19 +277,7 @@ class AdminRecruitmentController extends Controller
             ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
             ->when($type && $type !== 'all', fn ($q) => $q->where('job_type', $type))
             ->when($request?->query('search'), function ($q, $search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('title', 'LIKE', "%{$search}%")
-                        ->orWhere('description', 'LIKE', "%{$search}%")
-                        ->orWhere('location', 'LIKE', "%{$search}%")
-                        ->orWhere('city', 'LIKE', "%{$search}%")
-                        ->orWhere('state', 'LIKE', "%{$search}%")
-                        ->orWhere('must_have_skills', 'LIKE', "%{$search}%")
-                        ->orWhereHas('employer', function ($e) use ($search) {
-                            $e->where('company_name', 'LIKE', "%{$search}%")
-                                ->orWhere('name', 'LIKE', "%{$search}%")
-                                ->orWhere('email', 'LIKE', "%{$search}%");
-                        });
-                });
+                $q->where('title', 'LIKE', "%{$search}%");
             })
             ->when($scope === 'platform', fn ($q) => $q->management())
             ->when($scope === 'external', fn ($q) => $q->external())
@@ -341,7 +318,7 @@ class AdminRecruitmentController extends Controller
                     $sub->whereHas('applicant', function ($a) use ($search) {
                         $a->where('name', 'LIKE', "%{$search}%")
                             ->orWhere('email', 'LIKE', "%{$search}%")
-                            ->orWhere('phone', 'LIKE', "%{$search}%");
+                            ->orWhereHas('profile', fn ($p) => $p->where('phone', 'LIKE', "%{$search}%"));
                     })->orWhereHas('job', function ($j) use ($search) {
                         $j->where('title', 'LIKE', "%{$search}%")
                             ->orWhereHas('employer', function ($e) use ($search) {
@@ -415,8 +392,7 @@ class AdminRecruitmentController extends Controller
                 $query = JobListing::with('employer:id,name,company_name')
                     ->when($request->query('job_status'), fn ($q, $s) => $q->where('status', $s))
                     ->when($request->query('search'), function ($q, $search) {
-                        $q->where('title', 'like', "%{$search}%")
-                            ->orWhereHas('employer', fn ($e) => $e->where('company_name', 'like', "%{$search}%"));
+                        $q->where('title', 'like', "%{$search}%");
                     })
                     ->when($request->query('scope') === 'platform', fn ($q) => $q->management())
                     ->when($request->query('scope') === 'external', fn ($q) => $q->external());

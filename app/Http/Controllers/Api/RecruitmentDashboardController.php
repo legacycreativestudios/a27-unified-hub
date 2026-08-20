@@ -137,11 +137,7 @@ class RecruitmentDashboardController extends Controller
                             return $status === 'all' ? $q : $q->where('status', $status);
                         })
                         ->when($request->query('search'), function ($q, $search) {
-                            $q->where(function ($sub) use ($search) {
-                                $sub->where('title', 'LIKE', "%{$search}%")
-                                    ->orWhere('description', 'LIKE', "%{$search}%")
-                                    ->orWhere('location', 'LIKE', "%{$search}%");
-                            });
+                            $q->where('title', 'LIKE', "%{$search}%");
                         })
                         ->latest()
                         ->limit(100)

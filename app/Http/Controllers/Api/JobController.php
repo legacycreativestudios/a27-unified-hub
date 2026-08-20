@@ -63,15 +63,7 @@ class JobController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhere('must_have_skills', 'like', "%{$search}%")
-                    ->orWhere('location', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%")
-                    ->orWhere('state', 'like', "%{$search}%")
-                    ->orWhereHas('categories', fn ($c) => $c->where('name', 'like', "%{$search}%")->orWhere('slug', 'like', "%{$search}%"));
-            });
+            $query->where('title', 'like', "%{$search}%");
         }
 
         // Sorting
